@@ -1,15 +1,105 @@
+/* src/styles/global.css */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
+/* ───────── 1. Tokens de marca (no cambian con el tema) ───────── */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-display: "Fredoka", "Arial Rounded MT Bold", Arial, sans-serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+
+  --color-brand-blue: #142334;
+  --color-brand-green: #279b48;
+  --color-brand-yellow: #ffea00;
+
+  --color-risk-min: #279b48;
+  --color-risk-low: #1b8c8c;
+  --color-risk-mod: #f5b400;
+  --color-risk-high: #d64545;
+  --color-risk-na: #a9b4be;
+
+  --radius-control: 10px;
+  --radius-panel: 14px;
 }
 
-html,
-body {
-  @apply bg-white dark:bg-gray-950;
+/* ───────── 2. Tokens semánticos (claro por defecto) ───────── */
+:root {
+  --canvas: #f3f6f8;
+  --surface: #ffffff;
+  --ink: #142334;
+  --muted: #5b6b7a;
+  --line: #dde5eb;
+  --primary: #142334;
+  --primary-soft: #e7edf2;
+  --on-primary: #ffffff;
+  --secondary: #279b48;
+  --secondary-soft: #e5f4ea;
+  color-scheme: light;
+}
 
-  @media (prefers-color-scheme: dark) {
+/* Oscuro: automático según el sistema, salvo que forces data-theme="light" */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0d1822;
+    --surface: #14263a;
+    --ink: #e8eef3;
+    --muted: #9fb0bf;
+    --line: #26394d;
+    --primary: #e8eef3;
+    --primary-soft: #1c3149;
+    --on-primary: #0d1822;
+    --secondary: #3dbb62;
+    --secondary-soft: #17382a;
     color-scheme: dark;
+  }
+}
+/* Oscuro forzado con un toggle: <html data-theme="dark"> */
+:root[data-theme="dark"] {
+  --canvas: #0d1822;
+  --surface: #14263a;
+  --ink: #e8eef3;
+  --muted: #9fb0bf;
+  --line: #26394d;
+  --primary: #e8eef3;
+  --primary-soft: #1c3149;
+  --on-primary: #0d1822;
+  --secondary: #3dbb62;
+  --secondary-soft: #17382a;
+  color-scheme: dark;
+}
+
+/* Expone los semánticos como utilidades: bg-canvas, text-ink, border-line… */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-secondary-soft: var(--secondary-soft);
+}
+
+/* ───────── 3. Base ───────── */
+@layer base {
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
+  body {
+    @apply bg-canvas font-sans text-[15px] leading-normal text-ink antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display font-semibold tracking-[.005em];
+  }
+  h1 { @apply text-3xl leading-[1.15]; }
+  h2 { @apply text-xl leading-tight; }
+  h3 { @apply text-base; }
+
+  :focus-visible {
+    @apply outline-[3px] outline-offset-2 outline-secondary rounded-md;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--secondary) 30%, transparent);
   }
 }
