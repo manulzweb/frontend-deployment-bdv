@@ -1,20 +1,22 @@
 import { Link, NavLink } from "react-router";
 
 const navigation = [
-  { label: "Inicio", icon: "inicio", to: "/" },
-  { label: "Entrevistas", icon: "entrevistas" },
-  { label: "Admisiones", icon: "admisiones", count: 18 },
-  { label: "Estudiantes", icon: "estudiantes", to: "/estudiantes" },
-  { label: "Seguimiento", icon: "seguimiento", count: 7 },
-  { label: "Plan de condonación", icon: "condonacion" },
-  { label: "Reportes", icon: "reportes" },
+  { label: "Inicio", icon: "home", to: "/" },
+  { label: "Entrevistas", icon: "interviews" },
+  { label: "Admisiones", icon: "admissions", count: 18 },
+  { label: "Estudiantes", icon: "students", to: "/estudiantes" },
+  { label: "Seguimiento", icon: "tracking", count: 7 },
+  { label: "Plan de condonación", icon: "forgiveness" },
+  { label: "Reportes", icon: "reports" },
 ];
 
-function SidebarItem({ label, icon, count, to }: {
+function SidebarItem({ label, icon, count, to, end = true }: {
   label: string;
   icon: string;
   count?: number;
   to?: string;
+  /** Set to false to keep the item active on its subroutes (e.g. /instituciones/:id/...). */
+  end?: boolean;
 }) {
   const row = "flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-[13px]";
   const content = (
@@ -30,7 +32,7 @@ function SidebarItem({ label, icon, count, to }: {
   return (
     <li>
       {to ? (
-        <NavLink to={to} end className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}>
+        <NavLink to={to} end={end} className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}>
           {content}
         </NavLink>
       ) : (
@@ -59,14 +61,14 @@ export function Sidebar() {
         </ul>
         <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-          <SidebarItem label="Instituciones" icon="configuracion" to="/institutions" />
-          <SidebarItem label="Configuración" icon="configuracion" />
+          <SidebarItem label="Instituciones" icon="settings" to="/instituciones" end={false} />
+          <SidebarItem label="Configuración" icon="settings" />
         </ul>
       </nav>
       <div className="mx-4 flex flex-1 items-center py-5 md:pb-[34px]">
         <div className="min-h-[156px] w-full rounded-xl border border-white/10 bg-white/[.04] p-[15px]">
           <span className="grid size-8 place-items-center rounded-lg bg-brand-green">
-            <img src="/dashboard/ayuda.svg" alt="" />
+            <img src="/dashboard/help.svg" alt="" />
           </span>
           <p className="mt-3 font-display text-[13px] font-bold text-white">¿Necesitas ayuda?</p>
           <p className="mt-1 text-[10px] leading-[14px] text-[#8fafc2]">Consulta la guía para gestionar el programa.</p>
@@ -74,7 +76,7 @@ export function Sidebar() {
         </div>
       </div>
       <Link to="/login" className="flex items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-xs text-[#93b0c2] hover:bg-white/10">
-        <img src="/dashboard/salir.svg" alt="" />
+        <img src="/dashboard/logout.svg" alt="" />
         Cerrar sesión
       </Link>
     </aside>

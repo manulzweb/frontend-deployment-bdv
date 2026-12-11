@@ -3,6 +3,7 @@ import { Plus, Search } from "lucide-react";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { InstitutionFormModal } from "../components/InstitutionFormModal";
 import { InstitutionTable } from "../components/InstitutionTable";
+import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import { institutionService } from "../services/institutionService";
 import type {
   Institution,
@@ -10,7 +11,7 @@ import type {
 } from "../types/institution.types";
 
 interface InstitutionsPageProps {
-  /** Temporal hasta conectar con Redux de hu-23-autenticacion */
+  /** Temporary until wired to the auth state from hu-23-autenticacion */
   userRole?: "ADMIN" | "OPERADOR_IES";
   userInstitutionId?: string | null;
 }
@@ -34,7 +35,12 @@ export function InstitutionsPage({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      if (userRole === "OPERADOR_IES" && userInstitutionId) {
+      if (userRole === "OPERADOR_IES") {
+        // An operator without an assigned institution must not see any data.
+        if (!userInstitutionId) {
+          setInstitutions([]);
+          return;
+        }
         const single = await institutionService.getById(userInstitutionId);
         setInstitutions([single]);
       } else {
@@ -69,13 +75,26 @@ export function InstitutionsPage({
     setIsModalOpen(true);
   };
 
-  // Vista restringida para Operador IES
+  // Restricted view for the IES operator
   if (userRole === "OPERADOR_IES") {
-    const myInstitution = institutions[0];
+    // Only show the institution whose id matches the operator's assigned one.
+    const myInstitution = userInstitutionId
+      ? institutions.find((item) => item.id === userInstitutionId)
+      : undefined;
+
     return (
       <section className="mx-auto max-w-4xl space-y-6 p-6">
         <h1>Mi Institución</h1>
-        {isLoading ? (
+        {!userInstitutionId ? (
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center">
+            <p className="font-medium text-ink">
+              No tienes una institución asignada.
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              Contacta a un administrador del programa para obtener acceso.
+            </p>
+          </div>
+        ) : isLoading ? (
           <p className="text-muted">Cargando información...</p>
         ) : myInstitution ? (
           <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 shadow-xs">
@@ -89,12 +108,15 @@ export function InstitutionsPage({
                   Contacto: {myInstitution.contact}
                 </p>
               </div>
-              <StatusBadge status={myInstitution.status} />
+              <StatusBadge
+                status={myInstitution.status}
+                options={INSTITUTION_STATUS_BADGES}
+              />
             </div>
           </div>
         ) : (
           <p className="text-muted">
-            {errorMessage || "No tienes una institución asignada."}
+            {errorMessage || "No se encontró la información de tu institución."}
           </p>
         )}
       </section>
@@ -121,7 +143,7 @@ export function InstitutionsPage({
         </button>
       </header>
 
-      {/* Filtros */}
+      {/* Filters */}
       <div className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-line bg-surface p-4 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />

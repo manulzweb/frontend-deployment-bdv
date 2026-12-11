@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { BookOpen, Edit, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "~/shared/components/StatusBadge";
+import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import type { Institution } from "../types/institution.types";
 
 interface InstitutionTableProps {
@@ -54,12 +55,15 @@ export function InstitutionTable({
               <td className="px-5 py-3.5 text-muted">{institution.nit}</td>
               <td className="px-5 py-3.5 text-muted">{institution.contact}</td>
               <td className="px-5 py-3.5">
-                <StatusBadge status={institution.status} />
+                <StatusBadge
+                  status={institution.status}
+                  options={INSTITUTION_STATUS_BADGES}
+                />
               </td>
               <td className="px-5 py-3.5">
                 <div className="flex items-center justify-end gap-2">
                   <Link
-                    to={`/institutions/${institution.id}/programs`}
+                    to={`/instituciones/${institution.id}/programas`}
                     title="Ver programas"
                     className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
                   >
@@ -67,7 +71,7 @@ export function InstitutionTable({
                     Programas
                   </Link>
                   <Link
-                    to={`/institutions/${institution.id}/grading-models`}
+                    to={`/instituciones/${institution.id}/modelo`}
                     title="Configurar modelo de calificación"
                     className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
                   >

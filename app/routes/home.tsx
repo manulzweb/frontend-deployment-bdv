@@ -1,5 +1,5 @@
 export function meta() {
-  return [{ title: "Dashboard | BDV" }];
+  return [{ title: "Inicio | BDV" }];
 }
 
 export default function Home() {

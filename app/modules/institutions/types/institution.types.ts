@@ -1,10 +1,10 @@
 export type InstitutionStatus = "DRAFT" | "ACTIVE";
 
 export type GradingModelType =
-  | "WEIGHTED_CUTS"      // M1: Cortes ponderados
-  | "ACCUMULATED_CUTS"   // M2: Cortes acumulados
-  | "PROGRESS_PERCENTAGE" // M3: Porcentaje de avance
-  | "SINGLE_FINAL_GRADE"; // M4: Nota final única
+  | "WEIGHTED_CUTS"      // M1: weighted cuts
+  | "ACCUMULATED_CUTS"   // M2: accumulated cuts
+  | "PROGRESS_PERCENTAGE" // M3: progress percentage
+  | "SINGLE_FINAL_GRADE"; // M4: single final grade
 
 export interface Institution {
   id: string;

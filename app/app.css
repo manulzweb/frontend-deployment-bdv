@@ -2,7 +2,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
-/* ───────── 1. Tokens de marca (no cambian con el tema) ───────── */
+/* ───────── 1. Brand tokens (do not change with the theme) ───────── */
 @theme {
   --font-display: "Fredoka", "Arial Rounded MT Bold", Arial, sans-serif;
   --font-sans: Arial, Helvetica, sans-serif;
@@ -21,7 +21,7 @@
   --radius-panel: 14px;
 }
 
-/* ───────── 2. Tokens semánticos (claro por defecto) ───────── */
+/* ───────── 2. Semantic tokens (light by default) ───────── */
 :root {
   --canvas: #f3f6f8;
   --surface: #ffffff;
@@ -36,7 +36,7 @@
   color-scheme: light;
 }
 
-/* Oscuro: automático según el sistema, salvo que forces data-theme="light" */
+/* Dark: follows the system setting unless data-theme="light" is forced */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --canvas: #0d1822;
@@ -52,7 +52,7 @@
     color-scheme: dark;
   }
 }
-/* Oscuro forzado con un toggle: <html data-theme="dark"> */
+/* Dark forced by a toggle: <html data-theme="dark"> */
 :root[data-theme="dark"] {
   --canvas: #0d1822;
   --surface: #14263a;
@@ -67,7 +67,7 @@
   color-scheme: dark;
 }
 
-/* Expone los semánticos como utilidades: bg-canvas, text-ink, border-line… */
+/* Exposes the semantic tokens as utilities: bg-canvas, text-ink, border-line… */
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
