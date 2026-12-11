@@ -23,22 +23,39 @@ async function request<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   const { body, headers, ...customConfig } = options;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
   const config: RequestInit = {
     method: options.method || "GET",
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      // Con FormData el navegador fija Content-Type con el boundary multipart.
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...headers,
     },
     ...customConfig,
   };
 
   if (body !== undefined) {
-    config.body = JSON.stringify(body);
+    config.body = isFormData ? body : JSON.stringify(body);
   }
 
-  const response = await fetch(`${BASE_URL}${endpoint}`, config);
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}${endpoint}`, config);
+  } catch (error) {
+    // Una cancelación explícita (AbortController) no es un fallo de red.
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    // fetch lanza TypeError ("Failed to fetch") cuando no hay conexión,
+    // el servidor no responde o CORS bloquea la petición.
+    throw new ApiError(
+      0,
+      "No se pudo conectar con el servidor. Verifica tu conexión e intenta nuevamente.",
+      error,
+    );
+  }
 
   if (response.status === 204) {
     return null as T;

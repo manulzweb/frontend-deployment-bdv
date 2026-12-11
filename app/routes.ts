@@ -5,6 +5,10 @@ export default [
   layout("layouts/dashboard-layout.tsx", [
     index("routes/home.tsx"),
     route("estudiantes", "routes/estudiantes.tsx"),
-    route("institutions", "routes/institutions.tsx"),
+    route("instituciones", "routes/institutions-layout.tsx", [
+      index("routes/institutions.tsx"),
+      route(":id/programas", "routes/institution-programs.tsx"),
+      route(":id/modelo", "routes/institution-grading-model.tsx"),
+    ]),
   ]),
 ] satisfies RouteConfig;

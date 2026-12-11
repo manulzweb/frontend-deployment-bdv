@@ -1,31 +1,36 @@
-import type { InstitutionStatus } from "~/modules/institutions/types/institution.types";
+export type StatusBadgeVariant = "success" | "neutral" | "warning" | "danger";
 
-interface StatusBadgeProps {
-  status: InstitutionStatus;
+export interface StatusBadgeOption {
+  label: string;
+  variant: StatusBadgeVariant;
 }
 
-const STATUS_CONFIG: Record<
-  InstitutionStatus,
-  { label: string; className: string }
-> = {
-  ACTIVE: {
-    label: "Activa",
-    className: "bg-secondary-soft text-secondary border-secondary/20",
-  },
-  DRAFT: {
-    label: "Borrador",
-    className: "bg-primary-soft text-muted border-line",
-  },
+export type StatusBadgeMap<S extends string> = Record<S, StatusBadgeOption>;
+
+interface StatusBadgeProps<S extends string> {
+  status: S;
+  options: StatusBadgeMap<S>;
+}
+
+const VARIANT_CLASSES: Record<StatusBadgeVariant, string> = {
+  success: "bg-secondary-soft text-secondary border-secondary/20",
+  neutral: "bg-primary-soft text-muted border-line",
+  warning: "bg-risk-mod/10 text-risk-mod border-risk-mod/30",
+  danger: "bg-risk-high/10 text-risk-high border-risk-high/30",
 };
 
-export function StatusBadge({ status }: StatusBadgeProps) {
-  const config = STATUS_CONFIG[status] ?? STATUS_CONFIG.DRAFT;
+export function StatusBadge<S extends string>({
+  status,
+  options,
+}: StatusBadgeProps<S>) {
+  // Si el backend envía un estado no mapeado, se muestra tal cual en neutro.
+  const option = options[status] ?? { label: status, variant: "neutral" };
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${config.className}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${VARIANT_CLASSES[option.variant]}`}
     >
-      {config.label}
+      {option.label}
     </span>
   );
 }

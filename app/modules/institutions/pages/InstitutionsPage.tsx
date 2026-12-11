@@ -3,6 +3,7 @@ import { Plus, Search } from "lucide-react";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { InstitutionFormModal } from "../components/InstitutionFormModal";
 import { InstitutionTable } from "../components/InstitutionTable";
+import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import { institutionService } from "../services/institutionService";
 import type {
   Institution,
@@ -34,7 +35,12 @@ export function InstitutionsPage({
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      if (userRole === "OPERADOR_IES" && userInstitutionId) {
+      if (userRole === "OPERADOR_IES") {
+        // Un operador sin institución asignada no debe ver ningún dato.
+        if (!userInstitutionId) {
+          setInstitutions([]);
+          return;
+        }
         const single = await institutionService.getById(userInstitutionId);
         setInstitutions([single]);
       } else {
@@ -71,11 +77,24 @@ export function InstitutionsPage({
 
   // Vista restringida para Operador IES
   if (userRole === "OPERADOR_IES") {
-    const myInstitution = institutions[0];
+    // Solo se muestra la institución cuyo id coincide con la asignada al operador.
+    const myInstitution = userInstitutionId
+      ? institutions.find((item) => item.id === userInstitutionId)
+      : undefined;
+
     return (
       <section className="mx-auto max-w-4xl space-y-6 p-6">
         <h1>Mi Institución</h1>
-        {isLoading ? (
+        {!userInstitutionId ? (
+          <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center">
+            <p className="font-medium text-ink">
+              No tienes una institución asignada.
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              Contacta a un administrador del programa para obtener acceso.
+            </p>
+          </div>
+        ) : isLoading ? (
           <p className="text-muted">Cargando información...</p>
         ) : myInstitution ? (
           <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 shadow-xs">
@@ -89,12 +108,15 @@ export function InstitutionsPage({
                   Contacto: {myInstitution.contact}
                 </p>
               </div>
-              <StatusBadge status={myInstitution.status} />
+              <StatusBadge
+                status={myInstitution.status}
+                options={INSTITUTION_STATUS_BADGES}
+              />
             </div>
           </div>
         ) : (
           <p className="text-muted">
-            {errorMessage || "No tienes una institución asignada."}
+            {errorMessage || "No se encontró la información de tu institución."}
           </p>
         )}
       </section>

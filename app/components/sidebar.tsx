@@ -10,11 +10,13 @@ const navigation = [
   { label: "Reportes", icon: "reportes" },
 ];
 
-function SidebarItem({ label, icon, count, to }: {
+function SidebarItem({ label, icon, count, to, end = true }: {
   label: string;
   icon: string;
   count?: number;
   to?: string;
+  /** false para que el ítem siga activo en sus subrutas (p. ej. /instituciones/:id/...). */
+  end?: boolean;
 }) {
   const row = "flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-[13px]";
   const content = (
@@ -30,7 +32,7 @@ function SidebarItem({ label, icon, count, to }: {
   return (
     <li>
       {to ? (
-        <NavLink to={to} end className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}>
+        <NavLink to={to} end={end} className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}>
           {content}
         </NavLink>
       ) : (
@@ -59,7 +61,7 @@ export function Sidebar() {
         </ul>
         <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-          <SidebarItem label="Instituciones" icon="configuracion" to="/institutions" />
+          <SidebarItem label="Instituciones" icon="configuracion" to="/instituciones" end={false} />
           <SidebarItem label="Configuración" icon="configuracion" />
         </ul>
       </nav>
