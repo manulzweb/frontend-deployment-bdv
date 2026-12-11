@@ -1,0 +1,94 @@
+import { Link } from "react-router";
+import { BookOpen, Edit, SlidersHorizontal } from "lucide-react";
+import { StatusBadge } from "~/shared/components/StatusBadge";
+import type { Institution } from "../types/institution.types";
+
+interface InstitutionTableProps {
+  institutions: Institution[];
+  isLoading: boolean;
+  onEdit: (institution: Institution) => void;
+}
+
+export function InstitutionTable({
+  institutions,
+  isLoading,
+  onEdit,
+}: InstitutionTableProps) {
+  if (isLoading) {
+    return (
+      <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
+        Cargando instituciones...
+      </div>
+    );
+  }
+
+  if (institutions.length === 0) {
+    return (
+      <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
+        No se encontraron instituciones con los filtros actuales.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
+            <th className="px-5 py-3.5">Nombre</th>
+            <th className="px-5 py-3.5">NIT</th>
+            <th className="px-5 py-3.5">Contacto</th>
+            <th className="px-5 py-3.5">Estado</th>
+            <th className="px-5 py-3.5 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {institutions.map((institution) => (
+            <tr
+              key={institution.id}
+              className="transition-colors hover:bg-primary-soft/30"
+            >
+              <td className="px-5 py-3.5 font-medium text-ink">
+                {institution.name}
+              </td>
+              <td className="px-5 py-3.5 text-muted">{institution.nit}</td>
+              <td className="px-5 py-3.5 text-muted">{institution.contact}</td>
+              <td className="px-5 py-3.5">
+                <StatusBadge status={institution.status} />
+              </td>
+              <td className="px-5 py-3.5">
+                <div className="flex items-center justify-end gap-2">
+                  <Link
+                    to={`/institutions/${institution.id}/programs`}
+                    title="Ver programas"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Programas
+                  </Link>
+                  <Link
+                    to={`/institutions/${institution.id}/grading-models`}
+                    title="Configurar modelo de calificación"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    Modelo
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(institution)}
+                    title="Editar institución"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    Editar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
