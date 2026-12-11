@@ -23,7 +23,7 @@ export function StatusBadge<S extends string>({
   status,
   options,
 }: StatusBadgeProps<S>) {
-  // Si el backend envía un estado no mapeado, se muestra tal cual en neutro.
+  // If the backend sends an unmapped status, show it as-is with the neutral variant.
   const option = options[status] ?? { label: status, variant: "neutral" };
 
   return (

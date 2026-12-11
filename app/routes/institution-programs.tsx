@@ -5,7 +5,7 @@ export function meta() {
   return [{ title: "Programas académicos | BDV" }];
 }
 
-/** Placeholder hasta implementar HU-02 (programas académicos). */
+/** Placeholder until HU-02 (academic programs) is implemented. */
 export default function InstitutionPrograms({ params }: Route.ComponentProps) {
   return (
     <section className="mx-auto max-w-4xl space-y-4 p-6">

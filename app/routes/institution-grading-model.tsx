@@ -5,7 +5,10 @@ export function meta() {
   return [{ title: "Modelo de calificación | BDV" }];
 }
 
-/** Placeholder hasta implementar la configuración del modelo de calificación. */
+/** 
+ * Placeholder until the grading model configuration is implemented.
+ * This will be completed in the US-03
+*/
 export default function InstitutionGradingModel({ params }: Route.ComponentProps) {
   return (
     <section className="mx-auto max-w-4xl space-y-4 p-6">

@@ -11,7 +11,7 @@ import type {
 } from "../types/institution.types";
 
 interface InstitutionsPageProps {
-  /** Temporal hasta conectar con Redux de hu-23-autenticacion */
+  /** Temporary until wired to the auth state from hu-23-autenticacion */
   userRole?: "ADMIN" | "OPERADOR_IES";
   userInstitutionId?: string | null;
 }
@@ -36,7 +36,7 @@ export function InstitutionsPage({
     setErrorMessage(null);
     try {
       if (userRole === "OPERADOR_IES") {
-        // Un operador sin institución asignada no debe ver ningún dato.
+        // An operator without an assigned institution must not see any data.
         if (!userInstitutionId) {
           setInstitutions([]);
           return;
@@ -75,9 +75,9 @@ export function InstitutionsPage({
     setIsModalOpen(true);
   };
 
-  // Vista restringida para Operador IES
+  // Restricted view for the IES operator
   if (userRole === "OPERADOR_IES") {
-    // Solo se muestra la institución cuyo id coincide con la asignada al operador.
+    // Only show the institution whose id matches the operator's assigned one.
     const myInstitution = userInstitutionId
       ? institutions.find((item) => item.id === userInstitutionId)
       : undefined;
@@ -143,7 +143,7 @@ export function InstitutionsPage({
         </button>
       </header>
 
-      {/* Filtros */}
+      {/* Filters */}
       <div className="flex flex-col gap-3 rounded-[var(--radius-panel)] border border-line bg-surface p-4 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />

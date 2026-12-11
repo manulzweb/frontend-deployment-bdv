@@ -4,7 +4,7 @@ export default [
   route("login", "routes/login.tsx"),
   layout("layouts/dashboard-layout.tsx", [
     index("routes/home.tsx"),
-    route("estudiantes", "routes/estudiantes.tsx"),
+    route("estudiantes", "routes/students.tsx"),
     route("instituciones", "routes/institutions-layout.tsx", [
       index("routes/institutions.tsx"),
       route(":id/programas", "routes/institution-programs.tsx"),

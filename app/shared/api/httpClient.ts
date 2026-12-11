@@ -29,7 +29,7 @@ async function request<T>(
     method: options.method || "GET",
     credentials: "include",
     headers: {
-      // Con FormData el navegador fija Content-Type con el boundary multipart.
+      // With FormData the browser sets Content-Type with the multipart boundary.
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...headers,
     },
@@ -44,12 +44,12 @@ async function request<T>(
   try {
     response = await fetch(`${BASE_URL}${endpoint}`, config);
   } catch (error) {
-    // Una cancelación explícita (AbortController) no es un fallo de red.
+    // An explicit cancellation (AbortController) is not a network failure.
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
     }
-    // fetch lanza TypeError ("Failed to fetch") cuando no hay conexión,
-    // el servidor no responde o CORS bloquea la petición.
+    // fetch throws TypeError ("Failed to fetch") when there is no connection,
+    // the server is unreachable or CORS blocks the request.
     throw new ApiError(
       0,
       "No se pudo conectar con el servidor. Verifica tu conexión e intenta nuevamente.",
