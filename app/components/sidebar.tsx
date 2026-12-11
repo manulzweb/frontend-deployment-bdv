@@ -58,7 +58,10 @@ export function Sidebar() {
           {navigation.map((item) => <SidebarItem key={item.icon} {...item} />)}
         </ul>
         <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
-        <ul><SidebarItem label="Configuración" icon="configuracion" /></ul>
+        <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
+          <SidebarItem label="Instituciones" icon="configuracion" to="/institutions" />
+          <SidebarItem label="Configuración" icon="configuracion" />
+        </ul>
       </nav>
       <div className="mx-4 flex flex-1 items-center py-5 md:pb-[34px]">
         <div className="min-h-[156px] w-full rounded-xl border border-white/10 bg-white/[.04] p-[15px]">
