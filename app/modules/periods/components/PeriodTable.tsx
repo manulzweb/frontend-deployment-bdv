@@ -1,0 +1,148 @@
+import { CalendarPlus, Edit, Lock, Play } from "lucide-react";
+import type { AcademicPeriod } from "../types/period.types";
+import { formatDisplayDate } from "../utils/date";
+import { PeriodStatusBadge } from "./PeriodStatusBadge";
+
+interface PeriodTableProps {
+  periods: AcademicPeriod[];
+  isLoading: boolean;
+  busyPeriodId: string | null;
+  onEdit: (period: AcademicPeriod) => void;
+  onOpenPeriod: (period: AcademicPeriod) => void;
+  onClosePeriod: (period: AcademicPeriod) => void;
+  onExtendDeadline: (period: AcademicPeriod) => void;
+}
+
+export function PeriodTable({
+  periods,
+  isLoading,
+  busyPeriodId,
+  onEdit,
+  onOpenPeriod,
+  onClosePeriod,
+  onExtendDeadline,
+}: PeriodTableProps) {
+  if (isLoading) {
+    return (
+      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+        Cargando periodos académicos...
+      </div>
+    );
+  }
+
+  if (periods.length === 0) {
+    return (
+      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+        No se encontraron periodos con los filtros actuales.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-panel border border-line bg-surface">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
+            <th className="px-5 py-3.5">Código</th>
+            <th className="px-5 py-3.5">Vigencia</th>
+            <th className="px-5 py-3.5">Ventana de cortes</th>
+            <th className="px-5 py-3.5">Autorreportes</th>
+            <th className="px-5 py-3.5">Cierre</th>
+            <th className="px-5 py-3.5">Estado</th>
+            <th className="px-5 py-3.5 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {periods.map((period) => {
+            const isBusy = busyPeriodId === period.id;
+
+            return (
+              <tr
+                key={period.id}
+                className="transition-colors hover:bg-primary-soft/30"
+              >
+                <td className="px-5 py-3.5 font-medium text-ink">
+                  {period.code}
+                </td>
+                <td className="px-5 py-3.5 whitespace-nowrap text-muted">
+                  {formatDisplayDate(period.startDate)} –{" "}
+                  {formatDisplayDate(period.endDate)}
+                </td>
+                <td className="px-5 py-3.5 whitespace-nowrap text-muted">
+                  {formatDisplayDate(period.cutsWindowStart)} –{" "}
+                  {formatDisplayDate(period.cutsWindowEnd)}
+                </td>
+                <td className="px-5 py-3.5 whitespace-nowrap text-muted">
+                  {formatDisplayDate(period.selfReportWindowStart)} –{" "}
+                  {formatDisplayDate(period.selfReportWindowEnd)}
+                </td>
+                <td className="px-5 py-3.5 whitespace-nowrap text-muted">
+                  {formatDisplayDate(period.closingDate)}
+                </td>
+                <td className="px-5 py-3.5">
+                  <PeriodStatusBadge status={period.status} />
+                </td>
+                <td className="px-5 py-3.5">
+                  <div className="flex items-center justify-end gap-2">
+                    {period.status === "SCHEDULED" && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onOpenPeriod(period)}
+                        title="Abrir periodo"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        {isBusy ? "Abriendo..." : "Abrir"}
+                      </button>
+                    )}
+
+                    {period.status === "OPEN" && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onClosePeriod(period)}
+                        title="Cerrar periodo"
+                        className="inline-flex items-center gap-1.5 rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-risk-high transition-colors hover:bg-risk-high/10 disabled:opacity-50"
+                      >
+                        <Lock className="h-3.5 w-3.5" />
+                        {isBusy ? "Cerrando..." : "Cerrar"}
+                      </button>
+                    )}
+
+                    {period.status !== "CLOSED" ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onExtendDeadline(period)}
+                          title="Ampliar plazo por IES"
+                          className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                        >
+                          <CalendarPlus className="h-3.5 w-3.5" />
+                          Ampliar plazo
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => onEdit(period)}
+                          title="Editar periodo"
+                          className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Edit className="h-3.5 w-3.5" />
+                          Editar
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted">Cerrado</span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -62,6 +62,7 @@ export function Sidebar() {
         <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
           <SidebarItem label="Instituciones" icon="settings" to="/instituciones" end={false} />
+          <SidebarItem label="Periodos" icon="settings" to="/periods" />
           <SidebarItem label="Configuración" icon="settings" />
         </ul>
       </nav>

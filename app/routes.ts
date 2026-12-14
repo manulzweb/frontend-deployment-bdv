@@ -10,5 +10,6 @@ export default [
       route(":id/programas", "routes/institution-programs.tsx"),
       route(":id/modelo", "routes/institution-grading-model.tsx"),
     ]),
+    route("periodos", "routes/periods.tsx"),
   ]),
 ] satisfies RouteConfig;
