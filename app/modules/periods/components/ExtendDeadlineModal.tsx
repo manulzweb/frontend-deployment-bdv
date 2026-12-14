@@ -7,7 +7,7 @@ import { createExtendDeadlineSchema } from "../schemas/periodSchema";
 import { periodService } from "../services/periodService";
 import type {
   AcademicPeriod,
-  PeriodExtensionPayload,
+  ExtendDeadlineFormValues,
 } from "../types/period.types";
 import { formatDisplayDate, toDateInputValue } from "../utils/date";
 
@@ -63,32 +63,31 @@ export function ExtendDeadlineModal({
     };
   }, [isOpen]);
 
-  const currentClosingDate = toDateInputValue(period?.closingDate);
+  const currentDeadline = toDateInputValue(period?.gradeDeadline);
   const validationSchema = useMemo(
-    () => createExtendDeadlineSchema(currentClosingDate || undefined),
-    [currentClosingDate],
+    () => createExtendDeadlineSchema(currentDeadline || undefined),
+    [currentDeadline],
   );
 
-  const initialValues: PeriodExtensionPayload = {
-    institutionId: "",
-    newClosingDate: "",
+  const initialValues: ExtendDeadlineFormValues = {
+    iesId: "",
+    newDeadline: "",
     reason: "",
   };
 
   const handleSubmit = async (
-    values: PeriodExtensionPayload,
+    values: ExtendDeadlineFormValues,
     {
       setSubmitting,
       setStatus,
-    }: FormikHelpers<PeriodExtensionPayload>,
+    }: FormikHelpers<ExtendDeadlineFormValues>,
   ) => {
     if (!period) return;
     setStatus(null);
 
     try {
-      await periodService.extendDeadline(period.id, {
-        institutionId: values.institutionId,
-        newClosingDate: values.newClosingDate,
+      await periodService.extendDeadline(period.id, values.iesId, {
+        newDeadline: values.newDeadline,
         reason: values.reason.trim(),
       });
       onSuccess();
@@ -122,9 +121,9 @@ export function ExtendDeadlineModal({
           <Form className="space-y-4">
             {period && (
               <div className="rounded-control border border-line bg-primary-soft/40 px-4 py-2.5 text-xs text-muted">
-                Cierre actual del periodo:{" "}
+                Fecha límite actual de notas:{" "}
                 <span className="font-semibold text-ink">
-                  {formatDisplayDate(period.closingDate)}
+                  {formatDisplayDate(period.gradeDeadline)}
                 </span>
               </div>
             )}
@@ -137,15 +136,15 @@ export function ExtendDeadlineModal({
 
             <div>
               <label
-                htmlFor="institutionId"
+                htmlFor="iesId"
                 className="mb-1.5 block text-sm font-medium text-ink"
               >
                 Institución (IES)
               </label>
               <Field
                 as="select"
-                id="institutionId"
-                name="institutionId"
+                id="iesId"
+                name="iesId"
                 disabled={isLoadingInstitutions}
                 className={INPUT_CLASS}
               >
@@ -156,12 +155,12 @@ export function ExtendDeadlineModal({
                 </option>
                 {institutions.map((institution) => (
                   <option key={institution.id} value={institution.id}>
-                    {institution.name} ({institution.nit})
+                    {institution.name} ({institution.taxId})
                   </option>
                 ))}
               </Field>
               <ErrorMessage
-                name="institutionId"
+                name="iesId"
                 component="p"
                 className="mt-1 text-xs text-risk-high"
               />
@@ -169,20 +168,20 @@ export function ExtendDeadlineModal({
 
             <div>
               <label
-                htmlFor="newClosingDate"
+                htmlFor="newDeadline"
                 className="mb-1.5 block text-sm font-medium text-ink"
               >
                 Nueva fecha límite
               </label>
               <Field
-                id="newClosingDate"
-                name="newClosingDate"
+                id="newDeadline"
+                name="newDeadline"
                 type="date"
-                min={currentClosingDate || undefined}
+                min={currentDeadline || undefined}
                 className={INPUT_CLASS}
               />
               <ErrorMessage
-                name="newClosingDate"
+                name="newDeadline"
                 component="p"
                 className="mt-1 text-xs text-risk-high"
               />
