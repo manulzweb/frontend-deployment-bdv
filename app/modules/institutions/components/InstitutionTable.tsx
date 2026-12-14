@@ -3,6 +3,7 @@ import { BookOpen, Edit, SlidersHorizontal } from "lucide-react";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import type { Institution } from "../types/institution.types";
+import { formatContact } from "../utils/contact";
 
 interface InstitutionTableProps {
   institutions: Institution[];
@@ -52,8 +53,8 @@ export function InstitutionTable({
               <td className="px-5 py-3.5 font-medium text-ink">
                 {institution.name}
               </td>
-              <td className="px-5 py-3.5 text-muted">{institution.nit}</td>
-              <td className="px-5 py-3.5 text-muted">{institution.contact}</td>
+              <td className="px-5 py-3.5 text-muted">{institution.taxId}</td>
+              <td className="px-5 py-3.5 text-muted">{formatContact(institution.contactInfo)}</td>
               <td className="px-5 py-3.5">
                 <StatusBadge
                   status={institution.status}
