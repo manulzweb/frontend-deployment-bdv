@@ -67,9 +67,9 @@ export function InstitutionsPage({
     setIsModalOpen(true);
   };
 
+  // The selection stays until the next open, so the form does not change while the dialog animates out.
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    dispatch(setSelectedInstitution(null));
   };
 
   // Restricted view for the IES operator

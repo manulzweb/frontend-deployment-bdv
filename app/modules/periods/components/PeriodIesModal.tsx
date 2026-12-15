@@ -4,6 +4,7 @@ import { Modal } from "~/shared/components/Modal";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodIesConfig } from "../types/period.types";
+import { buildIesRows, getIesRowActions } from "../utils/iesRows";
 import { formatDisplayDate } from "../utils/date";
 
 interface PeriodIesModalProps {
@@ -17,7 +18,7 @@ type IesActionType = "request" | "close" | "reject";
 
 interface IesAction {
   type: IesActionType;
-  config: PeriodIesConfig;
+  iesId: string;
 }
 
 const INPUT_CLASS =
@@ -58,7 +59,7 @@ export function PeriodIesModal({
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [pendingOnly, setPendingOnly] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const { nameOf } = useInstitutions(isOpen);
+  const { institutions, nameOf, error: institutionsError } = useInstitutions(isOpen);
 
   const [action, setAction] = useState<IesAction | null>(null);
   const [reason, setReason] = useState("");
@@ -68,6 +69,10 @@ export function PeriodIesModal({
 
   const reasonField = useRef<HTMLTextAreaElement>(null);
   const actionTrigger = useRef<HTMLElement | null>(null);
+  const refreshButton = useRef<HTMLButtonElement>(null);
+  const tableBody = useRef<HTMLTableSectionElement>(null);
+  // The row whose action just succeeded. Its buttons can change or disappear after the reload.
+  const focusRowAfterReload = useRef<string | null>(null);
   useEffect(() => {
     if (action) reasonField.current?.focus();
   }, [action]);
@@ -90,7 +95,7 @@ export function PeriodIesModal({
     setIsLoading(true);
     setErrorMessage(null);
     periodService
-      .listIesConfigs(periodId, { pendingClosure: pendingOnly || undefined })
+      .listIesConfigs(periodId)
       .then((list) => {
         if (!cancelled) setConfigs(list);
       })
@@ -109,21 +114,26 @@ export function PeriodIesModal({
     return () => {
       cancelled = true;
     };
-  }, [isOpen, periodId, pendingOnly, reloadKey]);
+  }, [isOpen, periodId, reloadKey]);
 
-  const sortedConfigs = useMemo(
-    () =>
-      [...configs].sort((a, b) => {
-        const nameA = nameOf(a.iesId);
-        const nameB = nameOf(b.iesId);
-        return nameA.localeCompare(nameB, "es");
-      }),
-    [configs, nameOf],
+  const rows = useMemo(
+    () => buildIesRows(institutions, configs, pendingOnly),
+    [institutions, configs, pendingOnly],
   );
 
-  const startAction = (type: IesActionType, config: PeriodIesConfig) => {
+  useEffect(() => {
+    const iesId = focusRowAfterReload.current;
+    if (!iesId || isLoading) return;
+    focusRowAfterReload.current = null;
+    const row = Array.from(tableBody.current?.querySelectorAll<HTMLTableRowElement>("tr[data-ies-id]") ?? [])
+      .find((element) => element.dataset.iesId === iesId);
+    const firstAction = row?.querySelector<HTMLButtonElement>("button");
+    (firstAction ?? refreshButton.current)?.focus();
+  }, [isLoading, configs]);
+
+  const startAction = (type: IesActionType, iesId: string) => {
     actionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setAction({ type, config });
+    setAction({ type, iesId });
     setReason("");
     setReasonInvalid(false);
     setActionError(null);
@@ -148,21 +158,14 @@ export function PeriodIesModal({
     setActionError(null);
     try {
       if (action.type === "request") {
-        await periodService.requestClosure(
-          period.id,
-          action.config.iesId,
-          trimmed || undefined,
-        );
+        await periodService.requestClosure(period.id, action.iesId, trimmed || undefined);
       } else if (action.type === "close") {
-        await periodService.closeForIes(
-          period.id,
-          action.config.iesId,
-          trimmed || undefined,
-        );
+        await periodService.closeForIes(period.id, action.iesId, trimmed || undefined);
       } else {
-        await periodService.rejectClosure(period.id, action.config.iesId, trimmed);
+        await periodService.rejectClosure(period.id, action.iesId, trimmed);
       }
       setFeedbackMessage(ACTION_TEXT[action.type].success);
+      focusRowAfterReload.current = action.iesId;
       setAction(null);
       setReason("");
       setReloadKey((key) => key + 1);
@@ -177,6 +180,8 @@ export function PeriodIesModal({
       setIsActing(false);
     }
   };
+
+  const loadError = errorMessage || institutionsError;
 
   return (
     <Modal
@@ -201,6 +206,7 @@ export function PeriodIesModal({
             Solo solicitudes de cierre pendientes
           </label>
           <button
+            ref={refreshButton}
             type="button"
             onClick={() => setReloadKey((key) => key + 1)}
             disabled={isLoading}
@@ -216,9 +222,9 @@ export function PeriodIesModal({
           </div>
         )}
 
-        {errorMessage && (
+        {loadError && (
           <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
-            {errorMessage}
+            {loadError}
           </div>
         )}
 
@@ -226,7 +232,7 @@ export function PeriodIesModal({
           <div className="space-y-3 rounded-control border border-line bg-primary-soft/30 p-4">
             <p className="text-sm font-medium text-ink">
               {ACTION_TEXT[action.type].title}:{" "}
-              {nameOf(action.config.iesId)}
+              {nameOf(action.iesId)}
             </p>
             {actionError && (
               <div id="ies-action-error" role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-sm text-ink">
@@ -279,19 +285,24 @@ export function PeriodIesModal({
           </div>
         )}
 
-        {isLoading ? (
-          <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+        {isLoading && (
+          <p role="status" className="text-sm text-muted">
             Cargando configuraciones por IES...
-          </div>
-        ) : sortedConfigs.length === 0 ? (
+          </p>
+        )}
+
+        {rows.length === 0 ? (
           <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
             {pendingOnly
               ? "No hay solicitudes de cierre pendientes para este periodo."
-              : "No hay configuraciones por IES registradas para este periodo."}
+              : "No hay instituciones registradas."}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-panel border border-line bg-surface">
-            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+            <table
+              aria-busy={isLoading}
+              className={`w-full min-w-[720px] border-collapse text-left text-sm transition-opacity duration-150 ease-out motion-reduce:transition-none ${isLoading ? "opacity-60" : ""}`}
+            >
               <thead>
                 <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
                   <th scope="col" className="px-4 py-3">Institución (IES)</th>
@@ -301,23 +312,18 @@ export function PeriodIesModal({
                   <th scope="col" className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
-                {sortedConfigs.map((config) => {
-                  const canRequest =
-                    Boolean(period) &&
-                    period?.status === "OPEN" &&
-                    !config.closed &&
-                    !config.closureRequestedAt;
-                  const hasPending = Boolean(config.closureRequestedAt) && !config.closed;
-                  const canApprove = hasPending && period?.status === "OPEN";
+              <tbody ref={tableBody} className="divide-y divide-line">
+                {rows.map(({ iesId, name, config }) => {
+                  const actions = getIesRowActions(period, config);
+                  const hasPending = Boolean(config?.closureRequestedAt) && !config?.closed;
 
                   return (
-                    <tr key={config.id} className="align-top">
+                    <tr key={iesId} data-ies-id={iesId} className="align-top">
                       <td className="px-4 py-3 font-medium text-ink">
-                        {nameOf(config.iesId)}
+                        {name}
                       </td>
                       <td className="px-4 py-3 text-muted">
-                        {config.extendedDeadline ? (
+                        {config?.extendedDeadline ? (
                           <div>
                             <div className="text-ink">
                               {formatDisplayDate(config.extendedDeadline)}
@@ -333,23 +339,29 @@ export function PeriodIesModal({
                         )}
                       </td>
                       <td className="px-4 py-3 [&>span.rounded-full]:text-ink">
-                        <StatusBadge
-                          status={config.closed ? "CLOSED" : "OPEN"}
-                          options={IES_STATUS_BADGES}
-                        />
-                        {config.closed && config.closedAt && (
-                          <div className="mt-1 text-xs text-muted">
-                            {formatDisplayDate(config.closedAt)}
-                          </div>
-                        )}
-                        {config.closed && config.closingReason && (
-                          <div className="mt-0.5 text-xs text-muted">
-                            {config.closingReason}
-                          </div>
+                        {config ? (
+                          <>
+                            <StatusBadge
+                              status={config.closed ? "CLOSED" : "OPEN"}
+                              options={IES_STATUS_BADGES}
+                            />
+                            {config.closed && config.closedAt && (
+                              <div className="mt-1 text-xs text-muted">
+                                {formatDisplayDate(config.closedAt)}
+                              </div>
+                            )}
+                            {config.closed && config.closingReason && (
+                              <div className="mt-0.5 text-xs text-muted">
+                                {config.closingReason}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          "—"
                         )}
                       </td>
                       <td className="px-4 py-3 text-muted">
-                        {config.closureRequestedAt ? (
+                        {config?.closureRequestedAt ? (
                           <div>
                             <div className="text-ink">
                               Pendiente · {formatDisplayDate(config.closureRequestedAt)}
@@ -366,34 +378,34 @@ export function PeriodIesModal({
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center justify-end gap-2">
-                          {canRequest && (
+                          {actions.canRequest && (
                             <button
                               type="button"
-                              onClick={() => startAction("request", config)}
+                              onClick={() => startAction("request", iesId)}
                               className="rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft motion-reduce:transition-none"
                             >
                               Solicitar cierre
                             </button>
                           )}
-                          {canApprove && (
+                          {actions.canApprove && (
                             <button
                               type="button"
-                              onClick={() => startAction("close", config)}
+                              onClick={() => startAction("close", iesId)}
                               className="rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 motion-reduce:transition-none"
                             >
                               Aprobar cierre
                             </button>
                           )}
-                          {hasPending && (
+                          {actions.canReject && (
                             <button
                               type="button"
-                              onClick={() => startAction("reject", config)}
+                              onClick={() => startAction("reject", iesId)}
                               className="rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-risk-high/10 motion-reduce:transition-none"
                             >
                               Rechazar
                             </button>
                           )}
-                          {!canRequest && !canApprove && !hasPending && (
+                          {!actions.canRequest && !actions.canApprove && !actions.canReject && (
                             <span className="text-xs text-muted">—</span>
                           )}
                         </div>
