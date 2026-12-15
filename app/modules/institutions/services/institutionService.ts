@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { ApiError, httpClient } from "~/shared/api/httpClient";
+import { httpClient } from "~/shared/api/httpClient";
+import { fetchAllPages } from "~/shared/api/pagination";
 import type {
   Institution,
   InstitutionFilters,
@@ -7,9 +8,6 @@ import type {
 } from "../types/institution.types";
 
 const ENDPOINT = "/ies";
-/** Máximo que acepta el backend por página (`paginationSchema`). */
-const PAGE_LIMIT = 100;
-
 const institutionSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
@@ -29,28 +27,13 @@ const institutionSchema = z.object({
   updatedAt: z.string(),
 });
 
-/** `GET /ies` responde como toda lista del backend: `{ data, meta }`. */
-export const institutionPageSchema = z.object({
-  data: z.array(institutionSchema),
-  meta: z.object({ page: z.number().int(), hasNext: z.boolean() }),
-});
-
 export const institutionService = {
-  /** Todas las IES que cumplen los filtros: recorre las páginas del backend. */
-  async getAll(filters?: InstitutionFilters): Promise<Institution[]> {
-    const institutions: Institution[] = [];
-    for (let page = 1; ; page++) {
-      const params = new URLSearchParams({ page: String(page), limit: String(PAGE_LIMIT) });
-      if (filters?.search?.trim()) params.append("search", filters.search.trim());
-      if (filters?.status) params.append("status", filters.status);
-
-      const parsed = institutionPageSchema.safeParse(await httpClient.get<unknown>(`${ENDPOINT}?${params}`));
-      if (!parsed.success) {
-        throw new ApiError(0, "La respuesta de instituciones no tiene el formato esperado.", parsed.error.issues);
-      }
-      institutions.push(...parsed.data.data);
-      if (!parsed.data.meta.hasNext) return institutions;
-    }
+  /** Todas las IES que cumplen los filtros: `GET /ies` es paginado. */
+  getAll(filters?: InstitutionFilters): Promise<Institution[]> {
+    return fetchAllPages(ENDPOINT, institutionSchema, "instituciones", {
+      search: filters?.search,
+      status: filters?.status || undefined,
+    });
   },
 
   getById(id: string): Promise<Institution> {

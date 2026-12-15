@@ -111,7 +111,7 @@ Contra el documento funcional:
 
 ## Tests (Zod + Vitest)
 
-`npm test` ejecuta Vitest: 104 tests en 6 archivos. `npm run typecheck` y `npm run build` pasan.
+`npm test` ejecuta Vitest: 111 tests en 8 archivos. `npm run typecheck` y `npm run build` pasan.
 
 - `features/auth/schemas.test.ts`: contrato de `/auth/me` con respuestas reales capturadas de `develop`, rechazo de roles desconocidos y de rol/alcance incoherentes (con su mensaje), códigos de error del backend y mensajes de cada regla de contraseña y de los formularios.
 - `features/auth/rbac.test.ts`: matriz ruta × rol para los cuatro roles, menú por rol y alcance por IES.
@@ -123,8 +123,7 @@ Contra el documento funcional:
 
 ## Fuera de estas tareas (encontrado al probar)
 
-- **Instituciones (US-001), corregido:** el directorio del admin fallaba con `e.map is not a function` porque `institutionService.getAll` esperaba un arreglo y, desde el 14-12-2026 por la noche, el backend responde las listas como `{data, meta}`. Ahora recorre las páginas, valida con Zod y sigue devolviendo un arreglo. Verificado en `:3000`, con 4 pruebas nuevas.
-- **Periodos (US-005) y Beneficiarios (US-006) siguen fallando** por el mismo cambio: `periods.map is not a function` y, en beneficiarios, `Cannot read properties of undefined (reading 'total')`.
+- **Listas paginadas, corregido:** desde el 14-12-2026 por la noche, el backend responde toda lista como `{data, meta}`. Instituciones (US-001), Periodos (US-005) y Beneficiarios y Estudiantes (US-006) esperaban el formato anterior y fallaban con `e.map is not a function` o `Cannot read properties of undefined (reading 'total')`. `app/shared/api/pagination.ts` valida las páginas con Zod y las recorre; los servicios devuelven lo mismo que antes, así que las páginas no cambian. Verificado como admin en `:3000`: `/`, `/instituciones` (con programas y modelo), `/periods`, `/usuarios`, `/estudiantes`, `/beneficiarios` (con paginación) y `/beneficiarios/cargar-excel`.
 
 ## Pendiente
 

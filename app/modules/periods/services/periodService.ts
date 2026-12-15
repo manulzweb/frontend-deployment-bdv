@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
+import { fetchAllPages } from "~/shared/api/pagination";
 import type {
   AcademicPeriod,
   ExtendDeadlinePayload,
@@ -10,14 +12,33 @@ import type {
 const ENDPOINT = "/academic-periods";
 const byId = (id: string) => `${ENDPOINT}/${encodeURIComponent(id)}`;
 
-export const periodService = {
-  getAll(filters?: PeriodFilters): Promise<AcademicPeriod[]> {
-    const params = new URLSearchParams();
-    if (filters?.search?.trim()) params.append("search", filters.search.trim());
-    if (filters?.status) params.append("status", filters.status);
+const windowSchema = z.object({
+  name: z.string().optional(),
+  cutoffOrder: z.number().int().optional(),
+  startDate: z.string(),
+  endDate: z.string(),
+});
 
-    const query = params.toString();
-    return httpClient.get<AcademicPeriod[]>(`${ENDPOINT}${query ? `?${query}` : ""}`);
+const periodSchema = z.object({
+  id: z.string().min(1),
+  code: z.string(),
+  startDate: z.string(),
+  endDate: z.string(),
+  gradeDeadline: z.string(),
+  gradeCutoffWindows: z.array(windowSchema),
+  selfReportWindows: z.array(windowSchema),
+  status: z.enum(["SCHEDULED", "OPEN", "CLOSED"]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const periodService = {
+  /** Todos los periodos que cumplen los filtros: `GET /academic-periods` es paginado. */
+  getAll(filters?: PeriodFilters): Promise<AcademicPeriod[]> {
+    return fetchAllPages(ENDPOINT, periodSchema, "periodos", {
+      search: filters?.search,
+      status: filters?.status || undefined,
+    });
   },
 
   getById(id: string): Promise<AcademicPeriod> {
