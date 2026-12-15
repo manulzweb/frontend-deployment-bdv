@@ -7,8 +7,10 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
-import { store } from "./store/store";
+import { onSesionCambia } from "./features/auth/auth";
+import { makeStore, sessionEnded } from "./store/store";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -46,6 +48,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const [store] = useState(makeStore);
+  // Any session end (logout or an expired session) clears the data of the previous user.
+  useEffect(
+    () =>
+      onSesionCambia((usuario) => {
+        if (!usuario) store.dispatch(sessionEnded());
+      }),
+    [store],
+  );
   return (
     <Provider store={store}>
       <Outlet />

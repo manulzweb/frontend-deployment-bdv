@@ -1,6 +1,8 @@
 import { NavLink, useNavigate } from "react-router";
 import { logout } from "../features/auth/auth";
 import { NAVEGACION, NAVEGACION_ADMIN } from "../features/auth/rbac";
+import { useAppDispatch } from "~/store/hooks";
+import { sessionEnded } from "~/store/store";
 
 function SidebarItem({
   label,
@@ -55,6 +57,7 @@ function SidebarItem({
 
 export function Sidebar() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const sectionTitle =
     "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
@@ -86,7 +89,13 @@ export function Sidebar() {
       <button
         type="button"
         onClick={async () => {
-          try { await logout(); } finally { navigate("/login", { replace: true }); }
+          try { await logout(); } catch (cause) {
+            // The local session is cleared even when the server call fails, so the user still reaches /login.
+            console.error("Logout request failed; local session was cleared anyway.", cause);
+          } finally {
+            dispatch(sessionEnded());
+            navigate("/login", { replace: true });
+          }
         }}
         className="mt-auto flex shrink-0 cursor-pointer items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-left text-xs text-[#93b0c2] hover:bg-white/10"
       >

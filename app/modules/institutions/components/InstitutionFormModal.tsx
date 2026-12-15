@@ -79,14 +79,12 @@ interface InstitutionFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved: () => void;
-  userRole?: "ADMIN" | "OPERADOR_IES";
 }
 
 export function InstitutionFormModal({
   isOpen,
   onClose,
   onSaved,
-  userRole = "ADMIN",
 }: InstitutionFormModalProps) {
   const dispatch = useAppDispatch();
   const institution = useAppSelector(
@@ -95,7 +93,6 @@ export function InstitutionFormModal({
   const submitting = useAppSelector((state) => state.institutions.submitting);
 
   const isEditing = Boolean(institution);
-  const canEditStatus = isEditing && userRole === "ADMIN";
   const initialValues = toFormValues(institution);
 
   const handleSubmit = async (
@@ -112,7 +109,7 @@ export function InstitutionFormModal({
         await dispatch(
           updateInstitution({
             id: institution.id,
-            data: toUpdatePayload(values, canEditStatus && values.status !== institution.status),
+            data: toUpdatePayload(values, isEditing && values.status !== institution.status),
           }),
         ).unwrap();
       } else {
@@ -127,7 +124,7 @@ export function InstitutionFormModal({
           const message =
             "No se puede activar la institución sin un modelo de calificación publicado.";
           setFieldError("status", message);
-          if (!canEditStatus) setStatus(message);
+          if (!isEditing) setStatus(message);
         } else if (/tax id|nit/i.test(apiError.message)) {
           setFieldError(
             "taxId",
@@ -191,7 +188,7 @@ export function InstitutionFormModal({
                 />
               </div>
 
-              {canEditStatus && (
+              {isEditing && (
                 <div>
                   <label
                     htmlFor="status"
@@ -225,7 +222,7 @@ export function InstitutionFormModal({
                 </div>
               )}
 
-              {canEditStatus && values.status !== institution?.status && (
+              {isEditing && values.status !== institution?.status && (
                 <TextField name="reason" label="Motivo del cambio de estado (opcional)" />
               )}
 
