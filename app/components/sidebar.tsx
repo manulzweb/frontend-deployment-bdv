@@ -1,9 +1,28 @@
-import { NavLink, useNavigate } from "react-router";
-import { logout } from "../features/auth/auth";
-import { NAVEGACION, NAVEGACION_ADMIN, navegacionPermitida } from "../features/auth/rbac";
-import { useUsuario } from "../features/auth/session";
+import { Link, NavLink } from "react-router";
 
-function SidebarItem({ label, icon, count, to, end = true }: {
+const navigation = [
+  { label: "Inicio", icon: "home", to: "/" },
+  { label: "Entrevistas", icon: "interviews" },
+  { label: "Admisiones", icon: "admissions", count: 18 },
+  { label: "Estudiantes", icon: "students", to: "/estudiantes" },
+  {
+    label: "Beneficiarios",
+    icon: "beneficiaries",
+    to: "/beneficiarios",
+    end: false,
+  },
+  { label: "Seguimiento", icon: "tracking", count: 7 },
+  { label: "Plan de condonación", icon: "forgiveness" },
+  { label: "Reportes", icon: "reports" },
+];
+
+function SidebarItem({
+  label,
+  icon,
+  count,
+  to,
+  end = true,
+}: {
   label: string;
   icon: string;
   count?: number;
@@ -11,13 +30,20 @@ function SidebarItem({ label, icon, count, to, end = true }: {
   /** Set to false to keep the item active on its subroutes (e.g. /instituciones/:id/...). */
   end?: boolean;
 }) {
-  const row = "flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-[13px]";
+  const row =
+    "flex min-h-[42px] items-center gap-3 rounded-lg px-3 text-[13px]";
   const content = (
     <>
-      <img src={`/dashboard/${icon}.svg`} alt="" className="shrink-0" />
+      <img
+        src={`/dashboard/${icon}.svg`}
+        alt=""
+        className="size-[19px] shrink-0"
+      />
       <span className="flex-1">{label}</span>
       {count !== undefined && (
-        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-[9px] font-bold">{count}</span>
+        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-[9px] font-bold">
+          {count}
+        </span>
       )}
     </>
   );
@@ -25,11 +51,17 @@ function SidebarItem({ label, icon, count, to, end = true }: {
   return (
     <li>
       {to ? (
-        <NavLink to={to} end={end} className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}>
+        <NavLink
+          to={to}
+          end={end}
+          className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}
+        >
           {content}
         </NavLink>
       ) : (
-        <span className={row} aria-disabled="true">{content}</span>
+        <span className={row} aria-disabled="true">
+          {content}
+        </span>
       )}
     </li>
   );
@@ -41,20 +73,41 @@ export function Sidebar() {
   const items = navegacionPermitida(user, NAVEGACION);
   const adminItems = navegacionPermitida(user, NAVEGACION_ADMIN);
   const sectionTitle = "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
+  const sectionTitle =
+    "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
   return (
-    <aside className="flex flex-col bg-brand-blue text-[#aec7d7] md:min-h-dvh">
-      <div className="flex min-h-[97px] items-center px-[18px] font-display text-white">
+    <aside className="flex flex-col bg-brand-blue text-[#aec7d7] md:sticky md:top-0 md:h-dvh md:self-start">
+      <div className="flex min-h-[97px] shrink-0 items-center px-[18px] font-display text-white">
         <img src="/dashboard/barranquilla.svg" alt="" className="shrink-0" />
         <p className="text-lg leading-[21px]">
           Alcaldía de
-          <span className="block text-xl font-semibold tracking-[2px]">Barranquilla</span>
+          <span className="block text-xl font-semibold tracking-[2px]">
+            Barranquilla
+          </span>
         </p>
       </div>
-      <nav aria-label="Navegación principal" className="px-3">
+      <nav
+        aria-label="Navegación principal"
+        className="px-3 md:min-h-0 md:overflow-y-auto"
+      >
         <p className={sectionTitle}>Navegación</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
           {items.map(({ requisito: _r, ...item }) => <SidebarItem key={item.label} {...item} />)}
+          {navigation.map((item) => (
+            <SidebarItem key={item.label} {...item} />
+          ))}
+        </ul>
+        <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
+        <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
+          <SidebarItem
+            label="Instituciones"
+            icon="institutions"
+            to="/instituciones"
+            end={false}
+          />
+          <SidebarItem label="Periodos" icon="periods" to="/periods" />
+          <SidebarItem label="Configuración" icon="settings" />
         </ul>
         {adminItems.length > 0 && <>
           <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
@@ -77,6 +130,10 @@ export function Sidebar() {
         type="button"
         onClick={async () => { try { await logout(); } finally { navigate("/", { replace: true }); } }}
         className="flex cursor-pointer items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-left text-xs text-[#93b0c2] hover:bg-white/10"
+
+      <Link
+        to="/login"
+        className="mt-auto flex shrink-0 items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-xs text-[#93b0c2] hover:bg-white/10"
       >
         <img src="/dashboard/logout.svg" alt="" />
         Cerrar sesión

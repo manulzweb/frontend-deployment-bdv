@@ -5,8 +5,8 @@
 
 /* ───────── 1. Brand tokens (do not change with the theme) ───────── */
 @theme {
-  --font-display: "Fredoka", "Arial Rounded MT Bold", Arial, sans-serif;
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-display: "Fredoka", "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
 
   --color-brand-blue: #142334;
   --color-brand-green: #279b48;

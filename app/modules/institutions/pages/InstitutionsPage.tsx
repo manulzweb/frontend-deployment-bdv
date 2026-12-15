@@ -3,7 +3,11 @@ import { Plus, Search } from "lucide-react";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { InstitutionFormModal } from "../components/InstitutionFormModal";
 import { InstitutionTable } from "../components/InstitutionTable";
-import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
+import {
+  INSTITUTION_STATUS_BADGES,
+  INSTITUTION_STATUSES,
+} from "../constants/institutionStatus";
+import { formatContact } from "../utils/contact";
 import { institutionService } from "../services/institutionService";
 import type {
   Institution,
@@ -102,10 +106,10 @@ export function InstitutionsPage({
               <div>
                 <h2 className="text-ink">{myInstitution.name}</h2>
                 <p className="mt-1 text-sm text-muted">
-                  NIT: {myInstitution.nit}
+                  NIT: {myInstitution.taxId}
                 </p>
                 <p className="mt-1 text-sm text-muted">
-                  Contacto: {myInstitution.contact}
+                  Contacto: {formatContact(myInstitution.contactInfo)}
                 </p>
               </div>
               <StatusBadge
@@ -165,8 +169,11 @@ export function InstitutionsPage({
           className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none sm:w-48"
         >
           <option value="">Todos los estados</option>
-          <option value="ACTIVE">Activa</option>
-          <option value="DRAFT">Borrador</option>
+          {INSTITUTION_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {INSTITUTION_STATUS_BADGES[status].label}
+            </option>
+          ))}
         </select>
       </div>
 

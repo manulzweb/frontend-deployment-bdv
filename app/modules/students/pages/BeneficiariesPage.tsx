@@ -1,0 +1,167 @@
+import { useEffect, useState } from "react";
+import { institutionService } from "~/modules/institutions/services/institutionService";
+import type { Institution } from "~/modules/institutions/types/institution.types";
+import { Link, useLocation } from "react-router";
+import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
+import { beneficiaryService, type Program } from "../services/beneficiaryService";
+import { studentService } from "../services/studentService";
+import type { StudentListResponse } from "../types/student.types";
+
+const filterClass = "mt-1 h-11 w-full rounded-control border border-line bg-surface px-3 text-muted";
+const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria"];
+
+export function BeneficiariesPage() {
+  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const [programs, setPrograms] = useState<Program[]>([]);
+  const [catalogError, setCatalogError] = useState("");
+  const [search, setSearch] = useState("");
+  const [iesId, setIesId] = useState("");
+  const [programId, setProgramId] = useState("");
+  const [year, setYear] = useState("");
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const [result, setResult] = useState<StudentListResponse>();
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState("");
+  const [modal, setModal] = useState<"new">();
+  const importedRows = useLocation().state?.importedRows as number | undefined;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([institutionService.getAll(), beneficiaryService.programs(controller.signal)])
+      .then(([ies, catalog]) => {
+        if (controller.signal.aborted) return;
+        setInstitutions(ies);
+        setPrograms(catalog);
+      })
+      .catch((error: Error) => {
+        if (!controller.signal.aborted) setCatalogError(error.message);
+      });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError("");
+    setResult(undefined);
+    const timer = setTimeout(() => {
+      const cohortYear = Number(year);
+      studentService.getAll({
+        search: search.trim() || undefined,
+        iesId: iesId || undefined,
+        programId: programId || undefined,
+        cohortYear: cohortYear >= 1900 && cohortYear <= 9999 ? cohortYear : undefined,
+        page,
+      }).then((response) => {
+        if (!cancelled) setResult(response);
+      }).catch((error: Error) => {
+        if (!cancelled) setError(error.message);
+      });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, iesId, programId, year, page, revision]);
+
+  const refresh = () => {
+    setPage(1);
+    setRevision((current) => current + 1);
+  };
+
+  return (
+    <section className="mx-auto max-w-[1180px] space-y-6 px-1 py-5 sm:px-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1>Beneficiarios</h1>
+          <p className="mt-1 text-sm text-muted">Consulta y registra a los estudiantes vinculados al programa de becas.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link className={secondaryButton} to="/beneficiarios/cargar-excel">Cargar Excel</Link>
+          <button className={primaryButton} onClick={() => setModal("new")}>+ Nuevo beneficiario</button>
+        </div>
+      </header>
+      <div className="grid gap-3 rounded-panel border border-line bg-surface p-4 text-[13px] sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_.8fr]">
+        <label>Buscar beneficiario
+          <div className="relative">
+            <img src="/dashboard/search.svg" alt="" className="absolute left-3 top-4 size-4" />
+            <input className={filterClass + " pl-10"} placeholder="Nombre o número de documento" maxLength={150} value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+          </div>
+        </label>
+        <label>Institución (IES)
+          <select className={filterClass} value={iesId} onChange={(event) => {
+            setIesId(event.target.value); setProgramId(""); setPage(1);
+          }}>
+            <option value="">Todas las instituciones</option>
+            {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
+          </select>
+        </label>
+        <label>Programa académico
+          <select className={filterClass} value={programId} onChange={(event) => { setProgramId(event.target.value); setPage(1); }}>
+            <option value="">Todos los programas</option>
+            {programs.filter((program) => !iesId || program.iesId === iesId).map((program) => (
+              <option key={program.id} value={program.id}>{program.name}{!iesId && " · " + (institutions.find((ies) => ies.id === program.iesId)?.name ?? program.iesId)}</option>
+            ))}
+          </select>
+        </label>
+        <label>Convocatoria
+          <input className={filterClass} inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+            placeholder="Todos los años" value={year} onChange={(event) => {
+              setYear(event.target.value.replace(/\D/g, "")); setPage(1);
+            }} />
+        </label>
+      </div>
+      {catalogError && <p role="alert" className="text-risk-high">No se pudo cargar el catálogo. {catalogError}</p>}
+      {(status || importedRows !== undefined) && (
+        <p role="status" className="rounded-control border border-secondary/25 bg-secondary-soft px-4 py-3 text-sm font-semibold text-secondary">
+          {status || (importedRows === 1 ? "Se importó 1 beneficiario correctamente." : "Se importaron " + importedRows + " beneficiarios correctamente.")}
+        </p>
+      )}
+      <section className="overflow-hidden rounded-panel border border-line bg-surface">
+        <div className="px-5 py-4">
+          <h2>Listado de beneficiarios</h2>
+          {result && <p className="mt-1 text-sm text-muted">{result.pagination.total} beneficiarios registrados{importedRows ? " · " + importedRows + " incorporados en esta carga" : ""}</p>}
+        </div>
+        {error && <p role="alert" className="border-t border-line p-5 text-sm text-risk-high">
+          {error}
+        </p>}
+        {!result && !error && <p role="status" className="border-t border-line p-5 text-sm text-muted">Cargando beneficiarios…</p>}
+        {result && (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] text-left text-[13px]">
+              <thead className="bg-canvas text-muted">
+                <tr>{columns.map((column) => <th key={column} scope="col" className="px-5 py-3 font-semibold">{column}</th>)}</tr>
+              </thead>
+              <tbody>
+                {result.data.map((row) => (
+                  <tr key={row.id} className="border-t border-line">
+                    <th scope="row" className="px-5 py-5 font-semibold">{row.fullName}</th>
+                    <td className="px-5 py-5">{row.documentNumber}</td>
+                    <td className="px-5 py-5">{institutions.find((ies) => ies.id === row.iesId)?.name ?? row.iesId}</td>
+                    <td className="px-5 py-5">{programs.find((program) => program.id === row.programId)?.name ?? row.programId}</td>
+                    <td className="px-5 py-5">{row.currentSemester}.º</td>
+                    <td className="px-5 py-5">{row.cohortYear}</td>
+                  </tr>
+                ))}
+                {result.data.length === 0 && <tr><td colSpan={columns.length} className="p-5 text-center text-muted">No se encontraron beneficiarios.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {result && result.pagination.totalPages > 1 && (
+          <div className="flex items-center justify-end gap-3 border-t border-line p-4 text-sm">
+            <button className={secondaryButton} disabled={page === 1} onClick={() => setPage(page - 1)}>Anterior</button>
+            <span>{page} de {result.pagination.totalPages}</span>
+            <button className={secondaryButton} disabled={page >= result.pagination.totalPages} onClick={() => setPage(page + 1)}>Siguiente</button>
+          </div>
+        )}
+      </section>
+      {modal === "new" && <BeneficiaryForm institutions={institutions} programs={programs} onClose={() => setModal(undefined)} onSaved={() => {
+        setModal(undefined);
+        setStatus("Beneficiario registrado.");
+        refresh();
+      }} />}
+    </section>
+  );
+}

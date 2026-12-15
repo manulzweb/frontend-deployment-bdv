@@ -7,6 +7,29 @@ import type {
   Institution,
   InstitutionFormValues,
 } from "../types/institution.types";
+import { toFormValues, toPayload } from "../utils/contact";
+
+const INPUT_CLASS =
+  "w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+
+interface TextFieldProps {
+  name: keyof InstitutionFormValues;
+  label: string;
+  placeholder?: string;
+  type?: string;
+}
+
+function TextField({ name, label, placeholder, type = "text" }: TextFieldProps) {
+  return (
+    <div>
+      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-ink">
+        {label}
+      </label>
+      <Field id={name} name={name} type={type} placeholder={placeholder} className={INPUT_CLASS} />
+      <ErrorMessage name={name} component="p" className="mt-1 text-xs text-risk-high" />
+    </div>
+  );
+}
 
 interface InstitutionFormModalProps {
   isOpen: boolean;
@@ -23,12 +46,7 @@ export function InstitutionFormModal({
 }: InstitutionFormModalProps) {
   const isEditing = Boolean(institution);
 
-  const initialValues: InstitutionFormValues = {
-    name: institution?.name ?? "",
-    nit: institution?.nit ?? "",
-    contact: institution?.contact ?? "",
-    gradingModelType: institution?.gradingModelType ?? "",
-  };
+  const initialValues = toFormValues(institution);
 
   const handleSubmit = async (
     values: InstitutionFormValues,
@@ -41,16 +59,16 @@ export function InstitutionFormModal({
     setStatus(null);
     try {
       if (isEditing && institution) {
-        await institutionService.update(institution.id, values);
+        await institutionService.update(institution.id, toPayload(values));
       } else {
-        await institutionService.create(values);
+        await institutionService.create(toPayload(values));
       }
       onSuccess();
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setFieldError(
-          "nit",
+          "taxId",
           "Ya existe una institución registrada con este NIT",
         );
       } else if (error instanceof Error) {
@@ -83,81 +101,34 @@ export function InstitutionFormModal({
               </div>
             )}
 
-            <div>
-              <label
-                htmlFor="name"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                Nombre de la IES
-              </label>
-              <Field
-                id="name"
-                name="name"
-                type="text"
-                placeholder="Ej. Universidad del Atlántico"
-                className="w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
-              />
-              <ErrorMessage
-                name="name"
-                component="p"
-                className="mt-1 text-xs text-risk-high"
-              />
-            </div>
+            <TextField name="name" label="Nombre de la IES" placeholder="Ej. Universidad del Atlántico" />
+            <TextField name="taxId" label="NIT" placeholder="Ej. 890102257-3" />
 
-            <div>
-              <label
-                htmlFor="nit"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                NIT
-              </label>
-              <Field
-                id="nit"
-                name="nit"
-                type="text"
-                placeholder="Ej. 890102257-3"
-                className="w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
-              />
-              <ErrorMessage
-                name="nit"
-                component="p"
-                className="mt-1 text-xs text-risk-high"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="contact"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                Contacto
-              </label>
-              <Field
-                id="contact"
-                name="contact"
-                type="text"
-                placeholder="Correo o teléfono de enlace"
-                className="w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
-              />
-              <ErrorMessage
-                name="contact"
-                component="p"
-                className="mt-1 text-xs text-risk-high"
-              />
-            </div>
+            <fieldset className="space-y-3 rounded-[var(--radius-control)] border border-line p-3">
+              <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-muted">
+                Contacto (opcional)
+              </legend>
+              <TextField name="contactName" label="Nombre del enlace" placeholder="Ej. Ana Ruiz" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <TextField name="email" label="Correo" type="email" placeholder="enlace@ies.edu.co" />
+                <TextField name="phone" label="Teléfono" placeholder="Ej. 6053509509" />
+              </div>
+              <TextField name="address" label="Dirección" />
+              <TextField name="website" label="Sitio web" type="url" placeholder="https://" />
+            </fieldset>
 
             <div>
               <label
                 htmlFor="gradingModelType"
                 className="mb-1.5 block text-sm font-medium text-ink"
               >
-                Tipo de calificación
+                Tipo de calificación (opcional)
               </label>
               <Field
                 as="select"
                 id="gradingModelType"
                 name="gradingModelType"
-                className="w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none"
+                className={INPUT_CLASS}
               >
                 <option value="">Selecciona un modelo...</option>
                 <option value="WEIGHTED_CUTS">
@@ -171,6 +142,10 @@ export function InstitutionFormModal({
                   M4 - Nota final única
                 </option>
               </Field>
+              <p className="mt-1 text-xs text-muted">
+                Aún no se guarda: el modelo de calificación se asignará desde su
+                propio módulo (HU-03).
+              </p>
               <ErrorMessage
                 name="gradingModelType"
                 component="p"
