@@ -16,7 +16,7 @@ interface ReopenPeriodModalProps {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+  "w-full rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary";
 
 const reopenValidationSchema = Yup.object({
   reason: Yup.string()
@@ -90,10 +90,10 @@ export function ReopenPeriodModal({
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ isSubmitting, status }) => (
+        {({ isSubmitting, status, errors, touched }) => (
           <Form className="space-y-4">
             {status && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+              <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
                 {status}
               </div>
             )}
@@ -111,12 +111,14 @@ export function ReopenPeriodModal({
                 id="reopen-gradeDeadline"
                 name="gradeDeadline"
                 type="date"
+                aria-invalid={Boolean(touched.gradeDeadline && errors.gradeDeadline)}
+                aria-describedby={touched.gradeDeadline && errors.gradeDeadline ? "reopen-gradeDeadline-error" : undefined}
                 className={INPUT_CLASS}
               />
               <ErrorMessage
-                name="gradeDeadline"
+                id="reopen-gradeDeadline-error" name="gradeDeadline"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-ink"
               />
             </div>
 
@@ -128,12 +130,14 @@ export function ReopenPeriodModal({
                 id="reopen-endDate"
                 name="endDate"
                 type="date"
+                aria-invalid={Boolean(touched.endDate && errors.endDate)}
+                aria-describedby={touched.endDate && errors.endDate ? "reopen-endDate-error" : undefined}
                 className={INPUT_CLASS}
               />
               <ErrorMessage
-                name="endDate"
+                id="reopen-endDate-error" name="endDate"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-ink"
               />
             </div>
 
@@ -147,12 +151,14 @@ export function ReopenPeriodModal({
                 name="reason"
                 rows={3}
                 placeholder="Describe la justificación de la reapertura del periodo..."
+                aria-invalid={Boolean(touched.reason && errors.reason)}
+                aria-describedby={touched.reason && errors.reason ? "reopen-reason-error" : undefined}
                 className={INPUT_CLASS}
               />
               <ErrorMessage
-                name="reason"
+                id="reopen-reason-error" name="reason"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-ink"
               />
             </div>
 
@@ -168,7 +174,7 @@ export function ReopenPeriodModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
+                className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
               >
                 {isSubmitting ? "Reabriendo..." : "Reabrir periodo"}
               </button>

@@ -25,6 +25,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
 
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [programToToggle, setProgramToToggle] = useState<Program | null>(null);
 
   useEffect(() => {
@@ -95,7 +96,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
             onChange={(event) => setSearch(event.target.value)}
             aria-label="Buscar por nombre del programa"
             placeholder="Buscar por nombre del programa..."
-            className="w-full rounded-control border border-line bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
+            className="w-full rounded-control border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
           />
         </div>
 
@@ -105,7 +106,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
             setStatusFilter(event.target.value as "" | "true" | "false")
           }
           aria-label="Filtrar por estado"
-          className="rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none sm:w-48"
+          className="rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
         >
           <option value="">Todos los estados</option>
           <option value="true">Activos</option>
@@ -114,13 +115,13 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
       </div>
 
       {feedbackMessage && (
-        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-secondary">
+        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-ink">
           {feedbackMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+        <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-ink">
           {errorMessage}
         </div>
       )}
@@ -132,6 +133,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
         onToggleStatus={(program) => {
           setFeedbackMessage(null);
           setProgramToToggle(program);
+          setIsStatusModalOpen(true);
         }}
       />
 
@@ -151,8 +153,8 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
       />
 
       <ProgramStatusModal
-        isOpen={Boolean(programToToggle)}
-        onClose={() => setProgramToToggle(null)}
+        isOpen={isStatusModalOpen}
+        onClose={() => setIsStatusModalOpen(false)}
         onSuccess={() => {
           setFeedbackMessage(
             programToToggle?.active

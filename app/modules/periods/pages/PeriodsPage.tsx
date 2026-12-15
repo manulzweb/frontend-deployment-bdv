@@ -135,8 +135,9 @@ export function PeriodsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar por código"
             placeholder="Buscar por código (ej. 2027-01)..."
-            className="w-full rounded-control border border-line bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
+            className="w-full rounded-control border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
           />
         </div>
 
@@ -146,7 +147,7 @@ export function PeriodsPage() {
             setStatusFilter(e.target.value as PeriodStatus | "")
           }
           aria-label="Filtrar por estado"
-          className="rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none sm:w-48"
+          className="rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
         >
           <option value="">Todos los estados</option>
           <option value="SCHEDULED">Programado</option>
@@ -156,13 +157,13 @@ export function PeriodsPage() {
       </div>
 
       {feedbackMessage && (
-        <div className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-secondary">
+        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-ink">
           {feedbackMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+        <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-ink">
           {errorMessage}
         </div>
       )}

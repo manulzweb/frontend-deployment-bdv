@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Modal } from "~/shared/components/Modal";
 import { StatusBadge } from "~/shared/components/StatusBadge";
@@ -21,7 +21,7 @@ interface IesAction {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+  "w-full rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary";
 
 const IES_STATUS_BADGES = {
   OPEN: { label: "Abierto", variant: "success" as const },
@@ -62,8 +62,15 @@ export function PeriodIesModal({
 
   const [action, setAction] = useState<IesAction | null>(null);
   const [reason, setReason] = useState("");
+  const [reasonInvalid, setReasonInvalid] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
+
+  const reasonField = useRef<HTMLTextAreaElement>(null);
+  const actionTrigger = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (action) reasonField.current?.focus();
+  }, [action]);
 
   const periodId = period?.id;
 
@@ -73,6 +80,7 @@ export function PeriodIesModal({
     setPendingOnly(false);
     setAction(null);
     setReason("");
+    setReasonInvalid(false);
     setActionError(null);
   }, [isOpen, periodId]);
 
@@ -114,8 +122,10 @@ export function PeriodIesModal({
   );
 
   const startAction = (type: IesActionType, config: PeriodIesConfig) => {
+    actionTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setAction({ type, config });
     setReason("");
+    setReasonInvalid(false);
     setActionError(null);
     setFeedbackMessage(null);
   };
@@ -124,14 +134,17 @@ export function PeriodIesModal({
     if (!period || !action) return;
     const trimmed = reason.trim();
     if (action.type === "reject" && !trimmed) {
+      setReasonInvalid(true);
       setActionError("El motivo del rechazo es obligatorio.");
       return;
     }
     if (trimmed.length > 500) {
+      setReasonInvalid(true);
       setActionError("El motivo no puede superar 500 caracteres.");
       return;
     }
     setIsActing(true);
+    setReasonInvalid(false);
     setActionError(null);
     try {
       if (action.type === "request") {
@@ -173,6 +186,7 @@ export function PeriodIesModal({
       }}
       title={period ? `Configuración por IES — ${period.code}` : "Configuración por IES"}
       description="Ampliaciones de plazo, solicitudes de cierre y cierres por institución."
+      closeDisabled={isActing}
       wide
     >
       <div className="space-y-4">
@@ -197,13 +211,13 @@ export function PeriodIesModal({
         </div>
 
         {feedbackMessage && (
-          <div className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-2.5 text-sm text-secondary">
+          <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-2.5 text-sm text-ink">
             {feedbackMessage}
           </div>
         )}
 
         {errorMessage && (
-          <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+          <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
             {errorMessage}
           </div>
         )}
@@ -215,7 +229,7 @@ export function PeriodIesModal({
               {nameOf(action.config.iesId)}
             </p>
             {actionError && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-sm text-risk-high">
+              <div id="ies-action-error" role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-sm text-ink">
                 {actionError}
               </div>
             )}
@@ -224,7 +238,11 @@ export function PeriodIesModal({
                 Motivo {action.type === "reject" ? "" : "(opcional)"}
               </label>
               <textarea
+                ref={reasonField}
                 id="ies-action-reason"
+                aria-required={action.type === "reject"}
+                aria-invalid={reasonInvalid}
+                aria-describedby={reasonInvalid ? "ies-action-error" : undefined}
                 rows={2}
                 maxLength={500}
                 value={reason}
@@ -240,7 +258,10 @@ export function PeriodIesModal({
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setAction(null)}
+                onClick={() => {
+                  setAction(null);
+                  actionTrigger.current?.focus();
+                }}
                 disabled={isActing}
                 className="rounded-control border border-line px-3 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft disabled:opacity-50 motion-reduce:transition-none"
               >
@@ -250,7 +271,7 @@ export function PeriodIesModal({
                 type="button"
                 onClick={submitAction}
                 disabled={isActing}
-                className="rounded-control bg-secondary px-3 py-1.5 text-xs font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
+                className="rounded-control bg-primary px-3 py-1.5 text-xs font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
               >
                 {isActing ? "Guardando..." : ACTION_TEXT[action.type].button}
               </button>
@@ -259,11 +280,11 @@ export function PeriodIesModal({
         )}
 
         {isLoading ? (
-          <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+          <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
             Cargando configuraciones por IES...
           </div>
         ) : sortedConfigs.length === 0 ? (
-          <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+          <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
             {pendingOnly
               ? "No hay solicitudes de cierre pendientes para este periodo."
               : "No hay configuraciones por IES registradas para este periodo."}
@@ -273,11 +294,11 @@ export function PeriodIesModal({
             <table className="w-full min-w-[720px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
-                  <th className="px-4 py-3">Institución (IES)</th>
-                  <th className="px-4 py-3">Plazo ampliado</th>
-                  <th className="px-4 py-3">Cierre</th>
-                  <th className="px-4 py-3">Solicitud de cierre</th>
-                  <th className="px-4 py-3 text-right">Acciones</th>
+                  <th scope="col" className="px-4 py-3">Institución (IES)</th>
+                  <th scope="col" className="px-4 py-3">Plazo ampliado</th>
+                  <th scope="col" className="px-4 py-3">Cierre</th>
+                  <th scope="col" className="px-4 py-3">Solicitud de cierre</th>
+                  <th scope="col" className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -311,7 +332,7 @@ export function PeriodIesModal({
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 [&>span.rounded-full]:text-ink">
                         <StatusBadge
                           status={config.closed ? "CLOSED" : "OPEN"}
                           options={IES_STATUS_BADGES}
@@ -358,7 +379,7 @@ export function PeriodIesModal({
                             <button
                               type="button"
                               onClick={() => startAction("close", config)}
-                              className="rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 motion-reduce:transition-none"
+                              className="rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 motion-reduce:transition-none"
                             >
                               Aprobar cierre
                             </button>
@@ -367,7 +388,7 @@ export function PeriodIesModal({
                             <button
                               type="button"
                               onClick={() => startAction("reject", config)}
-                              className="rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-risk-high transition-colors duration-150 ease-out hover:bg-risk-high/10 motion-reduce:transition-none"
+                              className="rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-risk-high/10 motion-reduce:transition-none"
                             >
                               Rechazar
                             </button>

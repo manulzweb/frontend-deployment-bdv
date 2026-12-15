@@ -22,13 +22,13 @@ export default function Home() {
 
   return (
     <>
-      <h1 className="text-[25px] leading-[1.5] tracking-[-0.5px]">
+      <h1 className="text-2xl leading-tight sm:text-3xl">
         {saludo(new Date().getHours())}, {user.nombre}
       </h1>
-      <p className="mt-1 text-[10px] text-muted">Secretaría de Educación de Barranquilla</p>
+      <p className="mt-1 text-sm text-muted">Secretaría de Educación de Barranquilla</p>
 
       <ProgramStatsCards />
-      <section className="mt-6 max-w-3xl rounded-[var(--radius-panel)] border border-line bg-surface p-6" aria-labelledby="mi-acceso">
+      <section className="mt-6 max-w-3xl rounded-panel border border-line bg-surface p-6" aria-labelledby="mi-acceso">
         <h2 id="mi-acceso" className="text-ink">Mi acceso</h2>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[140px_1fr]">
           <dt className="text-muted">Rol</dt>

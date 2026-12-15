@@ -92,10 +92,10 @@ export function InstitutionsPage({
             </p>
           </div>
         ) : isLoading ? (
-          <p className="text-muted">Cargando información...</p>
+          <p role="status" className="text-muted">Cargando información...</p>
         ) : myInstitution ? (
           <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-6 shadow-xs">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start justify-between gap-4 [&>span.rounded-full]:text-ink">
               <div>
                 <h2 className="text-ink">{myInstitution.name}</h2>
                 <p className="mt-1 text-sm text-muted">
@@ -112,7 +112,7 @@ export function InstitutionsPage({
             </div>
           </div>
         ) : (
-          <p className="text-muted">
+          <p role="status" className="text-muted">
             {errorMessage || "No se encontró la información de tu institución."}
           </p>
         )}
@@ -150,7 +150,7 @@ export function InstitutionsPage({
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Buscar por nombre o NIT"
             placeholder="Buscar por nombre o NIT..."
-            className="w-full rounded-[var(--radius-control)] border border-line bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
+            className="w-full rounded-[var(--radius-control)] border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
           />
         </div>
 
@@ -160,7 +160,7 @@ export function InstitutionsPage({
             setStatusFilter(e.target.value as InstitutionStatus | "")
           }
           aria-label="Filtrar por estado"
-          className="rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
+          className="rounded-[var(--radius-control)] border border-muted bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
         >
           <option value="">Todos los estados</option>
           {INSTITUTION_STATUSES.map((status) => (
@@ -172,7 +172,7 @@ export function InstitutionsPage({
       </div>
 
       {errorMessage && (
-        <div className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+        <div role="alert" className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-ink">
           {errorMessage}
         </div>
       )}

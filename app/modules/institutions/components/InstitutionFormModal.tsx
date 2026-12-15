@@ -14,7 +14,7 @@ import type { InstitutionFormValues } from "../types/institution.types";
 import { toFormValues, toPayload, toUpdatePayload } from "../utils/contact";
 
 const INPUT_CLASS =
-  "w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors focus:border-secondary";
+  "w-full rounded-control border border-muted bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors focus:border-secondary";
 
 interface TextFieldProps {
   name: keyof InstitutionFormValues;
@@ -167,7 +167,7 @@ export function InstitutionFormModal({
           return (
             <Form className="space-y-5">
               {status && (
-                <div role="alert" className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
+                <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
                   {status}
                 </div>
               )}
@@ -229,7 +229,7 @@ export function InstitutionFormModal({
                 <TextField name="reason" label="Motivo del cambio de estado (opcional)" />
               )}
 
-              <fieldset className="rounded-[var(--radius-panel)] border border-line bg-canvas/60 p-4 sm:p-5">
+              <fieldset className="rounded-panel border border-line bg-canvas/60 p-4 sm:p-5">
                 <legend className="sr-only">
                   Información de contacto (opcional)
                 </legend>
@@ -270,14 +270,14 @@ export function InstitutionFormModal({
                   type="button"
                   onClick={onClose}
                   disabled={isBusy}
-                  className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                  className="rounded-control border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="rounded-[var(--radius-control)] bg-primary px-5 py-2.5 text-sm font-medium text-on-primary motion-safe:transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="rounded-control bg-primary px-5 py-2.5 text-sm font-medium text-on-primary motion-safe:transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isBusy
                     ? "Guardando..."
