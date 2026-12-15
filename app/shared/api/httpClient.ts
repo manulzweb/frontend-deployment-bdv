@@ -1,4 +1,14 @@
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+const BASE_URL = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/$/, "");
+const AUTH_URL = BASE_URL.replace(/\/api(?:\/v\d+)?$/, "");
+let accessToken: string | undefined;
+let refreshing: Promise<string | undefined> | undefined;
+
+function refreshSession() {
+  refreshing ??= fetch(AUTH_URL + "/auth/refresh", { method: "POST", credentials: "include" })
+    .then(async (response) => response.ok ? (await response.json()).token as string : undefined)
+    .finally(() => { refreshing = undefined; });
+  return refreshing;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -42,8 +52,26 @@ async function request<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${endpoint}`, config);
+    const requestHeaders = new Headers(config.headers);
+    const token = accessToken ?? await refreshSession();
+    accessToken = token;
+    if (token) requestHeaders.set("Authorization", "Bearer " + token);
+    if (!["GET", "HEAD", "OPTIONS"].includes(config.method ?? "GET")) {
+      const csrf = await fetch(AUTH_URL + "/api/csrf-token", { credentials: "include" });
+      if (!csrf.ok) throw new ApiError(csrf.status, "No se pudo preparar la solicitud.");
+      requestHeaders.set("X-CSRF-Token", (await csrf.json()).csrfToken);
+    }
+    const send = () => fetch(BASE_URL + endpoint, { ...config, headers: requestHeaders });
+    response = await send();
+    if (response.status === 401 && token) {
+      accessToken = accessToken !== token ? accessToken : await refreshSession();
+      if (accessToken) {
+        requestHeaders.set("Authorization", "Bearer " + accessToken);
+        response = await send();
+      }
+    }
   } catch (error) {
+    if (error instanceof ApiError) throw error;
     // An explicit cancellation (AbortController) is not a network failure.
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
