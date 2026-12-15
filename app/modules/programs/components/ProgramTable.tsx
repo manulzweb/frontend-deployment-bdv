@@ -52,7 +52,7 @@ export function ProgramTable({
           {programs.map((program) => (
             <tr
               key={program.id}
-              className="transition-colors duration-150 ease-out hover:bg-primary-soft/30 motion-reduce:transition-none"
+              className="hover:bg-primary-soft/30"
             >
               <td className="px-5 py-3.5 font-medium text-ink">
                 {program.name}
@@ -80,7 +80,7 @@ export function ProgramTable({
                     title={
                       program.active ? "Desactivar programa" : "Activar programa"
                     }
-                    className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft motion-reduce:transition-none"
+                    className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft"
                   >
                     <Power className="h-3.5 w-3.5" />
                     {program.active ? "Desactivar" : "Activar"}
@@ -89,7 +89,7 @@ export function ProgramTable({
                     type="button"
                     onClick={() => onEdit(program)}
                     title="Editar programa"
-                    className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 motion-reduce:transition-none"
+                    className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90"
                   >
                     <Edit className="h-3.5 w-3.5" />
                     Editar

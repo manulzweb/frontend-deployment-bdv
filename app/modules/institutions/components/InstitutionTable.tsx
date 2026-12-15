@@ -48,7 +48,7 @@ export function InstitutionTable({
           {institutions.map((institution) => (
             <tr
               key={institution.id}
-              className="transition-colors hover:bg-primary-soft/30"
+              className="hover:bg-primary-soft/30"
             >
               <td className="px-5 py-3.5 font-medium text-ink">
                 {institution.name}
@@ -66,7 +66,7 @@ export function InstitutionTable({
                   <Link
                     to={`/instituciones/${institution.id}/programas`}
                     title="Ver programas"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
                     Programas
@@ -74,7 +74,7 @@ export function InstitutionTable({
                   <Link
                     to={`/instituciones/${institution.id}/modelo`}
                     title="Configurar modelo de calificación"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5" />
                     Modelo
@@ -83,7 +83,7 @@ export function InstitutionTable({
                     type="button"
                     onClick={() => onEdit(institution)}
                     title="Editar institución"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90"
+                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90"
                   >
                     <Edit className="h-3.5 w-3.5" />
                     Editar

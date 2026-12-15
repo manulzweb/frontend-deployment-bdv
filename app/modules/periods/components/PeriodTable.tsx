@@ -78,7 +78,7 @@ export function PeriodTable({
             return (
               <tr
                 key={period.id}
-                className="transition-colors hover:bg-primary-soft/30"
+                className="hover:bg-primary-soft/30"
               >
                 <td className="px-5 py-3.5 font-medium text-ink">
                   {period.code}
@@ -106,7 +106,7 @@ export function PeriodTable({
                       disabled={isBusy}
                       onClick={() => onManageIes(period)}
                       title="Ver configuración por IES"
-                      className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft disabled:opacity-50"
                     >
                       <Building2 className="h-3.5 w-3.5" />
                       IES
@@ -118,7 +118,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onOpenPeriod(period)}
                         title="Abrir periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90 disabled:opacity-50"
                       >
                         <Play className="h-3.5 w-3.5" />
                         {isBusy ? "Abriendo..." : "Abrir"}
@@ -131,7 +131,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onClosePeriod(period)}
                         title="Cerrar periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-risk-high/10 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-risk-high/10 disabled:opacity-50"
                       >
                         <Lock className="h-3.5 w-3.5" />
                         {isBusy ? "Cerrando..." : "Cerrar"}
@@ -145,7 +145,7 @@ export function PeriodTable({
                           disabled={isBusy}
                           onClick={() => onExtendDeadline(period)}
                           title="Ampliar plazo por IES"
-                          className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft disabled:opacity-50"
                         >
                           <CalendarPlus className="h-3.5 w-3.5" />
                           Ampliar plazo
@@ -155,7 +155,7 @@ export function PeriodTable({
                           disabled={isBusy}
                           onClick={() => onEdit(period)}
                           title="Editar periodo"
-                          className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90 disabled:opacity-50"
                         >
                           <Edit className="h-3.5 w-3.5" />
                           Editar
@@ -167,7 +167,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onReopenPeriod(period)}
                         title="Reabrir periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90 disabled:opacity-50"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Reabrir
