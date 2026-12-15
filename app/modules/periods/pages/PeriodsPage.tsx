@@ -25,9 +25,12 @@ export function PeriodsPage() {
   const [periodToExtend, setPeriodToExtend] = useState<AcademicPeriod | null>(
     null,
   );
+  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
+  const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
   const [periodToReopen, setPeriodToReopen] = useState<AcademicPeriod | null>(
     null,
   );
+  const [isIesModalOpen, setIsIesModalOpen] = useState(false);
   const [periodForIes, setPeriodForIes] = useState<AcademicPeriod | null>(
     null,
   );
@@ -178,14 +181,17 @@ export function PeriodsPage() {
         onExtendDeadline={(period) => {
           setFeedbackMessage(null);
           setPeriodToExtend(period);
+          setIsExtendModalOpen(true);
         }}
         onReopenPeriod={(period) => {
           setFeedbackMessage(null);
           setPeriodToReopen(period);
+          setIsReopenModalOpen(true);
         }}
         onManageIes={(period) => {
           setFeedbackMessage(null);
           setPeriodForIes(period);
+          setIsIesModalOpen(true);
         }}
       />
 
@@ -204,8 +210,8 @@ export function PeriodsPage() {
       />
 
       <ExtendDeadlineModal
-        isOpen={Boolean(periodToExtend)}
-        onClose={() => setPeriodToExtend(null)}
+        isOpen={isExtendModalOpen}
+        onClose={() => setIsExtendModalOpen(false)}
         onSuccess={() => {
           setFeedbackMessage(
             "Plazo ampliado correctamente para la institución seleccionada.",
@@ -216,8 +222,8 @@ export function PeriodsPage() {
       />
 
       <ReopenPeriodModal
-        isOpen={Boolean(periodToReopen)}
-        onClose={() => setPeriodToReopen(null)}
+        isOpen={isReopenModalOpen}
+        onClose={() => setIsReopenModalOpen(false)}
         onSuccess={() => {
           setFeedbackMessage("Periodo reabierto correctamente.");
           fetchPeriods();
@@ -226,8 +232,8 @@ export function PeriodsPage() {
       />
 
       <PeriodIesModal
-        isOpen={Boolean(periodForIes)}
-        onClose={() => setPeriodForIes(null)}
+        isOpen={isIesModalOpen}
+        onClose={() => setIsIesModalOpen(false)}
         onChanged={fetchPeriods}
         period={periodForIes}
       />

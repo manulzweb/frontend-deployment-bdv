@@ -24,9 +24,13 @@ const reopenValidationSchema = Yup.object({
     .min(1, "El motivo de la reapertura es obligatorio")
     .max(500, "El motivo no puede superar 500 caracteres")
     .required("El motivo de la reapertura es obligatorio"),
-  gradeDeadline: Yup.string().required(
-    "La nueva fecha límite de notas es obligatoria",
-  ),
+  gradeDeadline: Yup.string()
+    .required("La nueva fecha límite de notas es obligatoria")
+    .test(
+      "not-before-today",
+      "La fecha límite de notas debe ser hoy o posterior",
+      (value) => !value || value >= toDateInputValue(new Date().toISOString()),
+    ),
   endDate: Yup.string().test(
     "after-deadline",
     "La fecha de fin no puede ser anterior a la fecha límite de notas",
@@ -76,21 +80,22 @@ export function ReopenPeriodModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={() => {
-        if (!isOpen) return;
-        onClose();
-      }}
-      title={period ? `Reabrir periodo — ${period.code}` : "Reabrir periodo"}
+    <Formik
+      initialValues={initialValues}
+      validationSchema={reopenValidationSchema}
+      onSubmit={handleSubmit}
+      enableReinitialize
     >
-      <Formik
-        initialValues={initialValues}
-        validationSchema={reopenValidationSchema}
-        onSubmit={handleSubmit}
-        enableReinitialize
-      >
-        {({ isSubmitting, status, errors, touched }) => (
+      {({ isSubmitting, status, errors, touched }) => (
+        <Modal
+          isOpen={isOpen}
+          onClose={() => {
+            if (!isOpen || isSubmitting) return;
+            onClose();
+          }}
+          title={period ? `Reabrir periodo — ${period.code}` : "Reabrir periodo"}
+          closeDisabled={isSubmitting}
+        >
           <Form className="space-y-4">
             {status && (
               <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
@@ -180,8 +185,8 @@ export function ReopenPeriodModal({
               </button>
             </div>
           </Form>
-        )}
-      </Formik>
-    </Modal>
+        </Modal>
+      )}
+    </Formik>
   );
 }
