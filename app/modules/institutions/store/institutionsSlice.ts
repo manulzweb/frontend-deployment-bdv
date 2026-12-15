@@ -30,7 +30,8 @@ const initialState: InstitutionsState = {
   items: [],
   loadRequestId: null,
   selectedInstitution: null,
-  loading: false,
+  // Starts loading so views don't announce "no institutions" before the first fetch.
+  loading: true,
   submitting: false,
   error: null,
 };

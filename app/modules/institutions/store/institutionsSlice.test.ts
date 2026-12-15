@@ -11,6 +11,11 @@ import {
 
 vi.mock("../services/institutionService");
 
+it("arranca en carga para no anunciar que no hay IES antes de la primera consulta", () => {
+  const store = configureStore({ reducer: institutionsReducer });
+  expect(store.getState()).toMatchObject({ items: [], loading: true, error: null });
+});
+
 it("carga todas las IES y actualiza el estado de la seleccionada", async () => {
   const store = configureStore({ reducer: institutionsReducer });
   const ies: Institution = {

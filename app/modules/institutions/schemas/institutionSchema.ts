@@ -17,6 +17,7 @@ export const institutionValidationSchema = Yup.object({
   email: Yup.string().trim().email("Ingresa un correo válido"),
   phone: Yup.string().trim().max(30, "Máximo 30 caracteres"),
   address: Yup.string().trim().max(200, "Máximo 200 caracteres"),
+  reason: Yup.string().trim().max(500, "Máximo 500 caracteres"),
   website: Yup.string()
     .trim()
     .url("Ingresa una URL válida, con http:// o https://"),

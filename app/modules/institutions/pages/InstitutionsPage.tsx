@@ -187,7 +187,6 @@ export function InstitutionsPage({
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onSaved={() => setRevision((value) => value + 1)}
-        userRole={userRole}
       />
     </section>
   );
