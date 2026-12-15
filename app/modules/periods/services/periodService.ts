@@ -1,11 +1,14 @@
 import { httpClient } from "~/shared/api/httpClient";
 import type {
   AcademicPeriod,
-  PeriodExtension,
-  PeriodExtensionPayload,
+  ExtendDeadlinePayload,
   PeriodFilters,
-  PeriodFormValues,
+  PeriodIesConfig,
+  PeriodPayload,
 } from "../types/period.types";
+
+const ENDPOINT = "/academic-periods";
+const byId = (id: string) => `${ENDPOINT}/${encodeURIComponent(id)}`;
 
 export const periodService = {
   getAll(filters?: PeriodFilters): Promise<AcademicPeriod[]> {
@@ -14,35 +17,38 @@ export const periodService = {
     if (filters?.status) params.append("status", filters.status);
 
     const query = params.toString();
-    return httpClient.get<AcademicPeriod[]>(
-      `/periods${query ? `?${query}` : ""}`,
-    );
+    return httpClient.get<AcademicPeriod[]>(`${ENDPOINT}${query ? `?${query}` : ""}`);
   },
 
   getById(id: string): Promise<AcademicPeriod> {
-    return httpClient.get<AcademicPeriod>(`/periods/${id}`);
+    return httpClient.get<AcademicPeriod>(byId(id));
   },
 
-  create(data: PeriodFormValues): Promise<AcademicPeriod> {
-    return httpClient.post<AcademicPeriod>("/periods", data);
+  create(data: PeriodPayload): Promise<AcademicPeriod> {
+    return httpClient.post<AcademicPeriod>(ENDPOINT, data);
   },
 
-  update(id: string, data: Partial<PeriodFormValues>): Promise<AcademicPeriod> {
-    return httpClient.patch<AcademicPeriod>(`/periods/${id}`, data);
+  update(id: string, data: Partial<PeriodPayload>): Promise<AcademicPeriod> {
+    return httpClient.patch<AcademicPeriod>(byId(id), data);
   },
 
   open(id: string): Promise<AcademicPeriod> {
-    return httpClient.patch<AcademicPeriod>(`/periods/${id}/open`);
+    return httpClient.post<AcademicPeriod>(`${byId(id)}/open`);
   },
 
-  close(id: string): Promise<AcademicPeriod> {
-    return httpClient.patch<AcademicPeriod>(`/periods/${id}/close`);
+  /** The reason is optional when closing the whole period. */
+  close(id: string, reason?: string): Promise<AcademicPeriod> {
+    return httpClient.post<AcademicPeriod>(`${byId(id)}/close`, reason ? { reason } : {});
   },
 
   extendDeadline(
-    id: string,
-    data: PeriodExtensionPayload,
-  ): Promise<PeriodExtension> {
-    return httpClient.post<PeriodExtension>(`/periods/${id}/extensions`, data);
+    periodId: string,
+    iesId: string,
+    data: ExtendDeadlinePayload,
+  ): Promise<PeriodIesConfig> {
+    return httpClient.post<PeriodIesConfig>(
+      `${byId(periodId)}/ies/${encodeURIComponent(iesId)}/extend-deadline`,
+      data,
+    );
   },
 };

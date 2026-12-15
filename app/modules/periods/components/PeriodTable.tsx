@@ -1,7 +1,22 @@
 import { CalendarPlus, Edit, Lock, Play } from "lucide-react";
-import type { AcademicPeriod } from "../types/period.types";
+import type { AcademicPeriod, DateWindow } from "../types/period.types";
 import { formatDisplayDate } from "../utils/date";
 import { PeriodStatusBadge } from "./PeriodStatusBadge";
+
+function WindowsCell({ windows, label }: { windows: DateWindow[]; label: (index: number) => string }) {
+  if (windows.length === 0) return <span>—</span>;
+  const sorted = [...windows].sort((a, b) => (a.cutoffOrder ?? 0) - (b.cutoffOrder ?? 0));
+  return (
+    <ul className="space-y-0.5">
+      {sorted.map((w, i) => (
+        <li key={`${w.startDate}-${i}`}>
+          <span className="font-medium text-ink">{w.name || label(i)}:</span>{" "}
+          {formatDisplayDate(w.startDate)} – {formatDisplayDate(w.endDate)}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 interface PeriodTableProps {
   periods: AcademicPeriod[];
@@ -45,9 +60,9 @@ export function PeriodTable({
           <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
             <th className="px-5 py-3.5">Código</th>
             <th className="px-5 py-3.5">Vigencia</th>
-            <th className="px-5 py-3.5">Ventana de cortes</th>
+            <th className="px-5 py-3.5">Ventanas de cortes</th>
             <th className="px-5 py-3.5">Autorreportes</th>
-            <th className="px-5 py-3.5">Cierre</th>
+            <th className="px-5 py-3.5">Límite de notas</th>
             <th className="px-5 py-3.5">Estado</th>
             <th className="px-5 py-3.5 text-right">Acciones</th>
           </tr>
@@ -69,15 +84,13 @@ export function PeriodTable({
                   {formatDisplayDate(period.endDate)}
                 </td>
                 <td className="px-5 py-3.5 whitespace-nowrap text-muted">
-                  {formatDisplayDate(period.cutsWindowStart)} –{" "}
-                  {formatDisplayDate(period.cutsWindowEnd)}
+                  <WindowsCell windows={period.gradeCutoffWindows} label={(i) => `Corte ${i + 1}`} />
                 </td>
                 <td className="px-5 py-3.5 whitespace-nowrap text-muted">
-                  {formatDisplayDate(period.selfReportWindowStart)} –{" "}
-                  {formatDisplayDate(period.selfReportWindowEnd)}
+                  <WindowsCell windows={period.selfReportWindows} label={(i) => `Ventana ${i + 1}`} />
                 </td>
                 <td className="px-5 py-3.5 whitespace-nowrap text-muted">
-                  {formatDisplayDate(period.closingDate)}
+                  {formatDisplayDate(period.gradeDeadline)}
                 </td>
                 <td className="px-5 py-3.5">
                   <PeriodStatusBadge status={period.status} />

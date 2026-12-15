@@ -5,10 +5,19 @@ interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  description?: string;
+  wide?: boolean;
   children: ReactNode;
 }
 
-export function Modal({ isOpen, onClose, title, children }: ModalProps) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  wide = false,
+}: ModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -26,12 +35,20 @@ export function Modal({ isOpen, onClose, title, children }: ModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
+      aria-describedby={description ? "modal-description" : undefined}
     >
-      <div className="w-full max-w-lg rounded-[var(--radius-panel)] border border-line bg-surface shadow-xl">
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 id="modal-title" className="text-ink">
-            {title}
-          </h2>
+      <div className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-panel border border-line bg-surface shadow-xl ${wide ? "max-w-3xl" : "max-w-lg"}`}>
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+          <div>
+            <h2 id="modal-title" className="text-[1.75rem] leading-tight text-ink">
+              {title}
+            </h2>
+            {description && (
+              <p id="modal-description" className="mt-2 text-sm text-muted">
+                {description}
+              </p>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
