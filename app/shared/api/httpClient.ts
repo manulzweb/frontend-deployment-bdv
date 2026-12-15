@@ -1,3 +1,6 @@
+import { AuthError, baseUrl, fetchAutenticado } from "~/features/auth/auth";
+
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 const BASE_URL = (import.meta.env.VITE_API_URL || "/api/v1").replace(/\/$/, "");
 const AUTH_URL = BASE_URL.replace(/\/api(?:\/v\d+)?$/, "");
 let accessToken: string | undefined;
@@ -8,6 +11,10 @@ function refreshSession() {
     .then(async (response) => response.ok ? (await response.json()).token as string : undefined)
     .finally(() => { refreshing = undefined; });
   return refreshing;
+}
+
+function isAuthenticatedApi(url: string): boolean {
+  try { return url.startsWith(`${baseUrl()}/`); } catch { return false; }
 }
 
 export class ApiError extends Error {
@@ -52,6 +59,9 @@ async function request<T>(
 
   let response: Response;
   try {
+    const url = `${BASE_URL}${endpoint}`;
+    // Requests to the configured API carry the session JWT (BDV-023/021).
+    response = isAuthenticatedApi(url) ? await fetchAutenticado(url, config) : await fetch(url, config);
     const requestHeaders = new Headers(config.headers);
     const token = accessToken ?? await refreshSession();
     accessToken = token;
@@ -75,6 +85,9 @@ async function request<T>(
     // An explicit cancellation (AbortController) is not a network failure.
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
+    }
+    if (error instanceof AuthError) {
+      throw new ApiError(error.status, error.message, { code: error.code });
     }
     // fetch throws TypeError ("Failed to fetch") when there is no connection,
     // the server is unreachable or CORS blocks the request.
