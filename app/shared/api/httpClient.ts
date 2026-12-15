@@ -1,4 +1,10 @@
+import { AuthError, baseUrl, fetchAutenticado } from "~/features/auth/auth";
+
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
+
+function isAuthenticatedApi(url: string): boolean {
+  try { return url.startsWith(`${baseUrl()}/`); } catch { return false; }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -42,11 +48,16 @@ async function request<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${BASE_URL}${endpoint}`, config);
+    const url = `${BASE_URL}${endpoint}`;
+    // Requests to the configured API carry the session JWT (BDV-023/021).
+    response = isAuthenticatedApi(url) ? await fetchAutenticado(url, config) : await fetch(url, config);
   } catch (error) {
     // An explicit cancellation (AbortController) is not a network failure.
     if (error instanceof DOMException && error.name === "AbortError") {
       throw error;
+    }
+    if (error instanceof AuthError) {
+      throw new ApiError(error.status, error.message, { code: error.code });
     }
     // fetch throws TypeError ("Failed to fetch") when there is no connection,
     // the server is unreachable or CORS blocks the request.

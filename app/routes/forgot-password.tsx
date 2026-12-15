@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { requestPasswordReset } from "../features/auth/pending-endpoints";
+import { requestPasswordReset } from "../features/auth/auth";
+import { forgotPasswordFormSchema } from "../features/auth/schemas";
 import { AuthLayout, BackToLogin, EmailField } from "../features/auth/components/auth-layout";
 
 export function meta() { return [{ title: "Recuperar contraseña | Beca de tu Vida" }]; }
@@ -9,8 +10,11 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
-    try { await requestPasswordReset(email); setSent(true); }
+    event.preventDefault(); setError("");
+    const form = forgotPasswordFormSchema.safeParse({ email });
+    if (!form.success) { setError(form.error.issues[0]?.message ?? "Correo inválido."); return; }
+    setBusy(true);
+    try { await requestPasswordReset(form.data.email); setSent(true); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo solicitar la recuperación."); }
     finally { setBusy(false); }
   }

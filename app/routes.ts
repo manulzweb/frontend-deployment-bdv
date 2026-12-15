@@ -6,14 +6,18 @@ export default [
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
   route("help", "routes/help.tsx"),
-  layout("routes/protected.tsx", [route("app", "routes/app.tsx")]),
   route("login", "routes/login.tsx"),
-  layout("layouts/dashboard-layout.tsx", [
-    route("estudiantes", "routes/students.tsx"),
-    route("instituciones", "routes/institutions-layout.tsx", [
-      index("routes/institutions.tsx"),
-      route(":id/programas", "routes/institution-programs.tsx"),
-      route(":id/modelo", "routes/institution-grading-model.tsx"),
+  // Todo el panel exige sesión y el permiso de cada ruta (ver features/auth/rbac.ts).
+  layout("routes/protected.tsx", [
+    layout("layouts/dashboard-layout.tsx", [
+      route("app", "routes/app.tsx"),
+      route("estudiantes", "routes/students.tsx"),
+      route("usuarios", "routes/users.tsx"),
+      route("instituciones", "routes/institutions-layout.tsx", [
+        index("routes/institutions.tsx"),
+        route(":id/programas", "routes/institution-programs.tsx"),
+        route(":id/modelo", "routes/institution-grading-model.tsx"),
+      ]),
     ]),
   ]),
 ] satisfies RouteConfig;

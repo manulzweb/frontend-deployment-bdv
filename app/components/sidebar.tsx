@@ -1,14 +1,7 @@
-import { Link, NavLink } from "react-router";
-
-const navigation = [
-  { label: "Inicio", icon: "home", to: "/" },
-  { label: "Entrevistas", icon: "interviews" },
-  { label: "Admisiones", icon: "admissions", count: 18 },
-  { label: "Estudiantes", icon: "students", to: "/estudiantes" },
-  { label: "Seguimiento", icon: "tracking", count: 7 },
-  { label: "Plan de condonación", icon: "forgiveness" },
-  { label: "Reportes", icon: "reports" },
-];
+import { NavLink, useNavigate } from "react-router";
+import { logout } from "../features/auth/auth";
+import { NAVEGACION, NAVEGACION_ADMIN, navegacionPermitida } from "../features/auth/rbac";
+import { useUsuario } from "../features/auth/session";
 
 function SidebarItem({ label, icon, count, to, end = true }: {
   label: string;
@@ -43,6 +36,10 @@ function SidebarItem({ label, icon, count, to, end = true }: {
 }
 
 export function Sidebar() {
+  const navigate = useNavigate();
+  const user = useUsuario();
+  const items = navegacionPermitida(user, NAVEGACION);
+  const adminItems = navegacionPermitida(user, NAVEGACION_ADMIN);
   const sectionTitle = "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
   return (
@@ -57,13 +54,14 @@ export function Sidebar() {
       <nav aria-label="Navegación principal" className="px-3">
         <p className={sectionTitle}>Navegación</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-          {navigation.map((item) => <SidebarItem key={item.icon} {...item} />)}
+          {items.map(({ requisito: _r, ...item }) => <SidebarItem key={item.label} {...item} />)}
         </ul>
-        <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
-        <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-          <SidebarItem label="Instituciones" icon="settings" to="/instituciones" end={false} />
-          <SidebarItem label="Configuración" icon="settings" />
-        </ul>
+        {adminItems.length > 0 && <>
+          <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
+          <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
+            {adminItems.map(({ requisito: _r, ...item }) => <SidebarItem key={item.label} {...item} />)}
+          </ul>
+        </>}
       </nav>
       <div className="mx-4 flex flex-1 items-center py-5 md:pb-[34px]">
         <div className="min-h-[156px] w-full rounded-xl border border-white/10 bg-white/[.04] p-[15px]">
@@ -75,10 +73,14 @@ export function Sidebar() {
           <p className="mt-2.5 text-[10px] font-bold text-[#80ddba]" aria-disabled="true">Ir al centro de ayuda</p>
         </div>
       </div>
-      <Link to="/login" className="flex items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-xs text-[#93b0c2] hover:bg-white/10">
+      <button
+        type="button"
+        onClick={async () => { try { await logout(); } finally { navigate("/", { replace: true }); } }}
+        className="flex cursor-pointer items-center gap-2.5 border-t border-white/[.08] px-[27px] py-[17px] text-left text-xs text-[#93b0c2] hover:bg-white/10"
+      >
         <img src="/dashboard/logout.svg" alt="" />
         Cerrar sesión
-      </Link>
+      </button>
     </aside>
   );
 }
