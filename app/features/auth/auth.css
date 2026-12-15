@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600&display=swap');
-
+/* Fonts are imported in app.css: an @import here would land after ui-sdk's layer rules. */
 :root { --light-bg:#f3f6f8; --light-surface:#fff; --light-line:#dde5eb; --light-ink:#142334; --light-muted:#5b6b7a; --light-focus:#279b48; }
 .login-page { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; background:var(--light-surface); }
 .login-section { width:100%; flex:1; display:flex; align-items:center; justify-content:center; padding:24px 20px; }

@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from "react-router";
 import { logout } from "../features/auth/auth";
-import { NAVEGACION, NAVEGACION_ADMIN, navegacionPermitida } from "../features/auth/rbac";
-import { useUsuario } from "../features/auth/session";
+import { NAVEGACION, NAVEGACION_ADMIN } from "../features/auth/rbac";
 
 function SidebarItem({
   label,
@@ -56,10 +55,6 @@ function SidebarItem({
 
 export function Sidebar() {
   const navigate = useNavigate();
-  const user = useUsuario();
-  // El menú solo muestra lo que el usuario puede usar según /auth/me (BDV-021).
-  const items = navegacionPermitida(user, NAVEGACION);
-  const adminItems = navegacionPermitida(user, NAVEGACION_ADMIN);
   const sectionTitle =
     "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
@@ -80,20 +75,12 @@ export function Sidebar() {
       >
         <p className={sectionTitle}>Navegación</p>
         <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-          {items.map(({ requisito: _r, ...item }) => (
-            <SidebarItem key={item.label} {...item} />
-          ))}
+          {NAVEGACION.map((item) => <SidebarItem key={item.label} {...item} />)}
         </ul>
-        {adminItems.length > 0 && (
-          <>
-            <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
-            <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
-              {adminItems.map(({ requisito: _r, ...item }) => (
-                <SidebarItem key={item.label} {...item} />
-              ))}
-            </ul>
-          </>
-        )}
+        <p className={`mt-[22px] ${sectionTitle}`}>Administración</p>
+        <ul className="grid grid-cols-2 gap-0.5 md:grid-cols-1">
+          {NAVEGACION_ADMIN.map((item) => <SidebarItem key={item.label} {...item} />)}
+        </ul>
       </nav>
 
       <button

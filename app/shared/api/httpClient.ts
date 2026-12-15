@@ -6,11 +6,30 @@ export class ApiError extends Error {
   details: unknown;
 
   constructor(status: number, message: string, details: unknown = null) {
-    super(message);
+    super(sanitizeApiMessage(typeof message === "string" ? message : "") || "Ocurrió un error inesperado en el servidor");
     this.name = "ApiError";
     this.status = status;
     this.details = details;
   }
+}
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+const KNOWN_MESSAGES: Array<[RegExp, string]> = [
+  [/is not ready to register beneficiaries/i, "La institución aún se está preparando para recibir beneficiarios. Intenta de nuevo en unos segundos."],
+  [/^Program ".*" does not exist in IES/i, "El programa no pertenece a la institución seleccionada."],
+  [/^Program ".*" is inactive/i, "El programa está inactivo."],
+  [/^IES ".*" does not exist/i, "La institución no existe."],
+];
+
+/** Replaces backend messages that embed ids with Spanish text, and strips any UUID left. */
+export function sanitizeApiMessage(message: string): string {
+  const known = KNOWN_MESSAGES.find(([pattern]) => pattern.test(message));
+  if (known) return known[1];
+  return message
+    .replace(new RegExp(`["']?${UUID}["']?`, "gi"), "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 export interface RequestOptions extends Omit<RequestInit, "body"> {

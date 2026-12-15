@@ -1,3 +1,5 @@
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { ProgramStatsCards } from "~/modules/dashboard/ProgramStatsCards";
 import { ETIQUETA_ROL } from "../features/auth/rbac";
 import { useUsuario } from "../features/auth/session";
 
@@ -13,9 +15,10 @@ function saludo(hora: number) {
 
 export default function Home() {
   const user = useUsuario();
+  const { nameOf } = useInstitutions();
   if (!user) return null;
   const alcance =
-    user.alcance.tipo === "GLOBAL" ? "Todas las IES" : user.alcance.tipo === "IES" ? `IES ${user.alcance.iesId}` : "Mis datos";
+    user.alcance.tipo === "GLOBAL" ? "Todas las IES" : user.alcance.tipo === "IES" ? nameOf(user.alcance.iesId) : "Mis datos";
 
   return (
     <>
@@ -24,6 +27,7 @@ export default function Home() {
       </h1>
       <p className="mt-1 text-[10px] text-muted">Secretaría de Educación de Barranquilla</p>
 
+      <ProgramStatsCards />
       <section className="mt-6 max-w-3xl rounded-[var(--radius-panel)] border border-line bg-surface p-6" aria-labelledby="mi-acceso">
         <h2 id="mi-acceso" className="text-ink">Mi acceso</h2>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-[140px_1fr]">
@@ -31,14 +35,6 @@ export default function Home() {
           <dd>{ETIQUETA_ROL[user.rol]}</dd>
           <dt className="text-muted">Alcance</dt>
           <dd>{alcance}</dd>
-          <dt className="text-muted">Permisos</dt>
-          <dd>
-            <ul className="flex flex-wrap gap-1.5">
-              {user.permisos.map((permiso) => (
-                <li key={permiso} className="rounded-full border border-line px-2 py-0.5 text-xs">{permiso}</li>
-              ))}
-            </ul>
-          </dd>
         </dl>
       </section>
     </>

@@ -1,4 +1,4 @@
-import { CalendarPlus, Edit, Lock, Play } from "lucide-react";
+import { Building2, CalendarPlus, Edit, Lock, Play, RotateCcw } from "lucide-react";
 import type { AcademicPeriod, DateWindow } from "../types/period.types";
 import { formatDisplayDate } from "../utils/date";
 import { PeriodStatusBadge } from "./PeriodStatusBadge";
@@ -26,6 +26,8 @@ interface PeriodTableProps {
   onOpenPeriod: (period: AcademicPeriod) => void;
   onClosePeriod: (period: AcademicPeriod) => void;
   onExtendDeadline: (period: AcademicPeriod) => void;
+  onReopenPeriod: (period: AcademicPeriod) => void;
+  onManageIes: (period: AcademicPeriod) => void;
 }
 
 export function PeriodTable({
@@ -36,6 +38,8 @@ export function PeriodTable({
   onOpenPeriod,
   onClosePeriod,
   onExtendDeadline,
+  onReopenPeriod,
+  onManageIes,
 }: PeriodTableProps) {
   if (isLoading) {
     return (
@@ -97,6 +101,17 @@ export function PeriodTable({
                 </td>
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => onManageIes(period)}
+                      title="Ver configuración por IES"
+                      className="inline-flex items-center gap-1.5 rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                    >
+                      <Building2 className="h-3.5 w-3.5" />
+                      IES
+                    </button>
+
                     {period.status === "SCHEDULED" && (
                       <button
                         type="button"
@@ -147,7 +162,16 @@ export function PeriodTable({
                         </button>
                       </>
                     ) : (
-                      <span className="text-xs text-muted">Cerrado</span>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => onReopenPeriod(period)}
+                        title="Reabrir periodo"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        Reabrir
+                      </button>
                     )}
                   </div>
                 </td>

@@ -1,0 +1,390 @@
+import { useEffect, useMemo, useState } from "react";
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { Modal } from "~/shared/components/Modal";
+import { StatusBadge } from "~/shared/components/StatusBadge";
+import { periodService } from "../services/periodService";
+import type { AcademicPeriod, PeriodIesConfig } from "../types/period.types";
+import { formatDisplayDate } from "../utils/date";
+
+interface PeriodIesModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  period: AcademicPeriod | null;
+  onChanged?: () => void;
+}
+
+type IesActionType = "request" | "close" | "reject";
+
+interface IesAction {
+  type: IesActionType;
+  config: PeriodIesConfig;
+}
+
+const INPUT_CLASS =
+  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+
+const IES_STATUS_BADGES = {
+  OPEN: { label: "Abierto", variant: "success" as const },
+  CLOSED: { label: "Cerrado", variant: "neutral" as const },
+};
+
+const ACTION_TEXT: Record<IesActionType, { title: string; button: string; success: string }> = {
+  request: {
+    title: "Solicitar cierre del periodo para la IES",
+    button: "Enviar solicitud",
+    success: "Solicitud de cierre enviada correctamente.",
+  },
+  close: {
+    title: "Aprobar el cierre del periodo para la IES",
+    button: "Aprobar cierre",
+    success: "Cierre aprobado para la IES.",
+  },
+  reject: {
+    title: "Rechazar la solicitud de cierre de la IES",
+    button: "Rechazar solicitud",
+    success: "Solicitud de cierre rechazada.",
+  },
+};
+
+export function PeriodIesModal({
+  isOpen,
+  onClose,
+  period,
+  onChanged,
+}: PeriodIesModalProps) {
+  const [configs, setConfigs] = useState<PeriodIesConfig[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { nameOf } = useInstitutions(isOpen);
+
+  const [action, setAction] = useState<IesAction | null>(null);
+  const [reason, setReason] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isActing, setIsActing] = useState(false);
+
+  const periodId = period?.id;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setFeedbackMessage(null);
+    setPendingOnly(false);
+    setAction(null);
+    setReason("");
+    setActionError(null);
+  }, [isOpen, periodId]);
+
+  useEffect(() => {
+    if (!isOpen || !periodId) return;
+    let cancelled = false;
+    setIsLoading(true);
+    setErrorMessage(null);
+    periodService
+      .listIesConfigs(periodId, { pendingClosure: pendingOnly || undefined })
+      .then((list) => {
+        if (!cancelled) setConfigs(list);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setConfigs([]);
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "No se pudieron cargar las configuraciones por IES.",
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, periodId, pendingOnly, reloadKey]);
+
+  const sortedConfigs = useMemo(
+    () =>
+      [...configs].sort((a, b) => {
+        const nameA = nameOf(a.iesId);
+        const nameB = nameOf(b.iesId);
+        return nameA.localeCompare(nameB, "es");
+      }),
+    [configs, nameOf],
+  );
+
+  const startAction = (type: IesActionType, config: PeriodIesConfig) => {
+    setAction({ type, config });
+    setReason("");
+    setActionError(null);
+    setFeedbackMessage(null);
+  };
+
+  const submitAction = async () => {
+    if (!period || !action) return;
+    const trimmed = reason.trim();
+    if (action.type === "reject" && !trimmed) {
+      setActionError("El motivo del rechazo es obligatorio.");
+      return;
+    }
+    if (trimmed.length > 500) {
+      setActionError("El motivo no puede superar 500 caracteres.");
+      return;
+    }
+    setIsActing(true);
+    setActionError(null);
+    try {
+      if (action.type === "request") {
+        await periodService.requestClosure(
+          period.id,
+          action.config.iesId,
+          trimmed || undefined,
+        );
+      } else if (action.type === "close") {
+        await periodService.closeForIes(
+          period.id,
+          action.config.iesId,
+          trimmed || undefined,
+        );
+      } else {
+        await periodService.rejectClosure(period.id, action.config.iesId, trimmed);
+      }
+      setFeedbackMessage(ACTION_TEXT[action.type].success);
+      setAction(null);
+      setReason("");
+      setReloadKey((key) => key + 1);
+      onChanged?.();
+    } catch (error) {
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : "No se pudo completar la acción. Intenta nuevamente.",
+      );
+    } finally {
+      setIsActing(false);
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isActing) onClose();
+      }}
+      title={period ? `Configuración por IES — ${period.code}` : "Configuración por IES"}
+      description="Ampliaciones de plazo, solicitudes de cierre y cierres por institución."
+      wide
+    >
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="inline-flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={pendingOnly}
+              onChange={(event) => setPendingOnly(event.target.checked)}
+              className="h-4 w-4 rounded border-line accent-secondary"
+            />
+            Solo solicitudes de cierre pendientes
+          </label>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            disabled={isLoading}
+            className="inline-flex items-center gap-1.5 rounded-control border border-line px-3 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft disabled:opacity-50 motion-reduce:transition-none"
+          >
+            Actualizar
+          </button>
+        </div>
+
+        {feedbackMessage && (
+          <div className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-2.5 text-sm text-secondary">
+            {feedbackMessage}
+          </div>
+        )}
+
+        {errorMessage && (
+          <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+            {errorMessage}
+          </div>
+        )}
+
+        {action && (
+          <div className="space-y-3 rounded-control border border-line bg-primary-soft/30 p-4">
+            <p className="text-sm font-medium text-ink">
+              {ACTION_TEXT[action.type].title}:{" "}
+              {nameOf(action.config.iesId)}
+            </p>
+            {actionError && (
+              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-sm text-risk-high">
+                {actionError}
+              </div>
+            )}
+            <div>
+              <label htmlFor="ies-action-reason" className="mb-1.5 block text-sm font-medium text-ink">
+                Motivo {action.type === "reject" ? "" : "(opcional)"}
+              </label>
+              <textarea
+                id="ies-action-reason"
+                rows={2}
+                maxLength={500}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder={
+                  action.type === "reject"
+                    ? "Explica por qué se rechaza la solicitud..."
+                    : "Describe el motivo de la acción..."
+                }
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAction(null)}
+                disabled={isActing}
+                className="rounded-control border border-line px-3 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft disabled:opacity-50 motion-reduce:transition-none"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={submitAction}
+                disabled={isActing}
+                className="rounded-control bg-secondary px-3 py-1.5 text-xs font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
+              >
+                {isActing ? "Guardando..." : ACTION_TEXT[action.type].button}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+            Cargando configuraciones por IES...
+          </div>
+        ) : sortedConfigs.length === 0 ? (
+          <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+            {pendingOnly
+              ? "No hay solicitudes de cierre pendientes para este periodo."
+              : "No hay configuraciones por IES registradas para este periodo."}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-panel border border-line bg-surface">
+            <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
+                  <th className="px-4 py-3">Institución (IES)</th>
+                  <th className="px-4 py-3">Plazo ampliado</th>
+                  <th className="px-4 py-3">Cierre</th>
+                  <th className="px-4 py-3">Solicitud de cierre</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {sortedConfigs.map((config) => {
+                  const canRequest =
+                    Boolean(period) &&
+                    period?.status === "OPEN" &&
+                    !config.closed &&
+                    !config.closureRequestedAt;
+                  const hasPending = Boolean(config.closureRequestedAt) && !config.closed;
+                  const canApprove = hasPending && period?.status === "OPEN";
+
+                  return (
+                    <tr key={config.id} className="align-top">
+                      <td className="px-4 py-3 font-medium text-ink">
+                        {nameOf(config.iesId)}
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        {config.extendedDeadline ? (
+                          <div>
+                            <div className="text-ink">
+                              {formatDisplayDate(config.extendedDeadline)}
+                            </div>
+                            {config.extensionReason && (
+                              <div className="mt-0.5 text-xs text-muted">
+                                {config.extensionReason}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge
+                          status={config.closed ? "CLOSED" : "OPEN"}
+                          options={IES_STATUS_BADGES}
+                        />
+                        {config.closed && config.closedAt && (
+                          <div className="mt-1 text-xs text-muted">
+                            {formatDisplayDate(config.closedAt)}
+                          </div>
+                        )}
+                        {config.closed && config.closingReason && (
+                          <div className="mt-0.5 text-xs text-muted">
+                            {config.closingReason}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-muted">
+                        {config.closureRequestedAt ? (
+                          <div>
+                            <div className="text-ink">
+                              Pendiente · {formatDisplayDate(config.closureRequestedAt)}
+                            </div>
+                            {config.closureRequestReason && (
+                              <div className="mt-0.5 text-xs text-muted">
+                                {config.closureRequestReason}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {canRequest && (
+                            <button
+                              type="button"
+                              onClick={() => startAction("request", config)}
+                              className="rounded-control border border-line px-2.5 py-1.5 text-xs font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft motion-reduce:transition-none"
+                            >
+                              Solicitar cierre
+                            </button>
+                          )}
+                          {canApprove && (
+                            <button
+                              type="button"
+                              onClick={() => startAction("close", config)}
+                              className="rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 motion-reduce:transition-none"
+                            >
+                              Aprobar cierre
+                            </button>
+                          )}
+                          {hasPending && (
+                            <button
+                              type="button"
+                              onClick={() => startAction("reject", config)}
+                              className="rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-risk-high transition-colors duration-150 ease-out hover:bg-risk-high/10 motion-reduce:transition-none"
+                            >
+                              Rechazar
+                            </button>
+                          )}
+                          {!canRequest && !canApprove && !hasPending && (
+                            <span className="text-xs text-muted">—</span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}

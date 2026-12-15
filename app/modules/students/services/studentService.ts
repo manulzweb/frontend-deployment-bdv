@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
 import { parsePage } from "~/shared/api/pagination";
-import type { Student, StudentListResponse, StudentQuery } from "../types/student.types";
+import type { Student, StudentListResponse, StudentQuery, StudentStatusPayload, StudentUpdatePayload } from "../types/student.types";
 
 const ENDPOINT = "/beneficiaries";
 
@@ -50,5 +50,15 @@ export const studentService = {
 
   getById(id: string): Promise<Student> {
     return httpClient.get<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`);
+  },
+  update(id: string, data: StudentUpdatePayload): Promise<Student> {
+    return httpClient.patch<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`, data);
+  },
+
+  updateStatus(id: string, data: StudentStatusPayload): Promise<Student> {
+    return httpClient.patch<Student>(
+      `${ENDPOINT}/${encodeURIComponent(id)}/status`,
+      data,
+    );
   },
 };

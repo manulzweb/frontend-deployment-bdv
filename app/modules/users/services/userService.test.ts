@@ -50,6 +50,12 @@ describe("userService (BDV-021, /api/v1/users)", () => {
     expect(user.status).toBe("INACTIVE");
   });
 
+  it.each(["ACTIVE", "INACTIVE"] as const)("envía %s con el motivo y codifica el id", async (status) => {
+    const calls = backend(json(200, { ...usuario, status }));
+    await expect((await loadService()).setStatus("u/1", status, "Cambio de cargo")).resolves.toMatchObject({ status });
+    expect(calls[0]).toEqual({ method: "PATCH", url: "/users/u%2F1/status", body: { status, reason: "Cambio de cargo" } });
+  });
+
   it("crea con POST /users", async () => {
     const calls = backend(json(201, usuario));
     await (await loadService()).create({ email: "ana@example.com", name: "Ana Pérez", role: "IES_OPERATOR", iesId: "ies-1" });

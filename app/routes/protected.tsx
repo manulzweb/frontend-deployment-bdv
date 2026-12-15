@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { restaurarSesion, usuarioActual } from "../features/auth/auth";
-import { puedeNavegar } from "../features/auth/rbac";
-import { AccesoDenegado, useUsuario } from "../features/auth/session";
+import { useUsuario } from "../features/auth/session";
 
-/** Exige sesión y el permiso de la ruta (RBAC). El backend vuelve a autorizar cada llamada. */
+/** Exige sesión. El backend vuelve a autorizar cada llamada. */
 export default function Protected() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -29,6 +28,5 @@ export default function Protected() {
 
   if (!ready) return <main className="protected-page" role="status">Verificando sesión…</main>;
   if (!user) return null;
-  if (!puedeNavegar(user, location.pathname)) return <AccesoDenegado />;
   return <Outlet />;
 }

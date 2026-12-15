@@ -6,7 +6,7 @@ export default [
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
   route("help", "routes/help.tsx"),
-  // Todo el panel exige sesión y el permiso de cada ruta (ver features/auth/rbac.ts).
+  // Todo el panel exige sesión.
   layout("routes/protected.tsx", [
     layout("layouts/dashboard-layout.tsx", [
       index("routes/home.tsx"),
@@ -19,6 +19,7 @@ export default [
         route(":id/programas", "routes/institution-programs.tsx"),
         route(":id/modelo", "routes/institution-grading-model.tsx"),
       ]),
+      route("bitacora", "routes/audit.tsx"),
       route("periods", "routes/periods.tsx"),
     ]),
   ]),

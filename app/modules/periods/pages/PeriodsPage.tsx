@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { ExtendDeadlineModal } from "../components/ExtendDeadlineModal";
 import { PeriodFormModal } from "../components/PeriodFormModal";
+import { PeriodIesModal } from "../components/PeriodIesModal";
 import { PeriodTable } from "../components/PeriodTable";
+import { ReopenPeriodModal } from "../components/ReopenPeriodModal";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
 
@@ -21,6 +23,12 @@ export function PeriodsPage() {
     null,
   );
   const [periodToExtend, setPeriodToExtend] = useState<AcademicPeriod | null>(
+    null,
+  );
+  const [periodToReopen, setPeriodToReopen] = useState<AcademicPeriod | null>(
+    null,
+  );
+  const [periodForIes, setPeriodForIes] = useState<AcademicPeriod | null>(
     null,
   );
 
@@ -170,6 +178,14 @@ export function PeriodsPage() {
           setFeedbackMessage(null);
           setPeriodToExtend(period);
         }}
+        onReopenPeriod={(period) => {
+          setFeedbackMessage(null);
+          setPeriodToReopen(period);
+        }}
+        onManageIes={(period) => {
+          setFeedbackMessage(null);
+          setPeriodForIes(period);
+        }}
       />
 
       <PeriodFormModal
@@ -196,6 +212,23 @@ export function PeriodsPage() {
           fetchPeriods();
         }}
         period={periodToExtend}
+      />
+
+      <ReopenPeriodModal
+        isOpen={Boolean(periodToReopen)}
+        onClose={() => setPeriodToReopen(null)}
+        onSuccess={() => {
+          setFeedbackMessage("Periodo reabierto correctamente.");
+          fetchPeriods();
+        }}
+        period={periodToReopen}
+      />
+
+      <PeriodIesModal
+        isOpen={Boolean(periodForIes)}
+        onClose={() => setPeriodForIes(null)}
+        onChanged={fetchPeriods}
+        period={periodForIes}
       />
     </section>
   );
