@@ -24,6 +24,11 @@ export function UsersPage() {
   const [editing, setEditing] = useState<User | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
+  const [iesNames, setIesNames] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    userService.listIes().then((list) => setIesNames(new Map(list.map((ies) => [ies.id, ies.name])))).catch(() => undefined);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -88,7 +93,7 @@ export function UsersPage() {
                 <tr key={user.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3"><p className="font-medium">{user.name}{self && <span className="ml-1 text-xs text-muted">(tú)</span>}</p><p className="text-xs text-muted">{user.email}</p></td>
                   <td className="px-4 py-3">{ROLE_LABELS[user.role]}</td>
-                  <td className="px-4 py-3">{user.iesId ? <span className="block max-w-[120px] truncate font-mono text-xs" title={user.iesId}>{user.iesId}</span> : "—"}</td>
+                  <td className="px-4 py-3">{user.iesId ? <span className="block max-w-[180px] truncate text-xs" title={user.iesId}>{iesNames.get(user.iesId) ?? user.iesId}</span> : "—"}</td>
                   <td className="px-4 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {student ? <span className="text-xs text-muted">Se gestiona con su beneficiario</span> : <>

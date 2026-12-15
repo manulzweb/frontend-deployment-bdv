@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@jest/globals";
 import {
   buildUpdatePayload, createUserFormSchema, fieldErrors, statusChangeSchema,
   updateUserFormSchema, userPageSchema, userQuerySchema, userSchema, type User,

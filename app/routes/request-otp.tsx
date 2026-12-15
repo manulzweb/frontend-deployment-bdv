@@ -15,7 +15,7 @@ export default function RequestOtp() {
     event.preventDefault(); setBusy(true); setError("");
     try {
       if (!sent) { await requestOtp(email); setSent(true); }
-      else { await verifyOtp(email, code); navigate("/app", { replace: true }); }
+      else { await verifyOtp(email, code); navigate("/", { replace: true }); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo completar la solicitud."); }
     finally { setBusy(false); }
   }

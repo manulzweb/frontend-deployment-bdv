@@ -25,7 +25,7 @@ export function AccesoDenegado() {
     <section className="mx-auto max-w-xl p-8 text-center" role="alert">
       <h1>Acceso no autorizado</h1>
       <p className="mt-2 text-sm text-muted">Tu rol no tiene permiso para ver esta sección. Si crees que es un error, contacta a un administrador.</p>
-      <Link to="/app" className="mt-4 inline-block text-sm font-bold text-secondary hover:underline">Volver al inicio</Link>
+      <Link to="/" className="mt-4 inline-block text-sm font-bold text-secondary hover:underline">Volver al inicio</Link>
     </section>
   );
 }

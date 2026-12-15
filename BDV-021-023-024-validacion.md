@@ -1,132 +1,133 @@
 # Validación BDV-021, BDV-023 y BDV-024
 
-Fecha: 14 de diciembre de 2026.
+Fecha: 15 de diciembre de 2026.
 
 ## Fuentes revisadas
 
 - Skill `.agents/skills/beca-de-tu-vida-mvp` (sección "Roles y alcance de acceso (RBAC)").
 - `.agents/references/Beca_de_tu_Vida_Diseno_Funcional.md`: 3.1 (actores), F1 (alta de operadores), 10 (modelo Usuario/Rol/Permiso), 11 (matriz de permisos), 12 (reglas transversales) y 14.2 (seguridad del MVP).
-- `contrato-frontend-auth.pdf` v1.0: `/auth/login`, `/auth/token`, `/auth/me`, `/auth/logout`.
-- Backend `C:\Users\elkin\bdv-backend`:
-  - `feat/hu-24-recuperacion-contraseña` (rama objetivo de autenticación y recuperación).
-  - `feature/administracion-y-permisos` (HU-21: módulo `/users`, commit `2e40fa8` del 14-12-2026).
+- Backend `C:\Users\elkin\bdv-backend`, rama `develop` (`22a5646`, 14-12-2026). Ya integra HU-21 (usuarios), HU-23 (autenticación) y HU-24 (recuperación), y sirve todo bajo `/api/v1`. La rama `feat/hu-24-recuperacion-contraseña` ya no existe en el remoto.
+- Historial del frontend: el primer commit de esta tarea (`c6af3f5`, 11-12-2026) partió de `a2421b3` (configuración inicial), no de `develop`. Por eso el trabajo quedó encima de los commits del viernes y chocó con los del fin de semana (periodos, beneficiarios y alineación con el backend). Esta iteración rehace el trabajo sobre `develop` actual.
 
 ## Entorno de prueba local
 
-- Backend HU-24 en la carpeta del backend: PostgreSQL 16 en Docker (`docker compose up -d db`), migraciones con `prisma migrate deploy` y API con `node --env-file=.env dist/main` en `http://localhost:3002`.
-- Usuarios de prueba creados en la base local: `admin@bdv.test`, `operador@bdv.test` (IES `ies-demo-001`) y `estudiante@bdv.test`. La contraseña está en `SEED_PASSWORD` del `.env` del backend, que git ignora.
-- Backend HU-21 levantado temporalmente con `docker compose up --build` (API, PostgreSQL y Redis), `prisma migrate deploy` y `prisma/seed.ts`. Después se volvió a dejar la carpeta en HU-24.
-- Frontend: `.env` con `VITE_API_URL=http://localhost:3002`, `npm run dev` en `http://localhost:5173`.
+- Backend `develop` con `docker compose up -d --build` (API, PostgreSQL 16 y Redis). El arranque aplica las migraciones y siembra datos ficticios: `admin@example.com`, `supervisor@example.com`, `operator.active@example.com`, `student1@example.com`, entre otros. La contraseña es `SEED_PASSWORD` del `.env` del backend, que git ignora.
+- `.env` del backend: `TRUSTED_ORIGINS` y `CORS_ORIGINS` incluyen `http://localhost:5173` (Vite) y `http://localhost:3000` (Docker del frontend).
+- Frontend en desarrollo: `npm run dev` en `http://localhost:5173`.
+- Frontend en Docker: `docker compose up -d --build` en `http://localhost:3000`.
+
+## Estructura de rutas (la de `develop`)
+
+| Ruta | Página | Acceso |
+|---|---|---|
+| `/login` | Login | Público |
+| `/forgot-password`, `/reset-password`, `/request-otp`, `/help` | Recuperación y ayuda | Público |
+| `/` | Inicio del panel | Cualquier sesión |
+| `/estudiantes`, `/beneficiarios`, `/beneficiarios/cargar-excel` | Estudiantes | `estudiantes:gestionar` |
+| `/instituciones/*` | IES | `ies:configurar` o `modelo:configurar` |
+| `/periods` | Periodos | `ies:configurar` o algún permiso de periodo |
+| `/usuarios` | Usuarios | `usuarios:gestionar` |
+
+Se corrigió que nuestro trabajo había movido el login a `/` y el Inicio a `/app`, al revés de `develop`. También que `auth.css` cambiaba la fuente de toda la app a Arial y que el merge del viernes había quitado la fuente Inter de `root.tsx`.
 
 ## BDV-023 — Autenticación
 
-**Estado: cumple.** Verificado con el backend HU-24 activo, con curl y en el navegador.
+**Estado: cumple.** Verificado contra el backend `develop`, con curl y en el navegador (Vite y Docker).
 
 | Requisito | Resultado |
 |---|---|
-| Login con correo y contraseña (`POST /auth/login`) | 200 y cookie `better-auth.session_token` `HttpOnly; SameSite=Lax`. Credenciales malas → 401 con mensaje genérico. |
-| JWT separado de la sesión (`GET /auth/token`) | JWT de 405 caracteres, guardado solo en memoria. |
-| Rol, alcance y permisos leídos de la BD (`GET /auth/me`) | Correcto para ADMIN (GLOBAL), OPERADOR (IES) y ESTUDIANTE (ESTUDIANTE). |
-| CORS para el frontend | Preflight 204 con `Access-Control-Allow-Origin: http://localhost:5173` y credenciales. |
-| Restaurar sesión al recargar | Una ruta protegida recargada restaura la sesión desde la cookie. |
-| Volver a la ruta pedida tras el login | `/usuarios` → login → `/usuarios`. Solo se aceptan rutas internas. |
-| Logout (`POST /auth/logout`) | 200; luego `/auth/token` → 401 y el JWT anterior → 401 en `/auth/me`. El botón del menú ahora cierra la sesión; antes solo navegaba a `/login`. |
-| Renovación ante 401, sin reintento para `cuenta_mal_configurada`; 403, 404 y 429 | Cubierto por tests. |
+| Login (`POST /api/v1/auth/login`) | 200 con cookie de sesión. Credenciales malas → 401 "Correo o contraseña incorrectos". Cuenta inactiva (`ACCOUNT_INACTIVE`) → mensaje propio. |
+| JWT (`POST /api/v1/auth/refresh`) | Se guarda solo en memoria. Varias llamadas simultáneas comparten una sola renovación. |
+| Rol, alcance y permisos (`GET /api/v1/auth/me`) | Correcto para ADMIN, SUPERVISOR, IES_OPERATOR y STUDENT. Zod normaliza la respuesta y descarta permisos desconocidos. |
+| CORS | Preflight 204 desde `:5173` y `:3000`. |
+| Restaurar sesión al recargar | Funciona en Vite y en Docker. |
+| Volver a la ruta pedida | Solo si el usuario que entra tiene permiso para esa ruta; si no, va al Inicio. |
+| Logout (`POST /api/v1/auth/logout`) | Limpia la sesión y lleva a `/login`. |
+| 401, 403, 429, `misconfigured_account` | Cubierto por tests. |
 
-Cambios de esta iteración:
+Correcciones de esta iteración:
 
-- Todas las rutas del panel (`/app`, `/estudiantes`, `/instituciones/*`, `/usuarios`) están ahora dentro del layout protegido. Antes `/estudiantes` e `/instituciones` se abrían sin sesión.
-- `httpClient` envía el JWT a la API configurada y nunca a otro origen.
-- `/login` era una maqueta sin autenticación; ahora redirige al login real (`/`).
-- Compatibilidad con HU-21: si `GET /auth/token` responde 404 se usa `POST /auth/refresh`, y `/auth/me` en inglés se normaliza (ver "Contratos").
+- Rutas de auth bajo `/api/v1/auth/*` y CSRF en `/api/v1/csrf-token`. Se quitaron `GET /auth/token` y la forma en español de `/auth/me`, que ya no existen.
+- Un solo cliente de sesión: `httpClient` (módulos de compañeros) y el módulo de usuarios usan `fetchAutenticado`, que agrega el JWT, renueva una vez ante 401 y envía `X-CSRF-Token` en escrituras.
+- `VITE_API_URL` acepta la raíz del backend o `…/api/v1`; sin valor, `npm run dev` usa el proxy de Vite.
+- Docker del frontend: el build no recibía `VITE_API_URL` (`.dockerignore` excluye `.env`), así que el login llamaba a `:3000/auth/login` y recibía 404. Ahora es un argumento de build (por defecto `http://localhost:3002`).
+- Bucle infinito al cerrar sesión: `<Navigate state={{ from }}>` creaba un objeto nuevo en cada render y volvía a navegar mientras la navegación seguía pendiente. Se reemplazó por un efecto que navega una sola vez.
 
 ## BDV-024 — Recuperación de contraseña
 
-**Estado: cumple en el frontend.** Verificado de punta a punta con HU-24. Hay un hallazgo de seguridad en el backend.
+**Estado: cumple en el frontend.** El backend `develop` conserva el mismo módulo que se verificó de punta a punta el 14-12-2026.
 
 | Requisito | Resultado |
 |---|---|
-| Respuesta genérica (sin enumeración) | Correo existente y no existente → mismo 200 y mismo mensaje. Correo mal formado → 400. |
-| Enlace de un solo uso, 15 minutos | Token en `verification` con vigencia de 900 s. Reutilizarlo → 400 "inválido, ya fue utilizado o ha expirado". |
-| Enlace del correo → pantalla del frontend | `/api/auth/reset-password/{token}` → 302 a `/reset-password?token=…`. Token inválido → `?error=INVALID_TOKEN`, y la vista pide un enlace nuevo. |
-| Política de contraseña | La validan el frontend (Zod) y el backend; los errores en arreglo de Nest se muestran unidos. |
-| Cambio efectivo | La contraseña anterior → 401 y la nueva → 200. El login muestra "Tu contraseña se cambió correctamente". |
-| Auditoría | Se registra `UPDATE` en `audit_logs`. |
+| Respuesta genérica (sin enumeración) | `POST /api/v1/auth/forgot-password` responde lo mismo exista o no el correo. |
+| Enlace de un solo uso, 15 minutos | El backend redirige a `FRONTEND_URL/reset-password?token=…`. |
+| Política de contraseña | Zod aplica la misma regla que el backend (8+ caracteres, mayúscula, minúscula, número y símbolo), con un mensaje por regla. |
+| Enlace inválido o usado | El backend responde 400 en inglés; el frontend muestra "El enlace de recuperación no es válido, ya se usó o venció. Solicita uno nuevo." Verificado en el navegador. |
+| Auditoría | El backend registra el cambio con el rol real (antes guardaba `USER`). |
 
-Hallazgos del backend (fuera de este repositorio):
+No se probó el envío real del correo: el `.env` del backend usa un SMTP real y los usuarios sembrados tienen correos `@example.com`.
 
-1. **Las sesiones abiertas no se revocan al cambiar la contraseña.** Una sesión iniciada antes del cambio sigue obteniendo JWT (`/auth/token` → 200). Si la cuenta estaba comprometida, quien la tenía conserva el acceso. Ninguna de las dos ramas configura `revokeSessionsOnPasswordReset: true` en Better Auth.
-2. El registro de auditoría del cambio guarda `user_role = 'USER'` en vez del rol real.
-3. Sin `SMTP_HOST`, en desarrollo el correo se construye pero no se envía (`jsonTransport`). La prueba se hizo leyendo el token en la base de datos local.
+Hallazgo del backend (fuera de este repositorio): **las sesiones abiertas no se revocan al cambiar la contraseña**. `develop` sigue sin configurar `revokeSessionsOnPasswordReset: true` en Better Auth.
 
 ## BDV-021 — Administración de usuarios y permisos
 
-**Estado: frontend implementado y verificado contra HU-21.** Con el backend HU-24 la pantalla de usuarios no aparece, porque ese backend no otorga `users:manage`.
+**Estado: cumple.** Verificado contra el backend `develop`.
 
 RBAC del frontend (`app/features/auth/rbac.ts`):
 
-- Los permisos salen siempre de `/auth/me`; nunca se deducen del rol. Lo que no se reconoce se descarta (se niega por defecto).
-- Reglas por ruta: `/usuarios` → `usuarios:gestionar`; `/instituciones` → `ies:configurar` o `modelo:configurar`; `/estudiantes` → `estudiantes:gestionar`; `/app` → cualquier sesión. Una ruta del panel sin regla se niega.
-- El menú se filtra por permisos y la sección "Administración" se oculta si no queda ninguna opción.
-- Alcance (regla 12): Instituciones muestra el directorio a quien tiene `ies:configurar` y solo "Mi institución" al operador (`alcance.iesId`).
-- La cabecera muestra el nombre y el rol reales, y `/app` muestra "Mi acceso" (rol, alcance y permisos).
+- Los permisos salen siempre de `/auth/me`, nunca del rol. Lo que no se reconoce se niega.
+- Cada ruta del panel tiene una regla y una ruta sin regla se niega. El Inicio (`/`) se compara exacto para no abrir todo el panel.
+- El menú se filtra por permisos; "Administración" se oculta si queda vacía.
+- Alcance (regla 12): Instituciones muestra "Mi institución" al operador.
 
-Verificado en el navegador:
+Menú verificado en el navegador:
 
-| Usuario | Menú | `/usuarios` |
-|---|---|---|
-| Operador (HU-24) | Inicio, Entrevistas, Estudiantes, Seguimiento, Plan, Reportes; Administración → Instituciones | "Acceso no autorizado" |
-| Estudiante (HU-24) | Inicio, Plan de condonación, Reportes | Oculto |
-| Admin (HU-21) | Todo, más Usuarios, Bitácora y Configuración | Lista, crea, edita y desactiva |
+| Usuario | Navegación | Administración | `/usuarios` |
+|---|---|---|---|
+| Admin | Las 8 opciones | Instituciones, Periodos, Usuarios, Bitácora, Configuración | Lista y gestiona |
+| Operador IES | Inicio, Entrevistas, Admisiones, Estudiantes, Beneficiarios, Seguimiento, Plan, Reportes | Instituciones, Periodos | "Acceso no autorizado" |
+| Supervisor | Inicio, Plan de condonación, Reportes | — | Oculto |
+| Estudiante | Inicio, Plan de condonación, Reportes | — | Oculto (cubierto por tests) |
 
-Módulo de usuarios (`app/modules/users`), según el contrato `/api/v1/users` de HU-21:
+Módulo de usuarios (`app/modules/users`, contrato `/api/v1/users`):
 
-- Lista paginada con búsqueda y filtros por rol y estado.
-- Crear: correo, nombre, rol asignable (Admin, Supervisor u Operador IES) e IES obligatoria para el operador. El backend envía un enlace para que el usuario defina su contraseña.
-- Editar nombre, rol o IES con motivo obligatorio (≥ 5 caracteres). Solo se envían los campos que cambiaron.
-- Activar o desactivar con motivo; desactivar cierra las sesiones del usuario.
-- No se ofrece desactivar ni cambiar el rol de la propia cuenta. Las cuentas de estudiante se muestran como "Se gestiona con su beneficiario".
-- Verificado: crear, editar y desactivar quedan en `audit_logs` con su motivo (`CREATE`, `UPDATE`, `STATUS_CHANGE`). Un supervisor recibe 403 en `/api/v1/users` y una escritura sin token CSRF recibe 403 `INVALID_CSRF_TOKEN`. El frontend obtiene ese token en `/api/csrf-token`.
+- Lista paginada (`{data, meta}`) con búsqueda y filtros por rol y estado. La columna IES muestra el nombre, no el identificador.
+- Crear: correo, nombre, rol asignable e IES obligatoria para el operador, elegida en un selector que lee `GET /api/v1/ies`. Las IES no activas aparecen deshabilitadas.
+- Editar nombre, rol o IES con motivo (≥ 5 caracteres); solo se envían los campos que cambiaron.
+- Activar o desactivar con `PATCH /api/v1/users/:id/status` y motivo. Verificado: desactivar y reactivar un operador quedan en `audit_logs` como `STATUS_CHANGE` con su motivo.
+- Los errores de validación de Zod se muestran por campo (verificado: correo inválido, nombre vacío, operador sin IES).
+- No se probó crear un usuario en el navegador, porque el backend enviaría el correo de invitación por el SMTP real.
 
 Contra el documento funcional:
 
 | Requisito | Estado |
 |---|---|
-| F1.2: el Admin crea operadores y los vincula a su IES | Cumple con HU-21 (un `iesId` por operador). **Por confirmar:** "vincula a la IES (uno o varios)" podría significar un operador con varias IES; el backend solo admite una. |
-| 3.1: roles Admin, Supervisor, Operador y Estudiante | El frontend reconoce los cuatro. HU-24 no tiene Supervisor; HU-21 sí. |
-| 3.1: rol Consulta/Auditor (opcional) | No existe en ningún backend; no se implementó. |
-| 11: matriz de permisos | El frontend refleja lo que envía el backend; la matriz de HU-21 coincide con la sección 11. |
-| 12: operadores solo su IES, estudiantes solo sus datos | Lo aplica el backend (404 fuera de alcance); el frontend solo limita la navegación. |
-| 14.2: bitácora de cambios críticos | Cumple para usuarios (HU-21) y cambio de contraseña (HU-24). |
+| F1.2: el Admin crea operadores y los vincula a su IES | Cumple (un `iesId` por operador). **Por confirmar:** si "uno o varios" significa un operador con varias IES, el backend no lo admite. |
+| 3.1: roles Admin, Supervisor, Operador y Estudiante | Cumple. |
+| 3.1: rol Consulta/Auditor (opcional) | No existe en el backend; no se implementó. |
+| 11: matriz de permisos | El frontend refleja lo que envía el backend (`PERMISSIONS_BY_ROLE`), que coincide con la sección 11. |
+| 12: operadores solo su IES, estudiantes solo sus datos | Lo aplica el backend; el frontend solo limita la navegación. |
+| 14.2: bitácora de cambios críticos | Cumple para usuarios y cambio de contraseña. |
 
-## Contratos: HU-24 frente a HU-21
+## Tests (Zod + Jest)
 
-Las dos ramas no son compatibles entre sí:
+`npm test` ejecuta Jest (`ts-jest`): 100 tests en 5 archivos. `npm run typecheck` y `npm run build` pasan.
 
-| | HU-24 | HU-21 |
-|---|---|---|
-| Renovar JWT | `GET /auth/token` | `POST /auth/refresh` |
-| `/auth/me` | `rol`, `alcance`, `permisos` (español) | `role`, `scope`, `permissions` (inglés) |
-| Roles | ADMIN, OPERADOR, ESTUDIANTE | ADMIN, SUPERVISOR, IES_OPERATOR, STUDENT |
-| Usuarios | — | `/api/v1/users` + CSRF |
-
-El frontend admite ambas. `app/features/auth/schemas.ts` valida las dos formas con Zod y las convierte a un único modelo interno. Cuando el backend unifique el contrato, basta con borrar la forma que sobre.
-
-## Tests (Zod + Vitest)
-
-`npm test` ejecuta 78 tests en 4 archivos:
-
-- `features/auth/schemas.test.ts`: contrato de `/auth/me` con respuestas reales capturadas, normalización HU-21, rechazo de roles desconocidos y de rol/alcance incoherentes, errores de Nest, política de contraseña y formularios.
-- `features/auth/rbac.test.ts`: matriz ruta × rol, menú por rol, alcance por IES y Supervisor.
-- `features/auth/auth.test.ts`: login, renovación, 401/403/429, `cuenta_mal_configurada`, respaldo `/auth/refresh`, CSRF, que el JWT no salga a otro origen, restaurar sesión, logout y recuperación.
+- `features/auth/schemas.test.ts`: contrato de `/auth/me` con respuestas reales capturadas de `develop`, rechazo de roles desconocidos y de rol/alcance incoherentes (con su mensaje), códigos de error del backend y mensajes de cada regla de contraseña y de los formularios.
+- `features/auth/rbac.test.ts`: matriz ruta × rol para los cuatro roles, menú por rol y alcance por IES.
+- `features/auth/auth.test.ts`: rutas `/api/v1`, login, renovación (una sola para llamadas simultáneas), 401/403/429, cuenta mal configurada e inactiva, CSRF (envío y reintento), que el JWT no salga a otro origen, restaurar sesión, logout, recuperación y `VITE_API_URL`.
 - `modules/users/schemas/userSchemas.test.ts`: respuestas de `/users`, reglas rol↔IES, motivo obligatorio y envío solo de cambios.
+- `modules/users/services/userService.test.ts`: rutas y métodos (`PATCH /users/:id/status`), filtros, rechazo de respuestas fuera de contrato y lista de IES.
 
-`npm run typecheck` y `npm run build` pasan.
+`import.meta.env` solo se lee en `app/shared/config/env.ts`; en Jest se reemplaza por `env.jest.ts` (ver `jest.config.cjs`).
+
+## Fuera de estas tareas (encontrado al probar)
+
+- **Periodos (US-005) y Beneficiarios (US-006) fallan contra el backend `develop`** con `periods.map is not a function` e `institutions.map is not a function`. Sus servicios esperan un arreglo, pero desde el 14-12-2026 por la noche el backend responde las listas como `{data, meta}`. Por la misma razón el directorio de Instituciones del admin debería fallar.
 
 ## Pendiente
 
-- Elegir un solo contrato de autenticación en el backend (HU-24 o HU-21) y fusionar las ramas.
-- Backend: revocar sesiones al cambiar la contraseña y guardar el rol real en la auditoría.
+- Backend: revocar sesiones al cambiar la contraseña.
 - Confirmar si un operador puede tener varias IES (F1.2).
-- Acceso por código OTP: hay vista, pero no hay endpoints en ninguna rama.
-- Selector de IES en el formulario de usuario: hoy se escribe el identificador, porque `/institutions` del frontend no coincide con `/ies` del backend.
+- Acceso por código OTP: hay vista, pero el backend no tiene endpoints.
+- Probar la creación de usuarios y el correo de recuperación con un SMTP de pruebas (por ejemplo Mailpit) en lugar del real.

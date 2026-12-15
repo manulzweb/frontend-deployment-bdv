@@ -19,7 +19,7 @@ export default function ResetPassword() {
     event.preventDefault();
     if (!token || !validPassword(password) || password !== confirmation) return;
     setBusy(true); setError("");
-    try { await resetPassword(token, password); navigate("/", { replace: true, state: { passwordReset: true } }); }
+    try { await resetPassword(token, password); navigate("/login", { replace: true, state: { passwordReset: true } }); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo cambiar la contraseña."); }
     finally { setBusy(false); }
   }

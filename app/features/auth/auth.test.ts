@@ -1,51 +1,54 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { meAdmin, meAdminIngles } from "./__fixtures__/me";
+import { beforeEach, afterEach, describe, expect, it, jest } from "@jest/globals";
+import { meAdmin, meOperador } from "./__fixtures__/me";
 
-const API = "http://api.test";
+const API = "http://api.test/api/v1";
 type Route = (init: RequestInit) => Response | Promise<Response>;
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const header = (init: RequestInit, name: string) => new Headers(init.headers).get(name);
 
-/** fetch simulado: responde según "METODO /ruta" y registra cada llamada. */
+const fetchOriginal = globalThis.fetch;
+
+/** fetch simulado: responde según "METODO /ruta" (relativa a /api/v1) y registra cada llamada. */
 function mockFetch(routes: Record<string, Route | Route[]>) {
-  const calls: { key: string; init: RequestInit }[] = [];
-  const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
+  const calls: { key: string; url: string; init: RequestInit }[] = [];
+  globalThis.fetch = jest.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
+    const url = String(input);
     const key = `${(init.method ?? "GET").toUpperCase()} ${url.replace(API, "")}`;
-    calls.push({ key, init });
+    calls.push({ key, url, init });
     const route = routes[key];
     const handler = Array.isArray(route) ? (route.length > 1 ? route.shift() : route[0]) : route;
     if (!handler) return json(404, { message: "Not Found" });
     return handler(init);
-  });
-  vi.stubGlobal("fetch", fn);
+  }) as typeof fetch;
   return calls;
 }
 
-const header = (init: RequestInit, name: string) => new Headers(init.headers).get(name);
-
 async function loadAuth() {
-  vi.resetModules();
+  jest.resetModules();
   return import("./auth");
 }
 
-beforeEach(() => { vi.unstubAllGlobals(); });
+beforeEach(() => { process.env.VITE_API_URL = "http://api.test"; });
+afterEach(() => { globalThis.fetch = fetchOriginal; });
 
-describe("login (HU-23)", () => {
-  it("POST /auth/login → GET /auth/token → GET /auth/me con Bearer", async () => {
+describe("login (BDV-023)", () => {
+  it("POST /api/v1/auth/login → POST /auth/refresh → GET /auth/me con Bearer", async () => {
     const calls = mockFetch({
       "POST /auth/login": () => json(200, { redirect: false }),
-      "GET /auth/token": () => json(200, { token: "jwt-1" }),
+      "POST /auth/refresh": () => json(200, { token: "jwt-1" }),
       "GET /auth/me": () => json(200, meAdmin),
     });
     const auth = await loadAuth();
-    const usuario = await auth.login(" Admin@BDV.test ", "Secreta-1", true);
+    const usuario = await auth.login(" Admin@Example.com ", "Secreta-1", true);
 
-    expect(calls.map((c) => c.key)).toEqual(["POST /auth/login", "GET /auth/token", "GET /auth/me"]);
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ email: "admin@bdv.test", password: "Secreta-1", rememberMe: true });
+    expect(calls.map((c) => c.key)).toEqual(["POST /auth/login", "POST /auth/refresh", "GET /auth/me"]);
+    expect(calls[0].url).toBe(`${API}/auth/login`);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ email: "admin@example.com", password: "Secreta-1", rememberMe: true });
     expect(calls[0].init.credentials).toBe("include");
     expect(calls[1].init.credentials).toBe("include");
     expect(header(calls[2].init, "Authorization")).toBe("Bearer jwt-1");
-    expect(usuario.rol).toBe("ADMIN");
+    expect(usuario).toMatchObject({ rol: "ADMIN", nombre: "Test Admin" });
     expect(auth.usuarioActual()).toEqual(usuario);
   });
 
@@ -54,6 +57,12 @@ describe("login (HU-23)", () => {
     const auth = await loadAuth();
     await expect(auth.login("a@b.co", "x", false)).rejects.toMatchObject({ status: 401, message: expect.stringContaining("incorrectos") });
     expect(auth.usuarioActual()).toBeNull();
+  });
+
+  it("cuenta inactiva → lo dice en vez de culpar a la contraseña", async () => {
+    mockFetch({ "POST /auth/login": () => json(403, { code: "ACCOUNT_INACTIVE", message: "The account is inactive." }) });
+    const auth = await loadAuth();
+    await expect(auth.login("a@b.co", "x", false)).rejects.toMatchObject({ code: "ACCOUNT_INACTIVE", message: expect.stringContaining("inactiva") });
   });
 
   it("429 → demasiados intentos", async () => {
@@ -65,30 +74,18 @@ describe("login (HU-23)", () => {
   it("rechaza un /auth/me que no cumple el contrato", async () => {
     mockFetch({
       "POST /auth/login": () => json(200, {}),
-      "GET /auth/token": () => json(200, { token: "jwt" }),
-      "GET /auth/me": () => json(200, { ...meAdmin, rol: "ROOT" }),
+      "POST /auth/refresh": () => json(200, { token: "jwt" }),
+      "GET /auth/me": () => json(200, { ...meAdmin, role: "ROOT" }),
     });
     const auth = await loadAuth();
     await expect(auth.login("a@b.co", "x", false)).rejects.toMatchObject({ code: "usuario_invalido" });
-  });
-
-  it("acepta la forma HU-21 de /auth/me y usa POST /auth/refresh si /auth/token no existe", async () => {
-    const calls = mockFetch({
-      "POST /auth/login": () => json(200, {}),
-      "POST /auth/refresh": () => json(200, { token: "jwt-21" }),
-      "GET /auth/me": () => json(200, meAdminIngles),
-    });
-    const auth = await loadAuth();
-    const usuario = await auth.login("a@b.co", "x", false);
-    expect(calls.map((c) => c.key)).toEqual(["POST /auth/login", "GET /auth/token", "POST /auth/refresh", "GET /auth/me"]);
-    expect(usuario.permisos).toContain("usuarios:gestionar");
   });
 });
 
 describe("llamadas protegidas", () => {
   it("renueva el JWT una vez ante 401 y reintenta", async () => {
     const calls = mockFetch({
-      "GET /auth/token": [() => json(200, { token: "viejo" }), () => json(200, { token: "nuevo" })],
+      "POST /auth/refresh": [() => json(200, { token: "viejo" }), () => json(200, { token: "nuevo" })],
       "GET /datos": [() => json(401, { message: "Unauthorized" }), () => json(200, { ok: true })],
     });
     const auth = await loadAuth();
@@ -98,19 +95,26 @@ describe("llamadas protegidas", () => {
     expect(datos.map((c) => header(c.init, "Authorization"))).toEqual(["Bearer viejo", "Bearer nuevo"]);
   });
 
+  it("varias llamadas simultáneas comparten una sola renovación", async () => {
+    const calls = mockFetch({ "POST /auth/refresh": () => json(200, { token: "t" }), "GET /a": () => json(200, {}), "GET /b": () => json(200, {}) });
+    const auth = await loadAuth();
+    await Promise.all([auth.apiFetch("/a"), auth.apiFetch("/b")]);
+    expect(calls.filter((c) => c.key === "POST /auth/refresh")).toHaveLength(1);
+  });
+
   it("no reintenta si la cuenta está mal configurada", async () => {
     const calls = mockFetch({
-      "GET /auth/token": () => json(200, { token: "t" }),
-      "GET /datos": () => json(401, { code: "cuenta_mal_configurada" }),
+      "POST /auth/refresh": () => json(200, { token: "t" }),
+      "GET /datos": () => json(401, { code: "misconfigured_account", message: "The IES operator has no IES assigned" }),
     });
     const auth = await loadAuth();
-    await expect(auth.apiFetch("/datos")).rejects.toMatchObject({ code: "cuenta_mal_configurada", message: "Contacte al administrador." });
+    await expect(auth.apiFetch("/datos")).rejects.toMatchObject({ code: "misconfigured_account", message: expect.stringContaining("administrador") });
     expect(calls.filter((c) => c.key === "GET /datos")).toHaveLength(1);
   });
 
   it("si la sesión venció pide iniciar sesión de nuevo", async () => {
     mockFetch({
-      "GET /auth/token": [() => json(200, { token: "t" }), () => json(401, { code: "UNAUTHORIZED" })],
+      "POST /auth/refresh": [() => json(200, { token: "t" }), () => json(401, { code: "UNAUTHORIZED" })],
       "GET /datos": () => json(401, {}),
     });
     const auth = await loadAuth();
@@ -118,15 +122,15 @@ describe("llamadas protegidas", () => {
   });
 
   it("403 → sin permiso", async () => {
-    mockFetch({ "GET /auth/token": () => json(200, { token: "t" }), "GET /datos": () => json(403, { message: "Forbidden" }) });
+    mockFetch({ "POST /auth/refresh": () => json(200, { token: "t" }), "GET /users": () => json(403, { message: "Forbidden resource" }) });
     const auth = await loadAuth();
-    await expect(auth.apiFetch("/datos")).rejects.toMatchObject({ status: 403, message: expect.stringContaining("permiso") });
+    await expect(auth.apiFetch("/users")).rejects.toMatchObject({ status: 403, message: expect.stringContaining("permiso") });
   });
 
-  it("envía X-CSRF-Token en escrituras cuando el backend lo ofrece", async () => {
+  it("envía X-CSRF-Token (de /api/v1/csrf-token) en escrituras", async () => {
     const calls = mockFetch({
-      "GET /auth/token": () => json(200, { token: "t" }),
-      "GET /api/csrf-token": () => json(200, { csrfToken: "csrf-1" }),
+      "POST /auth/refresh": () => json(200, { token: "t" }),
+      "GET /csrf-token": () => json(200, { csrfToken: "csrf-1" }),
       "POST /users": () => json(201, {}),
     });
     const auth = await loadAuth();
@@ -136,38 +140,51 @@ describe("llamadas protegidas", () => {
     expect(post.init.credentials).toBe("include");
   });
 
-  it("omite CSRF si el backend no tiene el endpoint (HU-24)", async () => {
-    const calls = mockFetch({ "GET /auth/token": () => json(200, { token: "t" }), "POST /datos": () => json(200, {}) });
+  it("no pide CSRF en lecturas", async () => {
+    const calls = mockFetch({ "POST /auth/refresh": () => json(200, { token: "t" }), "GET /users": () => json(200, {}) });
     const auth = await loadAuth();
-    await auth.apiFetch("/datos", { method: "POST" });
-    expect(header(calls.find((c) => c.key === "POST /datos")!.init, "X-CSRF-Token")).toBeNull();
+    await auth.apiFetch("/users");
+    expect(calls.some((c) => c.key === "GET /csrf-token")).toBe(false);
+  });
+
+  it("renueva el token CSRF si el backend lo rechaza y reintenta una vez", async () => {
+    const calls = mockFetch({
+      "POST /auth/refresh": () => json(200, { token: "t" }),
+      "GET /csrf-token": [() => json(200, { csrfToken: "viejo" }), () => json(200, { csrfToken: "nuevo" })],
+      "PATCH /users/1/status": [() => json(403, { code: "INVALID_CSRF_TOKEN", message: "Invalid or missing CSRF token" }), () => json(200, {})],
+    });
+    const auth = await loadAuth();
+    await auth.apiFetch("/users/1/status", { method: "PATCH", body: "{}" });
+    const patches = calls.filter((c) => c.key === "PATCH /users/1/status");
+    expect(patches.map((c) => header(c.init, "X-CSRF-Token"))).toEqual(["viejo", "nuevo"]);
   });
 
   it("no envía el JWT a otro origen", async () => {
     mockFetch({});
     const auth = await loadAuth();
     await expect(auth.fetchAutenticado("https://otro.example/datos")).rejects.toThrow("API configurada");
+    await expect(auth.fetchAutenticado("http://api.test/otra-ruta")).rejects.toThrow("API configurada");
     await expect(auth.apiFetch("//otro.example/datos")).rejects.toThrow("relativa");
   });
 });
 
 describe("sesión", () => {
   it("restaura la sesión desde la cookie al recargar", async () => {
-    mockFetch({ "GET /auth/token": () => json(200, { token: "t" }), "GET /auth/me": () => json(200, meAdmin) });
+    mockFetch({ "POST /auth/refresh": () => json(200, { token: "t" }), "GET /auth/me": () => json(200, meOperador) });
     const auth = await loadAuth();
-    expect((await auth.restaurarSesion())?.email).toBe("admin@bdv.test");
+    expect(await auth.restaurarSesion()).toMatchObject({ email: "operator.active@example.com", alcance: { tipo: "IES", iesId: "ies-1" } });
   });
 
   it("sin cookie no hay sesión", async () => {
-    mockFetch({ "GET /auth/token": () => json(401, { code: "UNAUTHORIZED" }) });
+    mockFetch({ "POST /auth/refresh": () => json(401, { code: "UNAUTHORIZED" }) });
     const auth = await loadAuth();
     expect(await auth.restaurarSesion()).toBeNull();
   });
 
-  it("logout limpia el estado y avisa a los suscriptores aunque falle la red", async () => {
-    mockFetch({
+  it("logout llama a /api/v1/auth/logout y limpia el estado aunque falle la red", async () => {
+    const calls = mockFetch({
       "POST /auth/login": () => json(200, {}),
-      "GET /auth/token": () => json(200, { token: "t" }),
+      "POST /auth/refresh": () => json(200, { token: "t" }),
       "GET /auth/me": () => json(200, meAdmin),
       "POST /auth/logout": () => { throw new TypeError("Failed to fetch"); },
     });
@@ -176,17 +193,19 @@ describe("sesión", () => {
     const cambios: unknown[] = [];
     auth.onSesionCambia((u) => cambios.push(u));
     await expect(auth.logout()).rejects.toThrow();
+    expect(calls.at(-1)).toMatchObject({ key: "POST /auth/logout", init: { credentials: "include" } });
     expect(auth.usuarioActual()).toBeNull();
     expect(cambios).toEqual([null]);
   });
 });
 
-describe("recuperación de contraseña (HU-24)", () => {
+describe("recuperación de contraseña (BDV-024)", () => {
   it("forgot-password envía el correo normalizado", async () => {
-    const calls = mockFetch({ "POST /auth/forgot-password": () => json(200, { message: "genérico" }) });
+    const calls = mockFetch({ "POST /auth/forgot-password": () => json(200, { message: "If the email is registered, you will receive a recovery link." }) });
     const auth = await loadAuth();
-    await auth.requestPasswordReset(" Op@BDV.test ");
-    expect(JSON.parse(String(calls[0].init.body))).toEqual({ email: "op@bdv.test" });
+    await auth.requestPasswordReset(" Op@Example.com ");
+    expect(calls[0].url).toBe(`${API}/auth/forgot-password`);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ email: "op@example.com" });
   });
 
   it("reset-password envía token y newPassword", async () => {
@@ -203,34 +222,29 @@ describe("recuperación de contraseña (HU-24)", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("muestra el mensaje del backend para un enlace usado o vencido", async () => {
-    mockFetch({ "POST /auth/reset-password": () => json(400, { message: "El enlace de recuperación es inválido, ya fue utilizado o ha expirado." }) });
+  it("enlace usado o vencido → mensaje en español", async () => {
+    mockFetch({ "POST /auth/reset-password": () => json(400, { message: "The recovery link is invalid, already used or expired.", statusCode: 400 }) });
     const auth = await loadAuth();
-    await expect(auth.resetPassword("usado", "Nueva-123a!")).rejects.toThrow("ya fue utilizado");
+    await expect(auth.resetPassword("usado", "Nueva-123a!")).rejects.toMatchObject({ code: "enlace_invalido", message: auth.ENLACE_INVALIDO });
   });
 });
 
-describe("URL del backend", () => {
+describe("URL de la API", () => {
   it.each([
-    ["http://localhost:3002", "http://localhost:3002"],
-    ["http://localhost:3002/", "http://localhost:3002"],
-    ["http://localhost:3002/api/v1", "http://localhost:3002"],
-    ["", ""],
-  ])("VITE_API_URL=%j → raíz %j", async (valor, raiz) => {
-    vi.stubEnv("VITE_API_URL", valor);
-    try {
-      const { baseUrl, apiBaseUrl } = await loadAuth();
-      expect(baseUrl()).toBe(raiz);
-      expect(apiBaseUrl()).toBe(`${raiz}/api/v1`);
-    } finally { vi.unstubAllEnvs(); }
+    ["http://localhost:3002", "http://localhost:3002/api/v1"],
+    ["http://localhost:3002/", "http://localhost:3002/api/v1"],
+    ["http://localhost:3002/api/v1", "http://localhost:3002/api/v1"],
+    ["", "/api/v1"],
+  ])("VITE_API_URL=%j → %j", async (valor, base) => {
+    process.env.VITE_API_URL = valor;
+    const { apiBaseUrl } = await loadAuth();
+    expect(apiBaseUrl()).toBe(base);
   });
 
-  it("sin VITE_API_URL (proxy de Vite) solo acepta rutas del mismo origen", async () => {
-    vi.stubEnv("VITE_API_URL", "");
-    try {
-      const { fetchAutenticado } = await loadAuth();
-      await expect(fetchAutenticado("//evil.test/x")).rejects.toThrow("no pertenece");
-      await expect(fetchAutenticado("https://evil.test/x")).rejects.toThrow("no pertenece");
-    } finally { vi.unstubAllEnvs(); }
+  it("sin VITE_API_URL (proxy de Vite) solo acepta rutas propias", async () => {
+    process.env.VITE_API_URL = "";
+    const { fetchAutenticado } = await loadAuth();
+    await expect(fetchAutenticado("//evil.test/api/v1/x")).rejects.toThrow("API configurada");
+    await expect(fetchAutenticado("https://evil.test/api/v1/x")).rejects.toThrow("API configurada");
   });
 });

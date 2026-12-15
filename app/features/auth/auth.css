@@ -1,10 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600&display=swap');
 
 :root { --light-bg:#f3f6f8; --light-surface:#fff; --light-line:#dde5eb; --light-ink:#142334; --light-muted:#5b6b7a; --light-focus:#279b48; }
-* { box-sizing:border-box; }
-html,body { margin:0; min-width:320px; }
-body { font-family:Arial,sans-serif; color:var(--light-ink); background:var(--light-surface); }
-button,input { font:inherit; }
 .login-page { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; align-items:center; background:var(--light-surface); }
 .login-section { width:100%; flex:1; display:flex; align-items:center; justify-content:center; padding:24px 20px; }
 .auth-card { width:400px; max-width:100%; background:#fff; border:1px solid var(--light-line); border-radius:12px; box-shadow:0 8px 28px rgba(20,35,52,.07); }

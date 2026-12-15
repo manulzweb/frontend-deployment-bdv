@@ -32,4 +32,4 @@ export function PasswordField({ id, label, value, onChange, autoComplete = "curr
   </div></>;
 }
 
-export function BackToLogin() { return <p className="login-help"><Link to="/">Volver a iniciar sesión</Link></p>; }
+export function BackToLogin() { return <p className="login-help"><Link to="/login">Volver a iniciar sesión</Link></p>; }

@@ -39,10 +39,11 @@ export const REGLAS_RUTA: ReadonlyArray<{ prefijo: string; requisito: Requisito 
   { prefijo: "/estudiantes", requisito: ["estudiantes:gestionar"] },
   { prefijo: "/beneficiarios", requisito: ["estudiantes:gestionar"] },
   { prefijo: "/periods", requisito: ["ies:configurar", "periodo:cierre:solicitar", "periodo:cierre:aprobar", "periodo:reabrir"] },
-  { prefijo: "/app", requisito: [] },
 ];
 
 export function requisitoDeRuta(pathname: string): Requisito | null {
+  // El Inicio (/) solo exige sesión; se compara exacto para no cubrir todo el panel.
+  if (pathname === "/") return [];
   const regla = REGLAS_RUTA.find(({ prefijo }) => pathname === prefijo || pathname.startsWith(`${prefijo}/`));
   return regla?.requisito ?? null;
 }
@@ -62,7 +63,7 @@ export interface ItemNavegacion {
 }
 
 export const NAVEGACION: readonly ItemNavegacion[] = [
-  { label: "Inicio", icon: "home", to: "/app", requisito: [] },
+  { label: "Inicio", icon: "home", to: "/", requisito: [] },
   { label: "Entrevistas", icon: "interviews", requisito: ["ficha:registrar", "ficha:revisar"] },
   { label: "Admisiones", icon: "admissions", requisito: ["estudiantes:gestionar"] },
   { label: "Estudiantes", icon: "students", to: "/estudiantes", requisito: ["estudiantes:gestionar"] },
