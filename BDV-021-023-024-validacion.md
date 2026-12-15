@@ -111,7 +111,7 @@ Contra el documento funcional:
 
 ## Tests (Zod + Vitest)
 
-`npm test` ejecuta Vitest: 100 tests en 5 archivos. `npm run typecheck` y `npm run build` pasan.
+`npm test` ejecuta Vitest: 104 tests en 6 archivos. `npm run typecheck` y `npm run build` pasan.
 
 - `features/auth/schemas.test.ts`: contrato de `/auth/me` con respuestas reales capturadas de `develop`, rechazo de roles desconocidos y de rol/alcance incoherentes (con su mensaje), códigos de error del backend y mensajes de cada regla de contraseña y de los formularios.
 - `features/auth/rbac.test.ts`: matriz ruta × rol para los cuatro roles, menú por rol y alcance por IES.
@@ -123,7 +123,8 @@ Contra el documento funcional:
 
 ## Fuera de estas tareas (encontrado al probar)
 
-- **Periodos (US-005) y Beneficiarios (US-006) fallan contra el backend `develop`** con `periods.map is not a function` e `institutions.map is not a function`. Sus servicios esperan un arreglo, pero desde el 14-12-2026 por la noche el backend responde las listas como `{data, meta}`. Por la misma razón el directorio de Instituciones del admin debería fallar.
+- **Instituciones (US-001), corregido:** el directorio del admin fallaba con `e.map is not a function` porque `institutionService.getAll` esperaba un arreglo y, desde el 14-12-2026 por la noche, el backend responde las listas como `{data, meta}`. Ahora recorre las páginas, valida con Zod y sigue devolviendo un arreglo. Verificado en `:3000`, con 4 pruebas nuevas.
+- **Periodos (US-005) y Beneficiarios (US-006) siguen fallando** por el mismo cambio: `periods.map is not a function` y, en beneficiarios, `Cannot read properties of undefined (reading 'total')`.
 
 ## Pendiente
 
