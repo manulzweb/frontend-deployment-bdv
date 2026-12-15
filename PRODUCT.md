@@ -49,11 +49,11 @@ El éxito tiene dos partes:
 ## Brand Commitments
 
 - **Manual obligatorio:** el panel debe seguir el Manual de Identidad Visual (MIV) de la Alcaldía de Barranquilla. Se adoptó con el Decreto 0509 de 2024 bajo la Ley 2345 de 2023 ("Chao marcas de gobierno") y rige desde el 5 de junio de 2024.
-- **Pendiente:** no se han verificado los colores exactos, las tipografías ni las reglas del imagotipo del MIV, porque barranquilla.gov.co no permite la descarga automática del manual. Una nota de prensa dice que la paleta destaca el verde, el azul y el amarillo.
-- **Mientras tanto se mantiene lo actual:**
-  - Colores de `app/app.css`: azul `#142334`, verde `#279b48` y amarillo `#ffea00`.
-  - Tipografías: Fredoka para títulos e Inter para el texto.
-  - Imágenes: el escudo (`public/imgs/escudo.png`), el logo de la Secretaría (`public/imgs/logo_sed.png`) y la marca de la ciudad en el menú (`public/dashboard/barranquilla.svg`).
+- **Fuente de marca:** el archivo de Figma "Becas-Universidades" (https://www.figma.com/design/5zXXKB71dU1K21JYpTWVlI/Becas-Universidades?node-id=11-1758). Allí están la paleta, la tipografía, el escudo "Premio del Patriotismo", las retículas y el tablero "Fundamentos y componentes", con modo claro y oscuro.
+- **Paleta oficial (coincide con `app/app.css`):** azul `#142334`, verde `#279B48`, amarillo `#FFEA00` y fondo gris claro `#F3F6F8`.
+- **Tipografía (MIV, confirmada en los PDF del manual):** la tipografía principal de la Alcaldía es Volkswagen Serial (SoftMaker), y con ella está construido el logotipo. Arial se reserva para documentos oficiales: decretos, resoluciones, actas, memorandos y correspondencia. La Alcaldía autorizó usar Volkswagen Serial en este panel. Para servirla en la web se necesitan sus archivos (`.woff2` u `.otf`) dentro de `public/fonts/`. Cuando estén, reemplaza a Fredoka e Inter. Mientras tanto se usa Arial como respaldo.
+- **Manuales en PDF:** `ab2026-manual-de-identidad-version2` y `MANUAL-IDENTIDAD-VISUAL-ALCALDÍA-BAQ-ANEXO-SOCIALIZACIÓN`, que el equipo tiene en copia local.
+- **Imágenes:** el escudo en sus versiones azul, verde, blanca y de contorno; el logo de la Secretaría (`public/imgs/logo_sed.png`) y la marca de la ciudad en el menú (`public/dashboard/barranquilla.svg`).
 - **Restricción de la Ley 2345 de 2023:** no usar marcas ni eslóganes de la administración de turno.
 
 ## Evidence on Hand
