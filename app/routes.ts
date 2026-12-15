@@ -11,6 +11,8 @@ export default [
   layout("routes/protected.tsx", [
     layout("layouts/dashboard-layout.tsx", [
       route("app", "routes/app.tsx"),
+      route("beneficiarios", "routes/beneficiaries.tsx"),
+      route("beneficiarios/cargar-excel", "routes/beneficiary-import.tsx"),
       route("estudiantes", "routes/students.tsx"),
       route("usuarios", "routes/users.tsx"),
       route("instituciones", "routes/institutions-layout.tsx", [
@@ -18,16 +20,7 @@ export default [
         route(":id/programas", "routes/institution-programs.tsx"),
         route(":id/modelo", "routes/institution-grading-model.tsx"),
       ]),
-  layout("layouts/dashboard-layout.tsx", [
-    index("routes/home.tsx"),
-    route("beneficiarios", "routes/beneficiaries.tsx"),
-    route("beneficiarios/cargar-excel", "routes/beneficiary-import.tsx"),
-    route("estudiantes", "routes/students.tsx"),
-    route("instituciones", "routes/institutions-layout.tsx", [
-      index("routes/institutions.tsx"),
-      route(":id/programas", "routes/institution-programs.tsx"),
-      route(":id/modelo", "routes/institution-grading-model.tsx"),
+      route("periods", "routes/periods.tsx"),
     ]),
-    route("periods", "routes/periods.tsx"),
   ]),
 ] satisfies RouteConfig;

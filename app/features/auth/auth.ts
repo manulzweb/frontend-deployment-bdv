@@ -24,10 +24,24 @@ export class AuthError extends Error {
   constructor(message: string, public status: number, public code?: string) { super(message); this.name = "AuthError"; }
 }
 
+/**
+ * Raíz del backend (donde viven /auth/* y /api/csrf-token). VITE_API_URL puede ser la raíz
+ * (http://localhost:3002) o la base de la API (…/api/v1); sin valor se usa el mismo origen,
+ * que en desarrollo el proxy de Vite reenvía al backend.
+ */
 export function baseUrl(): string {
-  const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "");
-  if (!apiUrl) throw new AuthError("Falta configurar VITE_API_URL.", 0);
-  return apiUrl;
+  const configurada = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
+  return configurada.trim().replace(/\/+$/, "").replace(/\/api(?:\/v\d+)?$/, "");
+}
+
+/** Base de los módulos de negocio (/ies, /periods, /beneficiaries, /users…). */
+export function apiBaseUrl(): string {
+  return `${baseUrl()}/api/v1`;
+}
+
+function esUrlDelBackend(url: string): boolean {
+  const raiz = baseUrl();
+  return raiz ? url.startsWith(`${raiz}/`) : url.startsWith("/") && !url.startsWith("//");
 }
 
 function setUsuario(valor: Usuario | null) {
@@ -92,7 +106,7 @@ async function obtenerCsrf(forzar = false): Promise<string | null> {
  * Solo acepta URLs del backend configurado, para no filtrar el JWT a otro origen.
  */
 export async function fetchAutenticado(url: string, init: RequestInit = {}): Promise<Response> {
-  if (!url.startsWith(`${baseUrl()}/`)) throw new Error("La URL no pertenece a la API configurada.");
+  if (!esUrlDelBackend(url)) throw new Error("La URL no pertenece a la API configurada.");
   if (!jwt && !(await renovarToken())) throw new AuthError("Inicie sesión para continuar.", 401);
   const metodo = (init.method ?? "GET").toUpperCase();
   const escritura = !METODOS_SEGUROS.has(metodo);

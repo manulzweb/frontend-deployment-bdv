@@ -209,3 +209,28 @@ describe("recuperación de contraseña (HU-24)", () => {
     await expect(auth.resetPassword("usado", "Nueva-123a!")).rejects.toThrow("ya fue utilizado");
   });
 });
+
+describe("URL del backend", () => {
+  it.each([
+    ["http://localhost:3002", "http://localhost:3002"],
+    ["http://localhost:3002/", "http://localhost:3002"],
+    ["http://localhost:3002/api/v1", "http://localhost:3002"],
+    ["", ""],
+  ])("VITE_API_URL=%j → raíz %j", async (valor, raiz) => {
+    vi.stubEnv("VITE_API_URL", valor);
+    try {
+      const { baseUrl, apiBaseUrl } = await loadAuth();
+      expect(baseUrl()).toBe(raiz);
+      expect(apiBaseUrl()).toBe(`${raiz}/api/v1`);
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("sin VITE_API_URL (proxy de Vite) solo acepta rutas del mismo origen", async () => {
+    vi.stubEnv("VITE_API_URL", "");
+    try {
+      const { fetchAutenticado } = await loadAuth();
+      await expect(fetchAutenticado("//evil.test/x")).rejects.toThrow("no pertenece");
+      await expect(fetchAutenticado("https://evil.test/x")).rejects.toThrow("no pertenece");
+    } finally { vi.unstubAllEnvs(); }
+  });
+});

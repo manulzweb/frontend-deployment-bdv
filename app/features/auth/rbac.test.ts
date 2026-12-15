@@ -35,6 +35,9 @@ describe("matriz de acceso a rutas (sección 11)", () => {
     ["/estudiantes", true, true, false],
     ["/instituciones", true, true, false],
     ["/instituciones/ies-1/modelo", true, true, false],
+    ["/beneficiarios", true, true, false],
+    ["/beneficiarios/cargar-excel", true, true, false],
+    ["/periods", true, true, false],
     ["/usuarios", false, false, false],
     ["/ruta-sin-regla", false, false, false],
   ])("%s → admin %s, operador %s, estudiante %s", (ruta, a, o, e) => {
@@ -60,12 +63,12 @@ describe("matriz de acceso a rutas (sección 11)", () => {
 
 describe("menú según permisos", () => {
   it("administrador", () => {
-    expect(labels(admin)).toEqual(["Inicio", "Entrevistas", "Estudiantes", "Seguimiento", "Plan de condonación", "Reportes"]);
-    expect(labels(admin, NAVEGACION_ADMIN)).toEqual(["Instituciones", "Bitácora", "Configuración"]);
+    expect(labels(admin)).toEqual(["Inicio", "Entrevistas", "Admisiones", "Estudiantes", "Beneficiarios", "Seguimiento", "Plan de condonación", "Reportes"]);
+    expect(labels(admin, NAVEGACION_ADMIN)).toEqual(["Instituciones", "Periodos", "Bitácora", "Configuración"]);
     expect(labels(adminHu21, NAVEGACION_ADMIN)).toContain("Usuarios");
   });
   it("operador: sin bitácora ni configuración global", () => {
-    expect(labels(operador, NAVEGACION_ADMIN)).toEqual(["Instituciones"]);
+    expect(labels(operador, NAVEGACION_ADMIN)).toEqual(["Instituciones", "Periodos"]);
   });
   it("estudiante: solo su información", () => {
     expect(labels(estudiante)).toEqual(["Inicio", "Plan de condonación", "Reportes"]);

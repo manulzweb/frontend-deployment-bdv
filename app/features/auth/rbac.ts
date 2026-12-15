@@ -37,6 +37,8 @@ export const REGLAS_RUTA: ReadonlyArray<{ prefijo: string; requisito: Requisito 
   { prefijo: "/usuarios", requisito: ["usuarios:gestionar"] },
   { prefijo: "/instituciones", requisito: ["ies:configurar", "modelo:configurar"] },
   { prefijo: "/estudiantes", requisito: ["estudiantes:gestionar"] },
+  { prefijo: "/beneficiarios", requisito: ["estudiantes:gestionar"] },
+  { prefijo: "/periods", requisito: ["ies:configurar", "periodo:cierre:solicitar", "periodo:cierre:aprobar", "periodo:reabrir"] },
   { prefijo: "/app", requisito: [] },
 ];
 
@@ -62,14 +64,17 @@ export interface ItemNavegacion {
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/app", requisito: [] },
   { label: "Entrevistas", icon: "interviews", requisito: ["ficha:registrar", "ficha:revisar"] },
+  { label: "Admisiones", icon: "admissions", requisito: ["estudiantes:gestionar"] },
   { label: "Estudiantes", icon: "students", to: "/estudiantes", requisito: ["estudiantes:gestionar"] },
+  { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false, requisito: ["estudiantes:gestionar"] },
   { label: "Seguimiento", icon: "tracking", requisito: ["ficha:registrar", "ficha:revisar"] },
   { label: "Plan de condonación", icon: "forgiveness", requisito: ["plan:editar", "plan:aprobar", "plan:actividades:registrar"] },
   { label: "Reportes", icon: "reports", requisito: ["reportes:ver"] },
 ];
 
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
-  { label: "Instituciones", icon: "settings", to: "/instituciones", end: false, requisito: ["ies:configurar", "modelo:configurar"] },
+  { label: "Instituciones", icon: "institutions", to: "/instituciones", end: false, requisito: ["ies:configurar", "modelo:configurar"] },
+  { label: "Periodos", icon: "periods", to: "/periods", requisito: ["ies:configurar", "periodo:cierre:solicitar", "periodo:cierre:aprobar", "periodo:reabrir"] },
   { label: "Usuarios", icon: "students", to: "/usuarios", end: false, requisito: ["usuarios:gestionar"] },
   { label: "Bitácora", icon: "reports", requisito: ["bitacora:ver"] },
   { label: "Configuración", icon: "settings", requisito: ["ies:configurar"] },
