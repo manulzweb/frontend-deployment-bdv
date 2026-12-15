@@ -9,8 +9,8 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 
-/* Vista previa local de Volkswagen Serial (MIV de la Alcaldía). Los .ttf viven en public/fonts/local/,
-   excluido de git hasta tener archivos con licencia; sin ellos cae en Arial. */
+/* Volkswagen Serial, tipografía principal del manual de identidad de la Alcaldía (con licencia).
+   Archivos en public/fonts/local/; Arial queda como respaldo. */
 @font-face {
   font-family: "volkswagen-serial";
   src: url("/fonts/local/vw-serial-regular.ttf") format("truetype");
