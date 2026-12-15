@@ -16,7 +16,7 @@ export function InstitutionTable({
   isLoading,
   onEdit,
 }: InstitutionTableProps) {
-  if (isLoading) {
+  if (isLoading && institutions.length === 0) {
     return (
       <div role="status" className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
         Cargando instituciones...
@@ -24,7 +24,7 @@ export function InstitutionTable({
     );
   }
 
-  if (institutions.length === 0) {
+  if (!isLoading && institutions.length === 0) {
     return (
       <div role="status" className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
         No se encontraron instituciones con los filtros actuales.
@@ -33,8 +33,11 @@ export function InstitutionTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div
+      aria-busy={isLoading}
+      className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface"
+    >
+      <table aria-label="Instituciones de educación superior" className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
             <th scope="col" className="px-5 py-3.5">Nombre</th>
@@ -48,7 +51,7 @@ export function InstitutionTable({
           {institutions.map((institution) => (
             <tr
               key={institution.id}
-              className="hover:bg-primary-soft/30"
+              className={`hover:bg-primary-soft/30 motion-safe:transition-opacity motion-safe:duration-150 ease-out ${isLoading ? "opacity-60" : ""}`}
             >
               <td className="px-5 py-3.5 font-medium text-ink">
                 {institution.name}

@@ -8,6 +8,17 @@ import { ProgramTable } from "../components/ProgramTable";
 import { programService } from "../services/programService";
 import type { Program } from "../types/program.types";
 
+const SEARCH_DEBOUNCE_MS = 350;
+
+function useDebouncedValue<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
 interface ProgramsPageProps {
   institutionId: string;
 }
@@ -21,6 +32,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
   const [statusFilter, setStatusFilter] = useState<"" | "true" | "false">("");
 
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -32,21 +44,30 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
     let active = true;
     setIsLoading(true);
     setErrorMessage(null);
-    programService.listForInstitution({
-      iesId: institutionId,
-      search: search.trim() || undefined,
-      active: statusFilter === "" ? undefined : statusFilter === "true",
-    }).then((list) => {
-      if (active) setPrograms(list);
-    }).catch((error: unknown) => {
-      if (!active) return;
-      setPrograms([]);
-      setErrorMessage(error instanceof Error ? error.message : "No se pudieron cargar los programas académicos.");
-    }).finally(() => {
-      if (active) setIsLoading(false);
-    });
-    return () => { active = false; };
-  }, [institutionId, search, statusFilter, revision]);
+    programService
+      .listForInstitution({
+        iesId: institutionId,
+        search: debouncedSearch.trim() || undefined,
+        active: statusFilter === "" ? undefined : statusFilter === "true",
+      })
+      .then((list) => {
+        if (active) setPrograms(list);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "No se pudieron cargar los programas académicos.",
+        );
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [debouncedSearch, institutionId, statusFilter, revision]);
 
   const handleOpenCreate = () => {
     setFeedbackMessage(null);
@@ -94,6 +115,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
             type="text"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            maxLength={150}
             aria-label="Buscar por nombre del programa"
             placeholder="Buscar por nombre del programa..."
             className="w-full rounded-control border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"

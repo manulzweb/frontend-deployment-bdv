@@ -41,7 +41,7 @@ export function PeriodTable({
   onReopenPeriod,
   onManageIes,
 }: PeriodTableProps) {
-  if (isLoading) {
+  if (isLoading && periods.length === 0) {
     return (
       <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         Cargando periodos académicos...
@@ -49,7 +49,7 @@ export function PeriodTable({
     );
   }
 
-  if (periods.length === 0) {
+  if (!isLoading && periods.length === 0) {
     return (
       <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         No se encontraron periodos con los filtros actuales.
@@ -58,8 +58,11 @@ export function PeriodTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-panel border border-line bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
+    <div
+      aria-busy={isLoading}
+      className="overflow-x-auto rounded-panel border border-line bg-surface"
+    >
+      <table aria-label="Periodos académicos" className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
             <th scope="col" className="px-5 py-3.5">Código</th>
@@ -78,7 +81,7 @@ export function PeriodTable({
             return (
               <tr
                 key={period.id}
-                className="hover:bg-primary-soft/30"
+                className={`hover:bg-primary-soft/30 motion-safe:transition-opacity motion-safe:duration-150 ease-out ${isLoading ? "opacity-60" : ""}`}
               >
                 <td className="px-5 py-3.5 font-medium text-ink">
                   {period.code}

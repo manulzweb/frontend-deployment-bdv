@@ -8,6 +8,40 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 
+/* ───────── Neutralise ui-sdk's global element resets for app elements ───────── */
+/*
+ * @ui-sdk/core/web.css is imported into the `components` layer. Any rule in
+ * that file (e.g. `a { color: ...; text-decoration: underline }`) gains the
+ * `components` specificity. Adding our fix inside `@layer components` — but
+ * *without* a sublayer — makes it land after the ui-sdk rules in source order,
+ * so it always wins over them while still losing to Tailwind utilities.
+ */
+@layer components {
+  /* Restore links that are NOT ui-sdk parts to their inherited values so the
+     sidebar, breadcrumbs, etc. don't get the library's opinionated colour.     */
+  a:not([data-slot]) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  /* Restore project focus ring on non-sdk links (the base :focus-visible rule
+     is in @layer base, which loses to `components`; re-declare it here).       */
+  a:not([data-slot]):focus-visible {
+    @apply outline-[3px] outline-offset-2 outline-secondary rounded-md;
+  }
+
+  /* Tailwind's preflight already resets hr and kbd; undo any ui-sdk overrides. */
+  hr {
+    color: inherit;
+    border-color: var(--line);
+  }
+
+  kbd {
+    font-family: inherit;
+    font-size: inherit;
+  }
+}
+
 /* ───────── 1. Brand tokens (do not change with the theme) ───────── */
 @theme {
   --font-display: "Fredoka", "Inter", sans-serif;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
 import * as Yup from "yup";
 import { ApiError } from "~/shared/api/httpClient";
@@ -48,6 +49,7 @@ export function ProgramFormModal({
   institutionId,
   program,
 }: ProgramFormModalProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isEditing = Boolean(program);
 
   const initialValues: ProgramFormValues = {
@@ -62,6 +64,7 @@ export function ProgramFormModal({
     { setSubmitting, setFieldError, setStatus }: FormikHelpers<ProgramFormValues>,
   ) => {
     setStatus(null);
+    setIsSubmitting(true);
     const base = {
       name: values.name.trim(),
       durationSemesters: Number(values.durationSemesters),
@@ -93,14 +96,18 @@ export function ProgramFormModal({
       }
     } finally {
       setSubmitting(false);
+      setIsSubmitting(false);
     }
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!isSubmitting) onClose();
+      }}
       title={isEditing ? "Editar programa académico" : "Nuevo programa académico"}
+      closeDisabled={isSubmitting}
     >
       <Formik
         initialValues={initialValues}
@@ -108,9 +115,11 @@ export function ProgramFormModal({
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ isSubmitting, status, errors, touched }) => (
-          <Form className="space-y-4">
-            {status && (
+        {({ isSubmitting: formIsSubmitting, status, errors, touched }) => {
+          const isBusy = formIsSubmitting || isSubmitting;
+          return (
+            <Form className="space-y-4">
+              {status && (
               <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
                 {status}
               </div>
@@ -196,26 +205,29 @@ export function ProgramFormModal({
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
+                onClick={() => {
+                  if (!isBusy) onClose();
+                }}
+                disabled={isBusy}
                 className="rounded-control border border-line px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft disabled:opacity-50 motion-reduce:transition-none"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isBusy}
                 className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
               >
-                {isSubmitting
+                {isBusy
                   ? "Guardando..."
                   : isEditing
                     ? "Guardar cambios"
                     : "Crear programa"}
               </button>
-            </div>
-          </Form>
-        )}
+              </div>
+            </Form>
+          );
+        }}
       </Formik>
     </Modal>
   );
