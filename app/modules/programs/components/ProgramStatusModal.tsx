@@ -11,7 +11,7 @@ interface ProgramStatusModalProps {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+  "w-full rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary";
 
 export function ProgramStatusModal({
   isOpen,
@@ -59,9 +59,8 @@ export function ProgramStatusModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={() => {
-        if (!isSubmitting) onClose();
-      }}
+      closeDisabled={isSubmitting}
+      onClose={onClose}
       title={willActivate ? "Activar programa" : "Desactivar programa"}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -72,7 +71,7 @@ export function ProgramStatusModal({
         </p>
 
         {error && (
-          <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+          <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
             {error}
           </div>
         )}
@@ -104,7 +103,7 @@ export function ProgramStatusModal({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity duration-150 ease-out enabled:hover:opacity-90 enabled:active:opacity-80 disabled:opacity-50 motion-reduce:transition-none"
+            className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity duration-150 ease-out enabled:hover:opacity-90 enabled:active:opacity-80 disabled:opacity-50 motion-reduce:transition-none"
           >
             {isSubmitting
               ? "Guardando..."

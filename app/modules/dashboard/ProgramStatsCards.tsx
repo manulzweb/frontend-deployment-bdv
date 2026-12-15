@@ -21,10 +21,10 @@ export function ProgramStatsCards() {
     return () => controller.abort();
   }, []);
 
-  if (failed) return <p role="alert" className="rounded-panel border border-line bg-surface p-4">No se pudieron cargar los indicadores de programas.</p>;
-  if (!stats) return <p role="status" className="text-muted">Cargando indicadores de programas…</p>;
+  if (failed) return <p role="alert" className="mt-5 rounded-panel border border-line bg-surface p-4">No se pudieron cargar los indicadores de programas.</p>;
+  if (!stats) return <p role="status" className="mt-5 text-muted">Cargando indicadores de programas…</p>;
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {(Object.keys(labels) as (keyof ProgramStats)[]).map(key => (
         <div key={key} className="rounded-panel border border-line bg-surface p-4">
           <dt className="text-sm text-muted">{labels[key]}</dt>

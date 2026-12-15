@@ -21,7 +21,7 @@ export function ProgramTable({
 }: ProgramTableProps) {
   if (isLoading) {
     return (
-      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+      <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         Cargando programas académicos...
       </div>
     );
@@ -29,7 +29,7 @@ export function ProgramTable({
 
   if (programs.length === 0) {
     return (
-      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+      <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         No se encontraron programas con los filtros actuales.
       </div>
     );
@@ -40,12 +40,12 @@ export function ProgramTable({
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
-            <th className="px-5 py-3.5">Programa</th>
-            <th className="px-5 py-3.5">Duración</th>
-            <th className="px-5 py-3.5">Jornada</th>
-            <th className="px-5 py-3.5">Beneficiarios</th>
-            <th className="px-5 py-3.5">Estado</th>
-            <th className="px-5 py-3.5 text-right">Acciones</th>
+            <th scope="col" className="px-5 py-3.5">Programa</th>
+            <th scope="col" className="px-5 py-3.5">Duración</th>
+            <th scope="col" className="px-5 py-3.5">Jornada</th>
+            <th scope="col" className="px-5 py-3.5">Beneficiarios</th>
+            <th scope="col" className="px-5 py-3.5">Estado</th>
+            <th scope="col" className="px-5 py-3.5 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -66,7 +66,7 @@ export function ProgramTable({
               <td className="px-5 py-3.5 whitespace-nowrap text-muted">
                 {program.beneficiaryCount}
               </td>
-              <td className="px-5 py-3.5">
+              <td className="px-5 py-3.5 [&>span.rounded-full]:text-ink">
                 <StatusBadge
                   status={program.active ? "ACTIVE" : "INACTIVE"}
                   options={PROGRAM_STATUS_BADGES}

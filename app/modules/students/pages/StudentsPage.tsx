@@ -57,6 +57,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   const sortedInstitutions = useMemo(
     () => [...institutions].sort((a, b) => a.name.localeCompare(b.name, "es")), [institutions],
   );
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [viewedStudent, setViewedStudent] = useState<Student | null>(null);
 
   // Headline counts: the totals of two one-row queries, so no student data is downloaded.
@@ -108,7 +109,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
     setPage(1);
   }, []);
   const clearFilters = useCallback(() => handleFiltersChange(EMPTY_STUDENT_FILTERS), [handleFiltersChange]);
-  const closeDrawer = useCallback(() => setViewedStudent(null), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const handleStudentUpdated = useCallback((updated: Student) => {
     setViewedStudent((current) => current?.id === updated.id ? updated : current);
     setRevision((value) => value + 1);
@@ -146,11 +147,14 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
         isLoading={isLoading}
         nameOf={nameOf}
         onPageChange={setPage}
-        onView={setViewedStudent}
+        onView={(student) => {
+          setViewedStudent(student);
+          setIsDrawerOpen(true);
+        }}
       />
 
       <StudentDetailDrawer
-        key={viewedStudent?.id}
+        isOpen={isDrawerOpen}
         student={viewedStudent}
         institutionName={viewedStudent ? nameOf(viewedStudent.iesId) : undefined}
         onClose={closeDrawer}

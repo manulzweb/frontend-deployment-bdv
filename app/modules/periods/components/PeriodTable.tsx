@@ -43,7 +43,7 @@ export function PeriodTable({
 }: PeriodTableProps) {
   if (isLoading) {
     return (
-      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+      <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         Cargando periodos académicos...
       </div>
     );
@@ -51,7 +51,7 @@ export function PeriodTable({
 
   if (periods.length === 0) {
     return (
-      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
+      <div role="status" className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
         No se encontraron periodos con los filtros actuales.
       </div>
     );
@@ -62,13 +62,13 @@ export function PeriodTable({
       <table className="w-full border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
-            <th className="px-5 py-3.5">Código</th>
-            <th className="px-5 py-3.5">Vigencia</th>
-            <th className="px-5 py-3.5">Ventanas de cortes</th>
-            <th className="px-5 py-3.5">Autorreportes</th>
-            <th className="px-5 py-3.5">Límite de notas</th>
-            <th className="px-5 py-3.5">Estado</th>
-            <th className="px-5 py-3.5 text-right">Acciones</th>
+            <th scope="col" className="px-5 py-3.5">Código</th>
+            <th scope="col" className="px-5 py-3.5">Vigencia</th>
+            <th scope="col" className="px-5 py-3.5">Ventanas de cortes</th>
+            <th scope="col" className="px-5 py-3.5">Autorreportes</th>
+            <th scope="col" className="px-5 py-3.5">Límite de notas</th>
+            <th scope="col" className="px-5 py-3.5">Estado</th>
+            <th scope="col" className="px-5 py-3.5 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
@@ -96,7 +96,7 @@ export function PeriodTable({
                 <td className="px-5 py-3.5 whitespace-nowrap text-muted">
                   {formatDisplayDate(period.gradeDeadline)}
                 </td>
-                <td className="px-5 py-3.5">
+                <td className="px-5 py-3.5 [&>span.rounded-full]:text-ink">
                   <PeriodStatusBadge status={period.status} />
                 </td>
                 <td className="px-5 py-3.5">
@@ -118,7 +118,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onOpenPeriod(period)}
                         title="Abrir periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
                         <Play className="h-3.5 w-3.5" />
                         {isBusy ? "Abriendo..." : "Abrir"}
@@ -131,7 +131,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onClosePeriod(period)}
                         title="Cerrar periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-risk-high transition-colors hover:bg-risk-high/10 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control border border-risk-high/40 px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-risk-high/10 disabled:opacity-50"
                       >
                         <Lock className="h-3.5 w-3.5" />
                         {isBusy ? "Cerrando..." : "Cerrar"}
@@ -167,7 +167,7 @@ export function PeriodTable({
                         disabled={isBusy}
                         onClick={() => onReopenPeriod(period)}
                         title="Reabrir periodo"
-                        className="inline-flex items-center gap-1.5 rounded-control bg-secondary px-2.5 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         Reabrir

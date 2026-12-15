@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
 
 const SIZE_CLASSES = {
@@ -28,54 +29,39 @@ export function Modal({
   closeDisabled = false,
   size,
 }: ModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!isOpen || !dialog) return;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
   const resolvedSize = size ?? (wide ? "3xl" : "md");
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!closeDisabled) onClose();
-      }}
-      className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-panel bg-surface text-ink shadow-xl backdrop:bg-black/50 ${SIZE_CLASSES[resolvedSize]}`}
+    <Dialog
+      open={isOpen}
+      dismissible={!closeDisabled}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => { if (!open) onClose(); }}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
-        <div>
-          <h2 id={titleId} className="text-2xl leading-tight text-ink">
-            {title}
-          </h2>
-          {description && (
-            <p id={descriptionId} className="mt-1 text-sm text-muted">
-              {description}
-            </p>
-          )}
+      <DialogBackdrop className="bg-black/50 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none" />
+      <DialogContent className={`w-[calc(100%-2rem)] gap-0 rounded-panel border-0 bg-surface p-0 text-ink shadow-xl transition-[transform,opacity] duration-150 ease-out data-starting-style:[transform:translateY(6px)] data-starting-style:opacity-0 data-ending-style:[transform:translateY(6px)] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none ${SIZE_CLASSES[resolvedSize]}`}>
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
+          <div>
+            <DialogTitle className="text-2xl leading-tight text-ink">
+              {title}
+            </DialogTitle>
+            {description && (
+              <DialogDescription className="mt-1 text-sm text-muted">
+                {description}
+              </DialogDescription>
+            )}
+          </div>
+          <DialogClose
+            type="button"
+            disabled={closeDisabled}
+            aria-label="Cerrar modal"
+            className="shrink-0 rounded-control bg-surface border border-line/70 p-1.5 text-muted motion-safe:transition-colors disabled:opacity-50 hover:bg-primary-soft hover:text-ink"
+          >
+            <X className="h-5 w-5" />
+          </DialogClose>
         </div>
-        <button
-          type="button"
-          disabled={closeDisabled}
-          onClick={onClose}
-          aria-label="Cerrar modal"
-          className="shrink-0 rounded-[var(--radius-control)] border border-line/70 p-1.5 text-muted motion-safe:transition-colors disabled:opacity-50 hover:bg-primary-soft hover:text-ink"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-      <div className="p-6 sm:px-8 sm:py-6">{children}</div>
-    </dialog>
+        <div className="p-6 sm:px-8 sm:py-6">{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }

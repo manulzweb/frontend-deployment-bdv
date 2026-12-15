@@ -19,7 +19,7 @@ interface ProgramFormModalProps {
 }
 
 const INPUT_CLASS =
-  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+  "w-full rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary";
 
 const programValidationSchema = Yup.object({
   name: Yup.string()
@@ -108,10 +108,10 @@ export function ProgramFormModal({
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ isSubmitting, status }) => (
+        {({ isSubmitting, status, errors, touched }) => (
           <Form className="space-y-4">
             {status && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+              <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
                 {status}
               </div>
             )}
@@ -125,9 +125,11 @@ export function ProgramFormModal({
                 name="name"
                 type="text"
                 placeholder="Ej. Ingeniería de Sistemas"
+                aria-invalid={Boolean(touched.name && errors.name)}
+                aria-describedby={touched.name && errors.name ? "name-error" : undefined}
                 className={INPUT_CLASS}
               />
-              <ErrorMessage name="name" component="p" className="mt-1 text-xs text-risk-high" />
+              <ErrorMessage id="name-error" name="name" component="p" className="mt-1 text-xs text-ink" />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -141,26 +143,34 @@ export function ProgramFormModal({
                   type="number"
                   min={1}
                   max={20}
+                  aria-invalid={Boolean(touched.durationSemesters && errors.durationSemesters)}
+                  aria-describedby={touched.durationSemesters && errors.durationSemesters ? "durationSemesters-error" : undefined}
                   className={INPUT_CLASS}
                 />
                 <ErrorMessage
-                  name="durationSemesters"
+                  id="durationSemesters-error" name="durationSemesters"
                   component="p"
-                  className="mt-1 text-xs text-risk-high"
+                  className="mt-1 text-xs text-ink"
                 />
               </div>
               <div>
                 <label htmlFor="schedule" className="mb-1.5 block text-sm font-medium text-ink">
                   Jornada
                 </label>
-                <Field as="select" id="schedule" name="schedule" className={INPUT_CLASS}>
+                <Field
+                  as="select"
+                  id="schedule"
+                  name="schedule"
+                  aria-invalid={Boolean(touched.schedule && errors.schedule)}
+                  aria-describedby={touched.schedule && errors.schedule ? "schedule-error" : undefined}
+                  className={INPUT_CLASS}>
                   {PROGRAM_SCHEDULES.map((schedule) => (
                     <option key={schedule} value={schedule}>
                       {PROGRAM_SCHEDULE_LABELS[schedule]}
                     </option>
                   ))}
                 </Field>
-                <ErrorMessage name="schedule" component="p" className="mt-1 text-xs text-risk-high" />
+                <ErrorMessage id="schedule-error" name="schedule" component="p" className="mt-1 text-xs text-ink" />
               </div>
             </div>
 
@@ -175,9 +185,11 @@ export function ProgramFormModal({
                   name="reason"
                   rows={2}
                   placeholder="Describe brevemente el motivo de la modificación..."
+                  aria-invalid={Boolean(touched.reason && errors.reason)}
+                  aria-describedby={touched.reason && errors.reason ? "reason-error" : undefined}
                   className={INPUT_CLASS}
                 />
-                <ErrorMessage name="reason" component="p" className="mt-1 text-xs text-risk-high" />
+                <ErrorMessage id="reason-error" name="reason" component="p" className="mt-1 text-xs text-ink" />
               </div>
             )}
 
@@ -193,7 +205,7 @@ export function ProgramFormModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
+                className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-50 motion-reduce:transition-none"
               >
                 {isSubmitting
                   ? "Guardando..."
