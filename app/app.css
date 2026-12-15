@@ -29,6 +29,9 @@
 
 /* ───────── 2. Semantic tokens (light by default) ───────── */
 :root {
+  --press-in-duration: 160ms;
+  --press-out-duration: 120ms;
+  --press-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --canvas: #f3f6f8;
   --surface: #ffffff;
   --ink: #142334;
@@ -107,5 +110,35 @@
   }
   ::selection {
     background: color-mix(in srgb, var(--secondary) 30%, transparent);
+  }
+}
+
+/* Password strength is functional feedback that changes while typing. */
+.strength-meter span {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .submit-button {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  /* Only the painted surface contracts. The label and hit area stay fixed. */
+  .submit-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--light-ink);
+    pointer-events: none;
+    transition: transform var(--press-out-duration) var(--press-ease-out);
+  }
+
+  form:not(:has(:focus-visible)) .submit-button:enabled:hover:active::before {
+    transform: scale(0.98);
+    transition-duration: var(--press-in-duration);
   }
 }
