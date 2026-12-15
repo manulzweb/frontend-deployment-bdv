@@ -1,5 +1,11 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+
+const SIZE_CLASSES = {
+  md: "max-w-lg",
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+} as const;
 
 interface ModalProps {
   isOpen: boolean;
@@ -7,6 +13,8 @@ interface ModalProps {
   title: string;
   description?: string;
   wide?: boolean;
+  closeDisabled?: boolean;
+  size?: keyof typeof SIZE_CLASSES;
   children: ReactNode;
 }
 
@@ -17,49 +25,57 @@ export function Modal({
   description,
   children,
   wide = false,
+  closeDisabled = false,
+  size,
 }: ModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
   useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
+  const resolvedSize = size ?? (wide ? "3xl" : "md");
+
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-      aria-describedby={description ? "modal-description" : undefined}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!closeDisabled) onClose();
+      }}
+      className={`fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-panel bg-surface text-ink shadow-xl backdrop:bg-black/50 ${SIZE_CLASSES[resolvedSize]}`}
     >
-      <div className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-panel border border-line bg-surface shadow-xl ${wide ? "max-w-3xl" : "max-w-lg"}`}>
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-          <div>
-            <h2 id="modal-title" className="text-[1.75rem] leading-tight text-ink">
-              {title}
-            </h2>
-            {description && (
-              <p id="modal-description" className="mt-2 text-sm text-muted">
-                {description}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            className="rounded-[var(--radius-control)] p-1.5 text-muted transition-colors hover:bg-primary-soft hover:text-ink"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
+        <div>
+          <h2 id={titleId} className="text-2xl leading-tight text-ink">
+            {title}
+          </h2>
+          {description && (
+            <p id={descriptionId} className="mt-1 text-sm text-muted">
+              {description}
+            </p>
+          )}
         </div>
-        <div className="p-6">{children}</div>
+        <button
+          type="button"
+          disabled={closeDisabled}
+          onClick={onClose}
+          aria-label="Cerrar modal"
+          className="shrink-0 rounded-[var(--radius-control)] border border-line/70 p-1.5 text-muted motion-safe:transition-colors disabled:opacity-50 hover:bg-primary-soft hover:text-ink"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
-    </div>
+      <div className="p-6 sm:px-8 sm:py-6">{children}</div>
+    </dialog>
   );
 }

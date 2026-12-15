@@ -1,16 +1,20 @@
-import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
+import { ErrorMessage, Field, Form, Formik, useField, type FormikHelpers } from "formik";
+import { useAppDispatch, useAppSelector } from "~/store/hooks";
 import { Modal } from "~/shared/components/Modal";
-import { ApiError } from "~/shared/api/httpClient";
+import {
+  INSTITUTION_STATUS_BADGES,
+  INSTITUTION_STATUSES,
+} from "../constants/institutionStatus";
 import { institutionValidationSchema } from "../schemas/institutionSchema";
-import { institutionService } from "../services/institutionService";
-import type {
-  Institution,
-  InstitutionFormValues,
-} from "../types/institution.types";
-import { toFormValues, toPayload } from "../utils/contact";
+import {
+  createInstitution,
+  updateInstitution,
+} from "../store/institutionsSlice";
+import type { InstitutionFormValues } from "../types/institution.types";
+import { toFormValues, toPayload, toUpdatePayload } from "../utils/contact";
 
 const INPUT_CLASS =
-  "w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
+  "w-full rounded-[var(--radius-control)] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors focus:border-secondary";
 
 interface TextFieldProps {
   name: keyof InstitutionFormValues;
@@ -19,33 +23,79 @@ interface TextFieldProps {
   type?: string;
 }
 
-function TextField({ name, label, placeholder, type = "text" }: TextFieldProps) {
+function TextField({
+  name,
+  label,
+  placeholder,
+  type = "text",
+}: TextFieldProps) {
+  const [, meta] = useField(name);
+  const invalid = Boolean(meta.touched && meta.error);
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-ink">
+      <label
+        htmlFor={name}
+        className="mb-1.5 block text-sm font-medium text-ink"
+      >
         {label}
       </label>
-      <Field id={name} name={name} type={type} placeholder={placeholder} className={INPUT_CLASS} />
-      <ErrorMessage name={name} component="p" className="mt-1 text-xs text-risk-high" />
+      <Field
+        aria-invalid={invalid}
+        aria-describedby={invalid ? `${name}-error` : undefined}
+        id={name}
+        name={name}
+        type={type}
+        placeholder={placeholder}
+        className={INPUT_CLASS}
+      />
+      <ErrorMessage
+        id={`${name}-error`}
+        name={name}
+        component="p"
+        className="mt-1 text-xs text-ink"
+      />
     </div>
   );
+}
+
+function extractApiError(error: unknown): { status?: number; message: string } {
+  if (typeof error === "object" && error !== null) {
+    const status =
+      "status" in error && typeof error.status === "number"
+        ? error.status
+        : undefined;
+    const message =
+      "message" in error && typeof error.message === "string"
+        ? error.message
+        : "";
+    if (message || status !== undefined) {
+      return { status, message };
+    }
+  }
+  return { message: "" };
 }
 
 interface InstitutionFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
-  institution: Institution | null;
+  onSaved: () => void;
+  userRole?: "ADMIN" | "OPERADOR_IES";
 }
 
 export function InstitutionFormModal({
   isOpen,
   onClose,
-  onSuccess,
-  institution,
+  onSaved,
+  userRole = "ADMIN",
 }: InstitutionFormModalProps) {
-  const isEditing = Boolean(institution);
+  const dispatch = useAppDispatch();
+  const institution = useAppSelector(
+    (state) => state.institutions.selectedInstitution,
+  );
+  const submitting = useAppSelector((state) => state.institutions.submitting);
 
+  const isEditing = Boolean(institution);
+  const canEditStatus = isEditing && userRole === "ADMIN";
   const initialValues = toFormValues(institution);
 
   const handleSubmit = async (
@@ -59,20 +109,35 @@ export function InstitutionFormModal({
     setStatus(null);
     try {
       if (isEditing && institution) {
-        await institutionService.update(institution.id, toPayload(values));
+        await dispatch(
+          updateInstitution({
+            id: institution.id,
+            data: toUpdatePayload(values, canEditStatus && values.status !== institution.status),
+          }),
+        ).unwrap();
       } else {
-        await institutionService.create(toPayload(values));
+        await dispatch(createInstitution(toPayload(values))).unwrap();
       }
-      onSuccess();
+      onSaved();
       onClose();
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setFieldError(
-          "taxId",
-          "Ya existe una institución registrada con este NIT",
-        );
-      } else if (error instanceof Error) {
-        setStatus(error.message);
+      const apiError = extractApiError(error);
+      if (apiError.status === 409) {
+        if (/active|grading model/i.test(apiError.message)) {
+          const message =
+            "No se puede activar la institución sin un modelo de calificación publicado.";
+          setFieldError("status", message);
+          if (!canEditStatus) setStatus(message);
+        } else if (/tax id|nit/i.test(apiError.message)) {
+          setFieldError(
+            "taxId",
+            "Ya existe una institución registrada con este NIT.",
+          );
+        } else {
+          setStatus(apiError.message);
+        }
+      } else if (apiError.message) {
+        setStatus(apiError.message);
       } else {
         setStatus("No se pudo guardar la institución. Intenta nuevamente.");
       }
@@ -86,6 +151,9 @@ export function InstitutionFormModal({
       isOpen={isOpen}
       onClose={onClose}
       title={isEditing ? "Editar institución" : "Nueva institución"}
+      description="Datos institucionales y de contacto del enlace."
+      closeDisabled={submitting}
+      size="2xl"
     >
       <Formik
         initialValues={initialValues}
@@ -93,89 +161,134 @@ export function InstitutionFormModal({
         onSubmit={handleSubmit}
         enableReinitialize
       >
-        {({ isSubmitting, status }) => (
-          <Form className="space-y-4">
-            {status && (
-              <div className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
-                {status}
-              </div>
-            )}
+        {({ isSubmitting, status, values, errors, touched }) => {
+          const isBusy = isSubmitting || submitting;
+          const statusInvalid = Boolean(touched.status && errors.status);
+          return (
+            <Form className="space-y-5">
+              {status && (
+                <div role="alert" className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
+                  {status}
+                </div>
+              )}
 
-            <TextField name="name" label="Nombre de la IES" placeholder="Ej. Universidad del Atlántico" />
-            <TextField name="taxId" label="NIT" placeholder="Ej. 890102257-3" />
-
-            <fieldset className="space-y-3 rounded-[var(--radius-control)] border border-line p-3">
-              <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-muted">
-                Contacto (opcional)
-              </legend>
-              <TextField name="contactName" label="Nombre del enlace" placeholder="Ej. Ana Ruiz" />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField name="email" label="Correo" type="email" placeholder="enlace@ies.edu.co" />
-                <TextField name="phone" label="Teléfono" placeholder="Ej. 6053509509" />
-              </div>
-              <TextField name="address" label="Dirección" />
-              <TextField name="website" label="Sitio web" type="url" placeholder="https://" />
-            </fieldset>
-
-            <div>
-              <label
-                htmlFor="gradingModelType"
-                className="mb-1.5 block text-sm font-medium text-ink"
-              >
-                Tipo de calificación (opcional)
-              </label>
-              <Field
-                as="select"
-                id="gradingModelType"
-                name="gradingModelType"
-                className={INPUT_CLASS}
-              >
-                <option value="">Selecciona un modelo...</option>
-                <option value="WEIGHTED_CUTS">
-                  M1 - Cortes ponderados (ej. 30% / 30% / 40%)
-                </option>
-                <option value="ACCUMULATED_CUTS">M2 - Cortes acumulados</option>
-                <option value="PROGRESS_PERCENTAGE">
-                  M3 - Porcentaje de avance
-                </option>
-                <option value="SINGLE_FINAL_GRADE">
-                  M4 - Nota final única
-                </option>
-              </Field>
-              <p className="mt-1 text-xs text-muted">
-                Aún no se guarda: el modelo de calificación se asignará desde su
-                propio módulo (HU-03).
-              </p>
-              <ErrorMessage
-                name="gradingModelType"
-                component="p"
-                className="mt-1 text-xs text-risk-high"
+              <TextField
+                name="name"
+                label="Nombre de la institución"
+                placeholder="Ej. Universidad del Atlántico"
               />
-            </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="rounded-[var(--radius-control)] border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="rounded-[var(--radius-control)] bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                {isSubmitting
-                  ? "Guardando..."
-                  : isEditing
-                    ? "Guardar cambios"
-                    : "Crear institución"}
-              </button>
-            </div>
-          </Form>
-        )}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <TextField
+                  name="taxId"
+                  label="NIT"
+                  placeholder="Ej. 890102257-3"
+                />
+                <TextField
+                  name="contactName"
+                  label="Nombre del enlace"
+                  placeholder="Ej. Ana Ruiz"
+                />
+              </div>
+
+              {canEditStatus && (
+                <div>
+                  <label
+                    htmlFor="status"
+                    className="mb-1.5 block text-sm font-medium text-ink"
+                  >
+                    Estado
+                  </label>
+                  <Field
+                    as="select"
+                    aria-invalid={statusInvalid}
+                    aria-describedby={statusInvalid ? "status-help status-error" : "status-help"}
+                    id="status"
+                    name="status"
+                    className={INPUT_CLASS}
+                  >
+                    {INSTITUTION_STATUSES.map((value) => (
+                      <option key={value} value={value}>
+                        {INSTITUTION_STATUS_BADGES[value].label}
+                      </option>
+                    ))}
+                  </Field>
+                  <p id="status-help" className="mt-1 text-xs text-muted">
+                    Pasar a Activa requiere tener un modelo de calificación
+                    publicado.
+                  </p>
+                  {statusInvalid && (
+                    <p id="status-error" role="alert" className="mt-1 text-xs text-ink">
+                      {errors.status}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {canEditStatus && values.status !== institution?.status && (
+                <TextField name="reason" label="Motivo del cambio de estado (opcional)" />
+              )}
+
+              <fieldset className="rounded-[var(--radius-panel)] border border-line bg-canvas/60 p-4 sm:p-5">
+                <legend className="sr-only">
+                  Información de contacto (opcional)
+                </legend>
+                <p
+                  aria-hidden="true"
+                  className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-muted"
+                >
+                  Información de contacto (opcional)
+                </p>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <TextField
+                    name="email"
+                    label="Correo"
+                    type="email"
+                    placeholder="enlace@ies.edu.co"
+                  />
+                  <TextField
+                    name="phone"
+                    label="Teléfono"
+                    placeholder="Ej. 6053509509"
+                  />
+                  <TextField
+                    name="address"
+                    label="Dirección"
+                    placeholder="Ej. Cra. 30 #8-49"
+                  />
+                  <TextField
+                    name="website"
+                    label="Sitio web"
+                    type="url"
+                    placeholder="https://"
+                  />
+                </div>
+              </fieldset>
+
+              <div className="flex items-center justify-end gap-3 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={isBusy}
+                  className="rounded-[var(--radius-control)] border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isBusy}
+                  className="rounded-[var(--radius-control)] bg-primary px-5 py-2.5 text-sm font-medium text-on-primary motion-safe:transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  {isBusy
+                    ? "Guardando..."
+                    : isEditing
+                      ? "Guardar cambios"
+                      : "Crear institución"}
+                </button>
+              </div>
+            </Form>
+          );
+        }}
       </Formik>
     </Modal>
   );

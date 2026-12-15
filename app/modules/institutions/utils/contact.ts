@@ -3,6 +3,7 @@ import type {
   Institution,
   InstitutionFormValues,
   InstitutionPayload,
+  InstitutionUpdatePayload,
 } from "../types/institution.types";
 
 /** One-line summary of the contact data, e.g. "Ana Ruiz · ana@ies.edu.co". */
@@ -22,7 +23,8 @@ export function toFormValues(institution: Institution | null): InstitutionFormVa
     phone: contact.phone ?? "",
     address: contact.address ?? "",
     website: contact.website ?? "",
-    gradingModelType: "",
+    reason: "",
+    status: institution?.status ?? "DRAFT",
   };
 }
 
@@ -38,5 +40,16 @@ export function toPayload(values: InstitutionFormValues): InstitutionPayload {
     name: values.name.trim(),
     taxId: values.taxId.trim(),
     contactInfo: Object.keys(contactInfo).length > 0 ? contactInfo : null,
+  };
+}
+
+export function toUpdatePayload(
+  values: InstitutionFormValues,
+  includeStatus: boolean,
+): InstitutionUpdatePayload {
+  return {
+    ...toPayload(values),
+    ...(includeStatus ? { status: values.status } : {}),
+    ...(includeStatus && values.reason.trim() ? { reason: values.reason.trim() } : {}),
   };
 }

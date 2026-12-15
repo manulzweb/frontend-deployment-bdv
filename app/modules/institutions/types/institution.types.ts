@@ -29,11 +29,17 @@ export interface Institution {
   updatedAt: string;
 }
 
-/** Body of `POST /ies` and `PATCH /ies/:id`. */
+/** Body of `POST /ies`. */
 export interface InstitutionPayload {
   name: string;
   taxId: string;
   contactInfo: ContactInfo | null;
+}
+
+/** Body of `PATCH /ies/:id`. */
+export interface InstitutionUpdatePayload extends Partial<InstitutionPayload> {
+  status?: InstitutionStatus;
+  reason?: string | null;
 }
 
 export interface InstitutionFormValues {
@@ -44,8 +50,8 @@ export interface InstitutionFormValues {
   phone: string;
   address: string;
   website: string;
-  /** Kept in the form for HU-03; never sent to the backend. */
-  gradingModelType: GradingModelType | "";
+  reason: string;
+  status: InstitutionStatus;
 }
 
 export interface InstitutionFilters {

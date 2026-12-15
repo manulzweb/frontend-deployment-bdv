@@ -5,6 +5,7 @@ import type {
   Institution,
   InstitutionFilters,
   InstitutionPayload,
+  InstitutionUpdatePayload,
 } from "../types/institution.types";
 
 const ENDPOINT = "/ies";
@@ -44,7 +45,7 @@ export const institutionService = {
     return httpClient.post<Institution>(ENDPOINT, data);
   },
 
-  update(id: string, data: Partial<InstitutionPayload>): Promise<Institution> {
+  update(id: string, data: InstitutionUpdatePayload): Promise<Institution> {
     return httpClient.patch<Institution>(`${ENDPOINT}/${encodeURIComponent(id)}`, data);
   },
 };
