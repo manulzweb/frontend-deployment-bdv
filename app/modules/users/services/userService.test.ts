@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const API = "http://api.test/api/v1";
 const fetchOriginal = globalThis.fetch;
@@ -13,7 +13,7 @@ const meta = { page: 1, limit: 20, total: 1, totalPages: 1, hasNext: false, hasP
 /** Simula el backend: token, CSRF y la respuesta del endpoint probado. */
 function backend(respuesta: Response) {
   const calls: { method: string; url: string; body: unknown }[] = [];
-  globalThis.fetch = jest.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
+  globalThis.fetch = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input);
     if (url === `${API}/auth/refresh`) return json(200, { token: "t" });
     if (url === `${API}/csrf-token`) return json(200, { csrfToken: "c" });
@@ -24,7 +24,7 @@ function backend(respuesta: Response) {
 }
 
 async function loadService() {
-  jest.resetModules();
+  vi.resetModules();
   return (await import("./userService")).userService;
 }
 

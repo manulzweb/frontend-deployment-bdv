@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, jest } from "@jest/globals";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { meAdmin, meOperador } from "./__fixtures__/me";
 
 const API = "http://api.test/api/v1";
@@ -12,7 +12,7 @@ const fetchOriginal = globalThis.fetch;
 /** fetch simulado: responde según "METODO /ruta" (relativa a /api/v1) y registra cada llamada. */
 function mockFetch(routes: Record<string, Route | Route[]>) {
   const calls: { key: string; url: string; init: RequestInit }[] = [];
-  globalThis.fetch = jest.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
+  globalThis.fetch = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input);
     const key = `${(init.method ?? "GET").toUpperCase()} ${url.replace(API, "")}`;
     calls.push({ key, url, init });
@@ -25,12 +25,12 @@ function mockFetch(routes: Record<string, Route | Route[]>) {
 }
 
 async function loadAuth() {
-  jest.resetModules();
+  vi.resetModules();
   return import("./auth");
 }
 
-beforeEach(() => { process.env.VITE_API_URL = "http://api.test"; });
-afterEach(() => { globalThis.fetch = fetchOriginal; });
+beforeEach(() => { vi.stubEnv("VITE_API_URL", "http://api.test"); });
+afterEach(() => { globalThis.fetch = fetchOriginal; vi.unstubAllEnvs(); });
 
 describe("login (BDV-023)", () => {
   it("POST /api/v1/auth/login → POST /auth/refresh → GET /auth/me con Bearer", async () => {
@@ -236,13 +236,13 @@ describe("URL de la API", () => {
     ["http://localhost:3002/api/v1", "http://localhost:3002/api/v1"],
     ["", "/api/v1"],
   ])("VITE_API_URL=%j → %j", async (valor, base) => {
-    process.env.VITE_API_URL = valor;
+    vi.stubEnv("VITE_API_URL", valor);
     const { apiBaseUrl } = await loadAuth();
     expect(apiBaseUrl()).toBe(base);
   });
 
   it("sin VITE_API_URL (proxy de Vite) solo acepta rutas propias", async () => {
-    process.env.VITE_API_URL = "";
+    vi.stubEnv("VITE_API_URL", "");
     const { fetchAutenticado } = await loadAuth();
     await expect(fetchAutenticado("//evil.test/api/v1/x")).rejects.toThrow("API configurada");
     await expect(fetchAutenticado("https://evil.test/api/v1/x")).rejects.toThrow("API configurada");

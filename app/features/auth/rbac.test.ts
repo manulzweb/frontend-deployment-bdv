@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it } from "vitest";
 import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
 import {
   cumple, iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, navegacionPermitida,

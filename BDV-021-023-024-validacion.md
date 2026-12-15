@@ -109,9 +109,9 @@ Contra el documento funcional:
 | 12: operadores solo su IES, estudiantes solo sus datos | Lo aplica el backend; el frontend solo limita la navegación. |
 | 14.2: bitácora de cambios críticos | Cumple para usuarios y cambio de contraseña. |
 
-## Tests (Zod + Jest)
+## Tests (Zod + Vitest)
 
-`npm test` ejecuta Jest (`ts-jest`): 100 tests en 5 archivos. `npm run typecheck` y `npm run build` pasan.
+`npm test` ejecuta Vitest: 100 tests en 5 archivos. `npm run typecheck` y `npm run build` pasan.
 
 - `features/auth/schemas.test.ts`: contrato de `/auth/me` con respuestas reales capturadas de `develop`, rechazo de roles desconocidos y de rol/alcance incoherentes (con su mensaje), códigos de error del backend y mensajes de cada regla de contraseña y de los formularios.
 - `features/auth/rbac.test.ts`: matriz ruta × rol para los cuatro roles, menú por rol y alcance por IES.
@@ -119,7 +119,7 @@ Contra el documento funcional:
 - `modules/users/schemas/userSchemas.test.ts`: respuestas de `/users`, reglas rol↔IES, motivo obligatorio y envío solo de cambios.
 - `modules/users/services/userService.test.ts`: rutas y métodos (`PATCH /users/:id/status`), filtros, rechazo de respuestas fuera de contrato y lista de IES.
 
-`import.meta.env` solo se lee en `app/shared/config/env.ts`; en Jest se reemplaza por `env.jest.ts` (ver `jest.config.cjs`).
+`import.meta.env` solo se lee en `app/shared/config/env.ts`; las pruebas cambian `VITE_API_URL` con `vi.stubEnv` (ver `vitest.config.ts`).
 
 ## Fuera de estas tareas (encontrado al probar)
 
