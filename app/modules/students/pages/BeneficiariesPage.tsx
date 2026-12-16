@@ -87,7 +87,7 @@ export function BeneficiariesPage() {
   };
 
   return (
-    <section className="mx-auto max-w-[1180px] space-y-6 px-1 py-5 sm:px-4">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Beneficiarios</h1>

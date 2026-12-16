@@ -146,7 +146,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
 
   if (institutionMissing) {
     return (
-      <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 pt-2 pb-12">
+      <div className="flex w-full flex-col gap-4 pt-2 pb-12">
         <div role="alert" className="rounded-xl border border-line bg-surface p-8 text-center">
           <h1 className="mb-1.5 text-2xl text-ink">Institución no encontrada</h1>
           <p className="text-[13px] text-muted">La institución que buscas no existe o no está dentro de tu alcance.</p>
@@ -159,7 +159,7 @@ export function ProgramsPage({ institutionId }: ProgramsPageProps) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 pt-2 pb-12">
+    <div className="flex w-full flex-col gap-4 pt-2 pb-12">
       <nav aria-label="Ruta de navegación">
         <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
           <li>

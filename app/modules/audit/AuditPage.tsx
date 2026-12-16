@@ -56,7 +56,7 @@ export function AuditPage() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl space-y-4 p-4 sm:p-6">
+    <section className="w-full space-y-4 pt-2 pb-12">
       <h1>Bitácora</h1>
       <form onSubmit={apply} className="grid gap-3 rounded-panel border border-line bg-surface p-4 text-sm text-muted sm:grid-cols-2 lg:grid-cols-4">
         <label>Acción<select className={control} name="action">

@@ -111,7 +111,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 pt-2 pb-12">
+    <div className="flex w-full flex-col gap-4 pt-2 pb-12">
       <div>
         <h1 className="mb-1.5 text-[30px] text-ink">Estudiantes</h1>
         <p className="text-[13px] text-muted">Directorio y seguimiento integral de beneficiarios.</p>

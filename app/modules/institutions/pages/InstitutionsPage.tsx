@@ -80,7 +80,7 @@ export function InstitutionsPage({
       : undefined;
 
     return (
-      <section className="mx-auto max-w-4xl space-y-6 p-6">
+      <section className="w-full space-y-6 pt-2 pb-12">
         <h1>Mi Institución</h1>
         {!userInstitutionId ? (
           <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center">
@@ -121,7 +121,7 @@ export function InstitutionsPage({
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-6">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1>Instituciones de Educación Superior</h1>

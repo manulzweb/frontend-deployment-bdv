@@ -13,7 +13,7 @@ export function meta() {
 export default function InstitutionGradingModel({ params }: Route.ComponentProps) {
   const { nameOf } = useInstitutions();
   return (
-    <section className="mx-auto max-w-4xl space-y-4 p-6">
+    <section className="w-full space-y-4 pt-2 pb-12">
       <Link to="/instituciones" className="text-sm text-muted hover:text-ink">
         ← Volver a instituciones
       </Link>
