@@ -1,27 +1,12 @@
 /* src/styles/global.css */
+/* Font @imports go first: CSS ignores an @import that follows other rules. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap");
+
 /* ui-sdk declares its layer before any other, so every app and Tailwind style wins over it. */
 @import "@ui-sdk/core/layer.css";
 @import "./features/auth/auth.css";
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
-
-/* Volkswagen Serial, tipografía principal del manual de identidad de la Alcaldía (con licencia).
-   Archivos en public/fonts/local/; Arial queda como respaldo. */
-@font-face {
-  font-family: "volkswagen-serial";
-  src: url("/fonts/local/vw-serial-regular.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "volkswagen-serial";
-  src: url("/fonts/local/vw-serial-bold.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 
 /* ───────── Neutralise ui-sdk's global element resets for app elements ───────── */
 /*
@@ -59,8 +44,8 @@
 
 /* ───────── 1. Brand tokens (do not change with the theme) ───────── */
 @theme {
-  --font-display: "volkswagen-serial", Arial, sans-serif;
-  --font-sans: "volkswagen-serial", Arial, sans-serif;
+  --font-display: "Fredoka", "Inter", sans-serif;
+  --font-sans: "Inter", sans-serif;
 
   --color-brand-blue: #142334;
   --color-brand-green: #279b48;
