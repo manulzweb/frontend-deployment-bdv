@@ -14,7 +14,7 @@ function SidebarItem({
   label: string;
   icon: string;
   count?: number;
-  to?: string;
+  to: string;
   /** Set to false to keep the item active on its subroutes (e.g. /instituciones/:id/...). */
   end?: boolean;
 }) {
@@ -38,19 +38,13 @@ function SidebarItem({
 
   return (
     <li>
-      {to ? (
-        <NavLink
-          to={to}
-          end={end}
-          className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}
-        >
-          {content}
-        </NavLink>
-      ) : (
-        <span className={row} aria-disabled="true">
-          {content}
-        </span>
-      )}
+      <NavLink
+        to={to}
+        end={end}
+        className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}
+      >
+        {content}
+      </NavLink>
     </li>
   );
 }

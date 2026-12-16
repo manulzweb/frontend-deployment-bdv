@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatsCards } from "../components/StatsCards";
 import { StudentDetailDrawer } from "../components/StudentDetailDrawer";
@@ -42,7 +43,9 @@ function useDebouncedValue<T>(value: T, delayMs: number): T {
 export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   const isAdmin = userRole === "ADMIN";
 
-  const [filters, setFilters] = useState<StudentFilterValues>(EMPTY_STUDENT_FILTERS);
+  const [searchParams] = useSearchParams();
+  const headerQuery = searchParams.get("q") ?? "";
+  const [filters, setFilters] = useState<StudentFilterValues>(() => ({ ...EMPTY_STUDENT_FILTERS, search: headerQuery }));
   const [page, setPage] = useState(1);
   const debouncedFilters = useDebouncedValue(filters, SEARCH_DEBOUNCE_MS);
 
@@ -109,6 +112,13 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
     setPage(1);
   }, []);
   const clearFilters = useCallback(() => handleFiltersChange(EMPTY_STUDENT_FILTERS), [handleFiltersChange]);
+
+  // The header search sends the user here with ?q=…: a new query replaces the filters.
+  useEffect(() => {
+    if (!headerQuery) return;
+    setFilters((current) => (current.search === headerQuery ? current : { ...EMPTY_STUDENT_FILTERS, search: headerQuery }));
+    setPage(1);
+  }, [headerQuery]);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
   const handleStudentUpdated = useCallback((updated: Student) => {
     setViewedStudent((current) => current?.id === updated.id ? updated : current);
