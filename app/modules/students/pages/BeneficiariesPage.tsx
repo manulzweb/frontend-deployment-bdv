@@ -4,6 +4,7 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
 import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
 import { LastFollowUp, NewFollowUpButton } from "~/modules/follow-ups/components/LastFollowUp";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
 import { BeneficiaryDetailDrawer } from "../components/BeneficiaryDetailDrawer";
 import type { Program } from "~/modules/programs/types/program.types";

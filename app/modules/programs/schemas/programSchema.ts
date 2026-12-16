@@ -17,6 +17,7 @@ export const programSchema = Yup.object({
       "positive-integer",
       `Debe ser un número entero entre 1 y ${PROGRAM_DURATION_MAX}`,
       (value) => {
+        if (!value || !/^\d+$/.test(value.trim())) return false;
         const parsed = Number(value);
         return Number.isInteger(parsed) && parsed >= 1 && parsed <= PROGRAM_DURATION_MAX;
       },

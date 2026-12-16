@@ -90,7 +90,7 @@ export function ProgramFormModal({
       validationSchema={programSchema}
       onSubmit={handleSubmit}
     >
-      {({ isSubmitting, status, errors, touched }) => {
+      {({ isSubmitting, status, errors, touched, setFieldValue }) => {
         const invalid = (field: keyof ProgramFormValues) => Boolean(touched[field] && errors[field]);
         const describedBy = (field: keyof ProgramFormValues) => (invalid(field) ? `program-${field}-error` : undefined);
         return (
@@ -135,7 +135,10 @@ export function ProgramFormModal({
                     id="program-durationSemesters"
                     name="durationSemesters"
                     type="number"
-                    inputMode="numeric"
+                    {...positiveNumericInputProps({ allowDecimal: false })}
+                    onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
+                      void setFieldValue("durationSemesters", event.target.value);
+                    }}
                     min={1}
                     max={PROGRAM_DURATION_MAX}
                     step={1}
