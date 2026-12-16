@@ -53,7 +53,6 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
 
   const [counts, setCounts] = useState<{ total: number | null; active: number | null }>({ total: null, active: null });
   const { institutions, nameOf } = useInstitutions();
-  const [revision, setRevision] = useState(0);
   const sortedInstitutions = useMemo(
     () => [...institutions].sort((a, b) => a.name.localeCompare(b.name, "es")), [institutions],
   );
@@ -76,7 +75,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [revision]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,7 +100,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
     return () => {
       cancelled = true;
     };
-  }, [debouncedFilters, page, revision]);
+  }, [debouncedFilters, page]);
 
 
   const handleFiltersChange = useCallback((next: StudentFilterValues) => {
@@ -110,13 +109,6 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   }, []);
   const clearFilters = useCallback(() => handleFiltersChange(EMPTY_STUDENT_FILTERS), [handleFiltersChange]);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
-  const handleStudentUpdated = useCallback((updated: Student) => {
-    setViewedStudent((current) => current?.id === updated.id ? updated : current);
-    setRevision((value) => value + 1);
-    setStudents((current) =>
-      current.map((student) => (student.id === updated.id ? updated : student)),
-    );
-  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 pt-2 pb-12">
@@ -158,7 +150,6 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
         student={viewedStudent}
         institutionName={viewedStudent ? nameOf(viewedStudent.iesId) : undefined}
         onClose={closeDrawer}
-        onUpdated={handleStudentUpdated}
       />
     </div>
   );

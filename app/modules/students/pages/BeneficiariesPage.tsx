@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
 import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
 import { LastFollowUp, NewFollowUpButton } from "~/modules/follow-ups/components/LastFollowUp";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
+import { BeneficiaryDetailDrawer } from "../components/BeneficiaryDetailDrawer";
 import type { Program } from "~/modules/programs/types/program.types";
 import { beneficiaryService } from "../services/beneficiaryService";
 import { studentService } from "../services/studentService";
@@ -31,6 +33,16 @@ export function BeneficiariesPage() {
   const [followUpSession, setFollowUpSession] = useState(0);
   const [followUpStudent, setFollowUpStudent] = useState<Student | null>(null);
   const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [viewedStudent, setViewedStudent] = useState<Student | null>(null);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+  const handleStudentUpdated = useCallback((updated: Student) => {
+    setViewedStudent((current) => current?.id === updated.id ? updated : current);
+    setResult((current) => current && {
+      ...current,
+      data: current.data.map((student) => student.id === updated.id ? updated : student),
+    });
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,6 +161,18 @@ export function BeneficiariesPage() {
                     <td className="px-5 py-5">{row.cohortYear}</td>
                     <td className="px-5 py-5"><LastFollowUp value={row.lastFollowUpAt} /></td>
                     <td className="px-5 py-3">
+                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Ver detalle de ${row.fullName}`}
+                        onClick={() => {
+                          setViewedStudent(row);
+                          setIsDrawerOpen(true);
+                        }}
+                        className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-secondary hover:opacity-80"
+                      >
+                        <Eye size={15} aria-hidden="true" />
+                      </button>
                       <NewFollowUpButton
                         studentName={row.fullName}
                         onClick={() => {
@@ -157,6 +181,7 @@ export function BeneficiariesPage() {
                           setIsFollowUpOpen(true);
                         }}
                       />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -178,6 +203,13 @@ export function BeneficiariesPage() {
         setStatus("Beneficiario registrado.");
         refresh();
       }} />}
+      <BeneficiaryDetailDrawer
+        isOpen={isDrawerOpen}
+        student={viewedStudent}
+        institutionName={viewedStudent ? nameOf(viewedStudent.iesId) : undefined}
+        onClose={closeDrawer}
+        onUpdated={handleStudentUpdated}
+      />
       <FollowUpModal
         key={followUpSession}
         isOpen={isFollowUpOpen}
