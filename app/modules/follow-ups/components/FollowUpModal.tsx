@@ -59,7 +59,7 @@ type LoadState = { status: "loading" } | { status: "error"; message: string } | 
 const secondaryButton =
   "rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-bold text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-50";
 const primaryButton =
-  "rounded-lg bg-brand-blue px-6 py-2.5 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-on-primary hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Same height on every tab (and while loading), so the dialog does not jump when switching. */
 const BODY_HEIGHT = "h-[min(46rem,calc(100dvh-9rem))]";
@@ -176,10 +176,9 @@ export function FollowUpModal({ isOpen, onClose, student, institutionName }: Fol
       onClose={onClose}
       title="Nuevo seguimiento individual"
       description="Beca de tu Vida · Registro del avance y acompañamiento"
-      tone="brand"
       size="4xl"
       blurBackdrop
-      bodyClassName="bg-canvas rounded-b-panel"
+      bodyClassName="rounded-b-panel bg-surface"
     >
       {!student || load.status === "loading" ? (
         <div className={`${BODY_HEIGHT} grid place-items-center px-6`}>
@@ -318,7 +317,7 @@ function FollowUpForm({ student, institutionName, context, tab, onTabChange, onC
                     aria-controls="follow-up-panel"
                     onClick={() => goTo(item.id)}
                     className={`rounded-lg border px-3 py-2 text-sm motion-safe:transition-colors ${
-                      tab === item.id ? "border-brand-blue bg-brand-blue font-bold text-white" : "border-line bg-surface text-ink hover:bg-canvas"
+                      tab === item.id ? "border-primary bg-primary font-bold text-on-primary" : "border-line bg-surface text-ink hover:bg-canvas"
                     }`}
                   >
                     {item.label}
@@ -373,12 +372,12 @@ function FollowUpForm({ student, institutionName, context, tab, onTabChange, onC
                         {issues.map((issue) => (
                           <li key={issue} className="text-risk-high">• {issue}</li>
                         ))}
-                        {issues.length === 0 && <li className="text-secondary">• Todo listo para enviar.</li>}
+                        {issues.length === 0 && <li className="text-ink">• Todo listo para enviar.</li>}
                         <li className="text-ink">• Confirma los indicadores no evaluados y adjunta soporte si la IES lo exige.</li>
                       </ul>
                     </section>
 
-                    <p className="rounded-xl border border-secondary/30 bg-secondary-soft px-4 py-3 text-[13px] text-ink">
+                    <p className="rounded-xl border border-line bg-canvas px-4 py-3 text-[13px] text-ink">
                       Al enviar, el corte quedará bloqueado. Podrás solicitar una corrección con motivo.
                     </p>
                   </>
@@ -390,7 +389,7 @@ function FollowUpForm({ student, institutionName, context, tab, onTabChange, onC
               {(status || draftMessage) && (
                 <p
                   role={status ? "alert" : "status"}
-                  className={`rounded-[10px] px-3 py-2 text-[13px] ${status ? "border border-risk-high/30 bg-risk-high/10 text-risk-high" : "bg-secondary-soft text-ink"}`}
+                  className={`rounded-[10px] px-3 py-2 text-[13px] ${status ? "border border-risk-high/30 bg-risk-high/10 text-risk-high" : "border border-line bg-canvas text-ink"}`}
                 >
                   {status ?? draftMessage}
                 </p>
@@ -447,7 +446,7 @@ function StudentCard({ student, institutionName, programName, model, periods }: 
   return (
     <section className={`${cardClassName} flex flex-wrap items-center justify-between gap-4`} aria-label="Datos del estudiante">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-9 flex-none place-items-center rounded-full bg-brand-green text-xs font-bold text-white">
+        <span className="grid size-9 flex-none place-items-center rounded-full bg-primary-soft text-xs font-bold text-ink">
           {getInitials(student.fullName)}
         </span>
         <div className="min-w-0">

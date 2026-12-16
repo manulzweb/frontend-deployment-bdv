@@ -97,7 +97,6 @@ export function ProgramFormModal({
             isOpen={isOpen}
             onClose={onClose}
             closeDisabled={isSubmitting}
-            tone="brand"
             title={isEditing ? "Editar programa académico" : "Nuevo programa académico"}
             description={institutionName}
           >

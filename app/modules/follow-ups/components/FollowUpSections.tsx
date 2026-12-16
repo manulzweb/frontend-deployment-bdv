@@ -34,7 +34,7 @@ interface CutoffPickerProps {
 
 const momentClassName = (selected: boolean) =>
   `rounded-lg border px-3 py-2 text-left motion-safe:transition-colors ${
-    selected ? "border-secondary/40 bg-secondary-soft" : "border-line bg-canvas hover:border-secondary/30"
+    selected ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-canvas"
   }`;
 
 /** "Momento evaluativo": the cutoffs of the model plus the final grade, one selectable. */
@@ -47,7 +47,7 @@ export function CutoffPicker({ model, currentPosition, progress }: CutoffPickerP
           Momento evaluativo · modelo configurado por IES
         </h3>
         {progress !== null && (
-          <span className="text-xs font-bold text-secondary">{formatGrade(progress, 0)}% del semestre</span>
+          <span className="text-xs font-bold text-ink">{formatGrade(progress, 0)}% del semestre</span>
         )}
       </div>
       <div

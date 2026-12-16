@@ -68,7 +68,6 @@ export function ProgramStatusModal({ isOpen, onClose, onSuccess, program }: Prog
             isOpen={isOpen}
             onClose={onClose}
             closeDisabled={isSubmitting}
-            tone="brand"
             title={willActivate ? "Activar programa" : "Desactivar programa"}
             description={program.name}
           >
