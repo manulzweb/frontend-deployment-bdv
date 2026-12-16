@@ -74,6 +74,20 @@ function resolveOutcome(
   return finalGrade < passingGrade ? "FAILED" : "PASSED";
 }
 
+function isValidScoreInRange(
+  value: number | null,
+  min: number,
+  max: number,
+): value is number {
+  return (
+    value !== null &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value >= min &&
+    value <= max
+  );
+}
+
 function progressPctToScale(
   pct: number,
   scaleMin: number,
@@ -105,7 +119,7 @@ export function simulateGrades(
   } = config;
 
   if (!usesComponentScores(config)) {
-    if (singleGrade === null || Number.isNaN(singleGrade)) {
+    if (!isValidScoreInRange(singleGrade, scaleMin, scaleMax)) {
       return {
         estimatedGrade: null,
         finalGrade: null,
@@ -136,15 +150,19 @@ export function simulateGrades(
   );
 
   const isCutoffs = modelType === "CUTOFFS";
+  const isProgress = isCutoffs && gradeType === "PROGRESS";
   const weighted = weightsApply(config);
   const items = components.map((component) => {
     const rawValue = scoreByPosition.get(component.position) ?? null;
-    const normalizedScore =
-      rawValue !== null && !Number.isNaN(rawValue)
-        ? isCutoffs && gradeType === "PROGRESS"
-          ? progressPctToScale(rawValue, scaleMin, scaleMax)
-          : rawValue
-        : null;
+    const normalizedScore = isValidScoreInRange(
+      rawValue,
+      isProgress ? 0 : scaleMin,
+      isProgress ? 100 : scaleMax,
+    )
+      ? isProgress
+        ? progressPctToScale(rawValue, scaleMin, scaleMax)
+        : rawValue
+      : null;
 
     return {
       weight: weighted ? Math.max(0, Number(component.weightPct) || 0) : 0,

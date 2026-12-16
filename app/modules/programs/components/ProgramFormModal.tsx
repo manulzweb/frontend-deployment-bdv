@@ -3,6 +3,7 @@ import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
 import * as Yup from "yup";
 import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import { PROGRAM_SCHEDULES, PROGRAM_SCHEDULE_LABELS } from "../constants/programs";
 import { programService } from "../services/programService";
 import type {
@@ -31,7 +32,8 @@ const programValidationSchema = Yup.object({
   durationSemesters: Yup.string()
     .required("La duración es obligatoria")
     .test("entero-1-20", "Debe ser un número entero entre 1 y 20", (value) => {
-      const parsed = Number(value);
+      if (!value || !/^\d+$/.test(value.trim())) return false;
+      const parsed = Number(value.trim());
       return Number.isInteger(parsed) && parsed >= 1 && parsed <= 20;
     }),
   schedule: Yup.string()
@@ -152,6 +154,8 @@ export function ProgramFormModal({
                   type="number"
                   min={1}
                   max={20}
+                  step={1}
+                  {...positiveNumericInputProps({ allowDecimal: false })}
                   aria-invalid={Boolean(touched.durationSemesters && errors.durationSemesters)}
                   aria-describedby={touched.durationSemesters && errors.durationSemesters ? "durationSemesters-error" : undefined}
                   className={INPUT_CLASS}

@@ -6,6 +6,10 @@ import type {
   GradingModelVersionFormValues,
 } from "../types/gradingModel.types";
 import { simulateGrades, usesComponentScores } from "../utils/gradeCalculator";
+import {
+  positiveNumericInputProps,
+  sanitizePositiveNumericText,
+} from "~/shared/utils/numericInput";
 
 interface GradeSimulatorModalProps {
   isOpen: boolean;
@@ -31,6 +35,25 @@ const OUTCOME_BADGES: Record<
   },
 };
 
+function getScoreValidationError(
+  raw: string | undefined,
+  min: number,
+  max: number,
+  isProgressPct: boolean,
+): string | null {
+  if (!raw || raw.trim() === "") return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return "Ingresa un valor numérico no negativo";
+  }
+  if (parsed < min || parsed > max) {
+    return isProgressPct
+      ? "El porcentaje debe estar entre 0 y 100"
+      : `La nota debe estar entre ${min} y ${max}`;
+  }
+  return null;
+}
+
 export function GradeSimulatorModal({
   isOpen,
   onClose,
@@ -46,28 +69,43 @@ export function GradeSimulatorModal({
   }, [isOpen]);
 
   const showWeights =
-    config.modelType === "CUTOFFS" ? config.gradeType === "WEIGHTED" : config.averageType === "WEIGHTED";
+    config.modelType === "CUTOFFS"
+      ? config.gradeType === "WEIGHTED"
+      : config.averageType === "WEIGHTED";
   const itemLabel = config.modelType === "CUTOFFS" ? "corte" : "nota";
   const isProgressPct =
     config.modelType === "CUTOFFS" && config.gradeType === "PROGRESS";
+  const inputMin = isProgressPct ? 0 : config.scaleMin;
+  const inputMax = isProgressPct ? 100 : config.scaleMax;
+
+  const singleError = getScoreValidationError(
+    singleInput,
+    config.scaleMin,
+    config.scaleMax,
+    false,
+  );
 
   const result = useMemo(() => {
     const cutScores = config.components.map((component) => {
       const raw = cutInputs[component.position];
-      const parsed = raw !== undefined && raw.trim() !== "" ? Number(raw) : null;
+      const error = getScoreValidationError(raw, inputMin, inputMax, isProgressPct);
+      const parsed =
+        !error && raw !== undefined && raw.trim() !== "" ? Number(raw) : null;
       return {
         position: component.position,
-        value: parsed !== null && !Number.isNaN(parsed) ? parsed : null,
+        value: parsed !== null && Number.isFinite(parsed) ? parsed : null,
       };
     });
 
     const parsedSingle =
-      singleInput.trim() !== "" ? Number(singleInput) : null;
+      !singleError && singleInput.trim() !== "" ? Number(singleInput) : null;
     const safeSingle =
-      parsedSingle !== null && !Number.isNaN(parsedSingle) ? parsedSingle : null;
+      parsedSingle !== null && Number.isFinite(parsedSingle)
+        ? parsedSingle
+        : null;
 
     return simulateGrades(config, cutScores, safeSingle);
-  }, [config, cutInputs, singleInput]);
+  }, [config, cutInputs, singleInput, singleError, inputMin, inputMax, isProgressPct]);
 
   const formatScore = (value: number | null) =>
     value === null ? "—" : value.toFixed(config.decimals);
@@ -120,10 +158,16 @@ export function GradeSimulatorModal({
               max={config.scaleMax}
               step="0.01"
               value={singleInput}
-              onChange={(e) => setSingleInput(e.target.value)}
+              {...positiveNumericInputProps()}
+              onChange={(e) =>
+                setSingleInput(sanitizePositiveNumericText(e.target.value))
+              }
               placeholder={`Ej. ${config.passingGrade}`}
               className="w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
             />
+            {singleError && (
+              <p className="mt-1 text-xs text-danger-ink">{singleError}</p>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -133,38 +177,57 @@ export function GradeSimulatorModal({
                 : `Ingresa una nota entre ${config.scaleMin} y ${config.scaleMax} por cada ${itemLabel}. Déjalo vacío para simular ${itemLabel === "corte" ? "un corte faltante" : "una nota faltante"}.`}
             </p>
             <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1">
-              {config.components.map((component) => (
-                <div
-                  key={component.id ?? `sim-${component.position}`}
-                  className="flex items-center justify-between gap-3 rounded-control border border-line bg-canvas px-3.5 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">
-                      {component.position}. {component.name || "Sin nombre"}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {showWeights ? `Peso: ${component.weightPct}% · ` : ""}
-                      {component.required ? "Obligatorio" : "Opcional"}
-                    </p>
+              {config.components.map((component) => {
+                const rawValue = cutInputs[component.position] ?? "";
+                const cutError = getScoreValidationError(
+                  rawValue,
+                  inputMin,
+                  inputMax,
+                  isProgressPct,
+                );
+                return (
+                  <div
+                    key={component.id ?? `sim-${component.position}`}
+                    className="rounded-control border border-line bg-canvas px-3.5 py-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {component.position}. {component.name || "Sin nombre"}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {showWeights ? `Peso: ${component.weightPct}% · ` : ""}
+                          {component.required ? "Obligatorio" : "Opcional"}
+                        </p>
+                      </div>
+                      <input
+                        type="number"
+                        min={inputMin}
+                        max={inputMax}
+                        step="0.01"
+                        aria-label={`Nota para ${component.name}`}
+                        value={rawValue}
+                        {...positiveNumericInputProps()}
+                        onChange={(e) =>
+                          setCutInputs((prev) => ({
+                            ...prev,
+                            [component.position]: sanitizePositiveNumericText(
+                              e.target.value,
+                            ),
+                          }))
+                        }
+                        placeholder={isProgressPct ? "0 – 100%" : "Sin nota"}
+                        className="w-28 shrink-0 rounded-control border border-line bg-surface px-3 py-1.5 text-right text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
+                      />
+                    </div>
+                    {cutError && (
+                      <p className="mt-1 text-right text-xs text-danger-ink">
+                        {cutError}
+                      </p>
+                    )}
                   </div>
-                  <input
-                    type="number"
-                    min={isProgressPct ? 0 : config.scaleMin}
-                    max={isProgressPct ? 100 : config.scaleMax}
-                    step="0.01"
-                    aria-label={`Nota para ${component.name}`}
-                    value={cutInputs[component.position] ?? ""}
-                    onChange={(e) =>
-                      setCutInputs((prev) => ({
-                        ...prev,
-                        [component.position]: e.target.value,
-                      }))
-                    }
-                    placeholder={isProgressPct ? "0 – 100%" : "Sin nota"}
-                    className="w-28 shrink-0 rounded-control border border-line bg-surface px-3 py-1.5 text-right text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

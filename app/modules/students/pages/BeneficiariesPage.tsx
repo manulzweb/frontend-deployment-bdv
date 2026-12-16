@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import { beneficiaryService, type Program } from "../services/beneficiaryService";
 import { studentService } from "../services/studentService";
 import type { StudentListResponse } from "../types/student.types";
@@ -104,7 +105,8 @@ export function BeneficiariesPage() {
           </select>
         </label>
         <label>Convocatoria
-          <input className={filterClass} inputMode="numeric" pattern="[0-9]{4}" maxLength={4}
+          <input className={filterClass} pattern="[0-9]{4}" maxLength={4}
+            {...positiveNumericInputProps({ allowDecimal: false })}
             placeholder="Todos los años" value={year} onChange={(event) => {
               setYear(event.target.value.replace(/\D/g, "")); setPage(1);
             }} />

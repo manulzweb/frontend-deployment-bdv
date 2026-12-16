@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import type { Institution } from "~/modules/institutions/types/institution.types";
 import { STUDENT_STATUS_BADGES, STUDENT_STATUSES } from "../constants/status";
 import type { StudentFilterValues, StudentStatus } from "../types/student.types";
+import {
+  positiveNumericInputProps,
+  sanitizePositiveNumericText,
+} from "~/shared/utils/numericInput";
 
 export const fieldClassName =
   "w-full rounded-lg border border-line bg-surface px-2.5 py-[9px] text-[13px] text-ink";
@@ -75,13 +79,21 @@ export function StudentFilters({ filters, institutions, showInstitutionFilter, o
         <Field label="Año de convocatoria">
           <input
             type="number"
-            inputMode="numeric"
             min={1900}
             max={9999}
+            step={1}
+            {...positiveNumericInputProps({ allowDecimal: false })}
             className={fieldClassName}
             placeholder="Ej. 2026"
             value={filters.cohortYear}
-            onChange={(e) => set("cohortYear", e.target.value)}
+            onChange={(e) =>
+              set(
+                "cohortYear",
+                sanitizePositiveNumericText(e.target.value, {
+                  allowDecimal: false,
+                }),
+              )
+            }
           />
         </Field>
       </div>

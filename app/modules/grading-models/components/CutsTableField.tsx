@@ -4,6 +4,7 @@ import type {
   GradingModelComponent,
   GradingModelVersionFormValues,
 } from "../types/gradingModel.types";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 
 interface CutsTableFieldProps {
   disabled?: boolean;
@@ -129,9 +130,10 @@ export function CutsTableField({
                             aria-label={`Peso del ${item} ${index + 1}`}
                             name={`components.${index}.weightPct`}
                             type="number"
-                            min={0}
+                            min={0.01}
                             max={100}
                             step="0.01"
+                            {...positiveNumericInputProps()}
                             disabled={disabled}
                             className={CELL_INPUT_CLASS}
                           />

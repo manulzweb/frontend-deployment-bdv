@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { Institution } from "~/modules/institutions/types/institution.types";
 import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import {
   beneficiaryService,
   type Program,
@@ -93,6 +94,12 @@ export function BeneficiaryForm({
     const nextErrors: Errors = {};
     for (const field of personalFields) {
       if (!data[field.name]) nextErrors[field.name] = "Completa este campo.";
+    }
+    if (!/^\d+$/.test(read("currentSemester")) || data.currentSemester < 1) {
+      nextErrors.currentSemester = "Ingresa un número entero válido mayor o igual a 1.";
+    }
+    if (!/^\d{4}$/.test(read("cohortYear")) || data.cohortYear < 1900 || data.cohortYear > 9999) {
+      nextErrors.cohortYear = "Ingresa un año válido de 4 dígitos.";
     }
     if (!iesId) nextErrors.iesId = "Selecciona una institución.";
     if (!program)
@@ -252,6 +259,8 @@ export function BeneficiaryForm({
                 type="number"
                 min={1}
                 max={program?.durationSemesters}
+                step={1}
+                {...positiveNumericInputProps({ allowDecimal: false })}
                 placeholder="Ej. 1"
                 required
                 className={control}
@@ -277,6 +286,8 @@ export function BeneficiaryForm({
                 type="number"
                 min={1900}
                 max={9999}
+                step={1}
+                {...positiveNumericInputProps({ allowDecimal: false })}
                 placeholder="Ej. 2026"
                 required
                 className={control}

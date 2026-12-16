@@ -38,6 +38,7 @@ import type {
   VersionStatus,
 } from "../types/gradingModel.types";
 import { gradingErrorMessages } from "../utils/apiMessages";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import {
   DEFAULT_FORM_VALUES,
   toCreatePayload,
@@ -707,7 +708,10 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="scaleMin"
                       name="scaleMin"
                       type="number"
+                      min={0}
+                      max={4.99}
                       step="0.01"
+                      {...positiveNumericInputProps()}
                       disabled={isReadOnly}
                       className={INPUT_CLASS}
                     />
@@ -729,7 +733,10 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="scaleMax"
                       name="scaleMax"
                       type="number"
+                      min={0.01}
+                      max={5}
                       step="0.01"
+                      {...positiveNumericInputProps()}
                       disabled={isReadOnly}
                       className={INPUT_CLASS}
                     />
@@ -752,8 +759,9 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       name="decimals"
                       type="number"
                       min={0}
-                      max={4}
+                      max={2}
                       step={1}
+                      {...positiveNumericInputProps({ allowDecimal: false })}
                       disabled={isReadOnly}
                       className={INPUT_CLASS}
                     />
@@ -775,7 +783,10 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="passingGrade"
                       name="passingGrade"
                       type="number"
+                      min={0.01}
+                      max={5}
                       step="0.01"
+                      {...positiveNumericInputProps()}
                       disabled={isReadOnly}
                       className={INPUT_CLASS}
                     />
@@ -797,7 +808,10 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="riskThreshold"
                       name="riskThreshold"
                       type="number"
+                      min={0.01}
+                      max={5}
                       step="0.01"
+                      {...positiveNumericInputProps()}
                       disabled={isReadOnly}
                       className={INPUT_CLASS}
                     />
@@ -862,6 +876,7 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                           min={1}
                           max={100}
                           step="0.1"
+                          {...positiveNumericInputProps()}
                           disabled={isReadOnly}
                           placeholder="Ej. 80"
                           className={INPUT_CLASS}
@@ -899,7 +914,9 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                           name="maxFailedSubjects"
                           type="number"
                           min={0}
+                          max={99}
                           step={1}
+                          {...positiveNumericInputProps({ allowDecimal: false })}
                           disabled={isReadOnly}
                           placeholder="Ej. 1"
                           className={INPUT_CLASS}
@@ -944,7 +961,10 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                           id="englishPassingGrade"
                           name="englishPassingGrade"
                           type="number"
+                          min={0.01}
+                          max={5}
                           step="0.01"
+                          {...positiveNumericInputProps()}
                           disabled={isReadOnly}
                           placeholder={`Ej. ${values.passingGrade}`}
                           className={INPUT_CLASS}

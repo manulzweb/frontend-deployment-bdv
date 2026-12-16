@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roundToDecimals, simulateGrades, type GradeSimulationConfig } from "./gradeCalculator";
+import { sanitizePositiveNumericText } from "./numericInput";
 
 const config = (overrides: Partial<GradeSimulationConfig> = {}): GradeSimulationConfig => ({
   modelType: "CUTOFFS",
@@ -84,5 +85,37 @@ describe("simulateGrades (simulador de Leonardo, HU-03)", () => {
   it("redondea con los decimales del modelo", () => {
     expect(roundToDecimals(3.25, 1)).toBe(3.3);
     expect(roundToDecimals(3.245, 2)).toBe(3.25);
+  });
+
+  it("ignora notas negativas, NaN o fuera de la escala en el simulador", () => {
+    expect(simulateGrades(config({ modelType: "SINGLE_GRADE" }), [], -2)).toMatchObject({
+      estimatedGrade: null,
+      finalGrade: null,
+      outcome: null,
+      reportedCount: 0,
+    });
+    expect(simulateGrades(config({ modelType: "SINGLE_GRADE" }), [], 6)).toMatchObject({
+      estimatedGrade: null,
+      finalGrade: null,
+      outcome: null,
+      reportedCount: 0,
+    });
+    expect(
+      simulateGrades(config(), [
+        { position: 1, value: -1 },
+        { position: 2, value: 4 },
+        { position: 3, value: 5.5 },
+      ], null),
+    ).toMatchObject({
+      estimatedGrade: 4,
+      finalGrade: null,
+      reportedCount: 1,
+    });
+  });
+
+  it("limpia letras y signos negativos en texto numérico", () => {
+    expect(sanitizePositiveNumericText("-3.5abc")).toBe("3.5");
+    expect(sanitizePositiveNumericText("1e2+4")).toBe("124");
+    expect(sanitizePositiveNumericText("2.5", { allowDecimal: false })).toBe("25");
   });
 });
