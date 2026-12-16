@@ -6,6 +6,7 @@ const SIZE_CLASSES = {
   md: "max-w-lg",
   "2xl": "max-w-2xl",
   "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
 } as const;
 
 interface ModalProps {
@@ -18,6 +19,10 @@ interface ModalProps {
   size?: keyof typeof SIZE_CLASSES;
   /** `brand`: navy header with the green bottom line, like the student detail drawer. */
   tone?: "default" | "brand";
+  /** Blurs the page behind the backdrop. */
+  blurBackdrop?: boolean;
+  /** Replaces the default padding of the body, for content that lays out its own scroll and footer. */
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -31,6 +36,8 @@ export function Modal({
   closeDisabled = false,
   size,
   tone = "default",
+  blurBackdrop = false,
+  bodyClassName = "p-6 sm:px-8 sm:py-6",
 }: ModalProps) {
   const resolvedSize = size ?? (wide ? "3xl" : "md");
   const isBrand = tone === "brand";
@@ -42,7 +49,7 @@ export function Modal({
       closeOnOutsidePress={false}
       onOpenChange={(open) => { if (!open) onClose(); }}
     >
-      <DialogBackdrop className="bg-black/50 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none" />
+      <DialogBackdrop className={`bg-black/50 ${blurBackdrop ? "backdrop-blur-[3px]" : ""} transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none`} />
       <DialogContent className={`w-[calc(100%-2rem)] gap-0 rounded-panel border-0 bg-surface p-0 text-ink shadow-xl transition-[transform,opacity] duration-150 ease-out data-starting-style:[transform:translateY(6px)] data-starting-style:opacity-0 data-ending-style:[transform:translateY(6px)] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none ${SIZE_CLASSES[resolvedSize]}`}>
         <div
           className={
@@ -74,7 +81,7 @@ export function Modal({
             <X className="h-5 w-5" />
           </DialogClose>
         </div>
-        <div className="p-6 sm:px-8 sm:py-6">{children}</div>
+        <div className={bodyClassName}>{children}</div>
       </DialogContent>
     </Dialog>
   );

@@ -3,6 +3,7 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatsCards } from "../components/StatsCards";
 import { StudentDetailDrawer } from "../components/StudentDetailDrawer";
 import { StudentFilters } from "../components/StudentFilters";
+import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
 import { StudentsTable } from "../components/StudentsTable";
 import { EMPTY_STUDENT_FILTERS, STUDENTS_PAGE_SIZE } from "../constants/status";
 import { studentService } from "../services/studentService";
@@ -59,6 +60,10 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [viewedStudent, setViewedStudent] = useState<Student | null>(null);
+  // Bumped on every opening so the follow-up form starts empty on the first tab.
+  const [followUpSession, setFollowUpSession] = useState(0);
+  const [followUpStudent, setFollowUpStudent] = useState<Student | null>(null);
+  const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
 
   // Headline counts: the totals of two one-row queries, so no student data is downloaded.
   useEffect(() => {
@@ -151,6 +156,19 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
           setViewedStudent(student);
           setIsDrawerOpen(true);
         }}
+        onNewFollowUp={(student) => {
+          setFollowUpStudent(student);
+          setFollowUpSession((value) => value + 1);
+          setIsFollowUpOpen(true);
+        }}
+      />
+
+      <FollowUpModal
+        key={followUpSession}
+        isOpen={isFollowUpOpen}
+        onClose={() => setIsFollowUpOpen(false)}
+        student={followUpStudent}
+        institutionName={followUpStudent ? nameOf(followUpStudent.iesId) : ""}
       />
 
       <StudentDetailDrawer
