@@ -110,9 +110,9 @@ export function BeneficiariesPage() {
             }} />
         </label>
       </div>
-      {(catalogError || institutionError) && <p role="alert" className="text-risk-high">No se pudo cargar el catálogo. {catalogError || institutionError}</p>}
+      {(catalogError || institutionError) && <p role="alert" className="text-danger-ink">No se pudo cargar el catálogo. {catalogError || institutionError}</p>}
       {(status || importedRows !== undefined) && (
-        <p role="status" className="rounded-control border border-secondary/25 bg-secondary-soft px-4 py-3 text-sm font-semibold text-secondary">
+        <p role="status" className="rounded-control border border-secondary/25 bg-secondary-soft px-4 py-3 text-sm font-semibold text-success-ink">
           {status || (importedRows === 1 ? "Se importó 1 beneficiario correctamente." : "Se importaron " + importedRows + " beneficiarios correctamente.")}
         </p>
       )}
@@ -121,7 +121,7 @@ export function BeneficiariesPage() {
           <h2>Listado de beneficiarios</h2>
           {result && <p className="mt-1 text-sm text-muted">{result.pagination.total} beneficiarios registrados{importedRows ? " · " + importedRows + " incorporados en esta carga" : ""}</p>}
         </div>
-        {error && <p role="alert" className="border-t border-line p-5 text-sm text-risk-high">
+        {error && <p role="alert" className="border-t border-line p-5 text-sm text-danger-ink">
           {error}
         </p>}
         {!result && !error && <p role="status" className="border-t border-line p-5 text-sm text-muted">Cargando beneficiarios…</p>}

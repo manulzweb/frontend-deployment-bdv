@@ -39,7 +39,7 @@ function DateField({ name, label }: { name: string; label: string }) {
         {label}
       </label>
       <Field id={name} name={name} type="date" className={INPUT_CLASS} />
-      <ErrorMessage name={name} component="p" className="mt-1 text-xs text-risk-high" />
+      <ErrorMessage name={name} component="p" className="mt-1 text-xs text-danger-ink" />
     </div>
   );
 }
@@ -94,7 +94,7 @@ function WindowList({ name, legend, itemLabel, windows }: WindowListProps) {
                     type="button"
                     onClick={() => remove(index)}
                     aria-label={`Quitar ${itemLabel(index).toLowerCase()}`}
-                    className="inline-flex items-center gap-1 text-xs text-risk-high hover:underline"
+                    className="inline-flex items-center gap-1 text-xs text-danger-ink hover:underline"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Quitar
@@ -115,7 +115,7 @@ function WindowList({ name, legend, itemLabel, windows }: WindowListProps) {
             <button
               type="button"
               onClick={() => push({ ...EMPTY_WINDOW })}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-secondary hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-success-ink hover:underline"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Agregar ventana
@@ -182,7 +182,7 @@ export function PeriodFormModal({ isOpen, onClose, onSuccess, period }: PeriodFo
         {({ isSubmitting, status, values }) => (
           <Form className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
             {status && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-danger-ink">
                 {status}
               </div>
             )}
@@ -192,7 +192,7 @@ export function PeriodFormModal({ isOpen, onClose, onSuccess, period }: PeriodFo
                 Código del periodo
               </label>
               <Field id="code" name="code" type="text" placeholder="Ej. 2027-01" className={INPUT_CLASS} />
-              <ErrorMessage name="code" component="p" className="mt-1 text-xs text-risk-high" />
+              <ErrorMessage name="code" component="p" className="mt-1 text-xs text-danger-ink" />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -228,7 +228,7 @@ export function PeriodFormModal({ isOpen, onClose, onSuccess, period }: PeriodFo
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {isSubmitting ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear periodo"}
               </button>

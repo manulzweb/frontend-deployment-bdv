@@ -222,7 +222,7 @@ function StudentDetail({ student, institutionName, onUpdated, isSubmitting, setI
           {feedbackMessage && (
             <p
               role="status"
-              className="rounded-control border border-secondary/30 bg-secondary-soft px-3 py-2 text-[12px] text-ink"
+              className="rounded-control border border-secondary/30 bg-secondary-soft px-3 py-2 text-xs text-ink"
             >
               {feedbackMessage}
             </p>
@@ -236,13 +236,13 @@ function StudentDetail({ student, institutionName, onUpdated, isSubmitting, setI
               {errorMessage && (
                 <p
                   id="student-change-error" role="alert"
-                  className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-[12px] text-ink"
+                  className="rounded-control border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-xs text-ink"
                 >
                   {errorMessage}
                 </p>
               )}
 
-              <label className="text-[12px] text-muted" htmlFor="student-next-status">
+              <label className="text-xs text-muted" htmlFor="student-next-status">
                 Nuevo estado
                 <select
                   id="student-next-status"
@@ -261,7 +261,7 @@ function StudentDetail({ student, institutionName, onUpdated, isSubmitting, setI
                 </select>
               </label>
 
-              <label className="text-[12px] text-muted" htmlFor="student-status-date">
+              <label className="text-xs text-muted" htmlFor="student-status-date">
                 Fecha efectiva
                 <input
                   id="student-status-date"
@@ -274,7 +274,7 @@ function StudentDetail({ student, institutionName, onUpdated, isSubmitting, setI
                 />
               </label>
 
-              <label className="text-[12px] text-muted" htmlFor="student-status-reason">
+              <label className="text-xs text-muted" htmlFor="student-status-reason">
                 Motivo
                 <textarea
                   id="student-status-reason"

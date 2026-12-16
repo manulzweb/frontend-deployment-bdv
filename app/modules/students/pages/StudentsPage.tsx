@@ -126,7 +126,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
       </div>
 
       {errorMessage && (
-        <p role="alert" className="rounded-[10px] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+        <p role="alert" className="rounded-[10px] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">
           {errorMessage}
         </p>
       )}

@@ -42,7 +42,7 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
     <section aria-labelledby="students-table-title" aria-busy={isLoading} className="overflow-hidden rounded-xl border border-line bg-surface">
       <div className="p-4">
         <h2 id="students-table-title" className="text-base text-ink">Listado de estudiantes</h2>
-        <p className="mt-0.5 text-[11px] text-muted">
+        <p className="mt-0.5 text-xs text-muted">
           {pagination ? `${formatNumber(pagination.total)} estudiantes coinciden con los filtros` : " "}
         </p>
       </div>
@@ -55,7 +55,7 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
                 <th
                   key={h.label}
                   scope="col"
-                  className={`${h.width} border-b border-line bg-canvas px-3.5 py-2.5 font-sans text-[10px] font-bold tracking-[0.04em] text-muted`}
+                  className={`${h.width} border-b border-line bg-canvas px-3.5 py-2.5 font-sans text-xs font-bold tracking-[0.04em] text-muted`}
                 >
                   {h.label}
                 </th>
@@ -82,12 +82,12 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
                 <td className={cell}><RiskBadge level={s.risk?.overall} /></td>
                 <th scope="row" className={`${cell} font-sans font-normal`}>
                   <div className="flex items-center gap-2.5">
-                    <span className="grid size-[30px] flex-none place-items-center rounded-full bg-secondary-soft text-[10px] font-bold text-secondary">
+                    <span className="grid size-[30px] flex-none place-items-center rounded-full bg-secondary-soft text-xs font-bold text-success-ink">
                       {getInitials(s.fullName)}
                     </span>
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-ink">{s.fullName}</span>
-                      <span className="block truncate text-[10px] text-muted">
+                      <span className="block truncate text-xs text-muted">
                         Doc. {s.documentNumber} · {s.email}
                       </span>
                     </span>
@@ -102,7 +102,7 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
                     type="button"
                     aria-label={`Ver detalle de ${s.fullName}`}
                     onClick={() => onView(s)}
-                    className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-secondary hover:opacity-80"
+                    className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-success-ink hover:opacity-80"
                   >
                     <Eye size={15} aria-hidden="true" />
                   </button>

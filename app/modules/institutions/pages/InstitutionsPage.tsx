@@ -81,7 +81,7 @@ export function InstitutionsPage({
 
     return (
       <section className="mx-auto max-w-4xl space-y-6 p-6">
-        <h1>Mi Institución</h1>
+        <h1>Mi institución</h1>
         {!userInstitutionId ? (
           <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center">
             <p className="font-medium text-ink">

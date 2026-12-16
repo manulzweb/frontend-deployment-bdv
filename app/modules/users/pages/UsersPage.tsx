@@ -73,7 +73,7 @@ export function UsersPage() {
       </div>
 
       {notice && <p className="form-success" role="status">{notice}</p>}
-      {error && <div role="alert" className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">{error}</div>}
+      {error && <div role="alert" className="rounded-[var(--radius-control)] border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">{error}</div>}
 
       <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface">
         <table className="w-full text-left text-sm">
@@ -94,8 +94,8 @@ export function UsersPage() {
                   <td className="px-4 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {student ? <span className="text-xs text-muted">Se gestiona con su beneficiario</span> : <>
-                      <button type="button" onClick={() => { setEditing(user); setFormOpen(true); }} className="px-2 py-1 font-medium text-secondary hover:underline">Editar</button>
-                      {!self && <button type="button" onClick={() => setStatusTarget(user)} className="px-2 py-1 font-medium text-secondary hover:underline">{user.status === "ACTIVE" ? "Desactivar" : "Activar"}</button>}
+                      <button type="button" onClick={() => { setEditing(user); setFormOpen(true); }} className="px-2 py-1 font-medium text-success-ink hover:underline">Editar</button>
+                      {!self && <button type="button" onClick={() => setStatusTarget(user)} className="px-2 py-1 font-medium text-success-ink hover:underline">{user.status === "ACTIVE" ? "Desactivar" : "Activar"}</button>}
                     </>}
                   </td>
                 </tr>

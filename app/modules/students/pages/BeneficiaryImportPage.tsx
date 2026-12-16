@@ -99,7 +99,7 @@ export function BeneficiaryImportPage() {
                 setDragging(false);
                 void selectFile(event.dataTransfer.files[0]);
               }}>
-              <span className="mx-auto rounded border border-line bg-surface px-3 py-1 text-[10px] text-muted">XLSX</span>
+              <span className="mx-auto rounded border border-line bg-surface px-3 py-1 text-xs text-muted">XLSX</span>
               <p className="text-sm font-semibold">Arrastra tu archivo aquí</p>
               <p className="text-xs text-muted">Formato admitido .xlsx</p>
               <button className={primaryButton} onClick={() => picker.current?.click()}>Seleccionar archivo</button>
@@ -117,7 +117,7 @@ export function BeneficiaryImportPage() {
                 <li>Verifica que cada programa corresponda a su IES.</li>
               </ul>
               <a className={secondaryButton + " inline-block"} href="/beneficiarios-plantilla.xlsx" download>Descargar plantilla</a>
-              {import.meta.env.DEV && <a className="block text-sm font-semibold text-secondary underline" href="/beneficiarios-prueba.xlsx" download>Descargar archivo de prueba</a>}
+              {import.meta.env.DEV && <a className="block text-sm font-semibold text-success-ink underline" href="/beneficiarios-prueba.xlsx" download>Descargar archivo de prueba</a>}
             </div>
           </aside>
         </div>
@@ -132,13 +132,13 @@ export function BeneficiaryImportPage() {
         </section>
       )}
 
-      {error && <p role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">{error}</p>}
+      {error && <p role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">{error}</p>}
       {validation && (
         <section className={panel + " space-y-4"}>
           <h2>Resultado de validación</h2>
           {validation.rejectedRows > 0 ? (
             <>
-              <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+              <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">
                 <p className="font-semibold">{imported === undefined ? "Corrige " + validation.rejectedRows + " filas para continuar" : imported + " registros importados · " + validation.rejectedRows + " rechazados"}</p>
                 <p>{imported === undefined ? "Actualiza los datos en el archivo de Excel y vuelve a cargarlo." : "Para reintentar, sube únicamente las filas rechazadas después de corregirlas."}</p>
               </div>
@@ -158,7 +158,7 @@ export function BeneficiaryImportPage() {
           ) : validation.validRows > 0 ? (
             <>
               <div role="status" className="rounded-control border border-secondary/25 bg-secondary-soft px-4 py-3 text-sm text-ink">
-                <p className="font-semibold text-secondary">{validation.validRows} {validation.validRows === 1 ? "beneficiario listo" : "beneficiarios listos"} para importar</p>
+                <p className="font-semibold text-success-ink">{validation.validRows} {validation.validRows === 1 ? "beneficiario listo" : "beneficiarios listos"} para importar</p>
                 <p>Al confirmar, los registros se añadirán al listado de beneficiarios.</p>
               </div>
               <div className="flex justify-end">

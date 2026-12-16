@@ -18,7 +18,7 @@ interface StudentFiltersProps {
 function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={className}>
-      <span className="mb-[5px] block text-[11px] font-bold text-ink">{label}</span>
+      <span className="mb-[5px] block text-xs font-bold text-ink">{label}</span>
       {children}
     </label>
   );
@@ -33,9 +33,9 @@ export function StudentFilters({ filters, institutions, showInstitutionFilter, o
       <div className="mb-3.5 flex justify-between gap-3">
         <div>
           <h2 id="student-filters-title" className="text-base text-ink">Filtros de búsqueda</h2>
-          <p className="mt-0.5 text-[11px] text-muted">Combina criterios para encontrar estudiantes específicos.</p>
+          <p className="mt-0.5 text-xs text-muted">Combina criterios para encontrar estudiantes específicos.</p>
         </div>
-        <button type="button" onClick={onClear} className="self-start text-[11px] font-bold text-secondary hover:underline">
+        <button type="button" onClick={onClear} className="self-start text-xs font-bold text-success-ink hover:underline">
           Limpiar filtros
         </button>
       </div>

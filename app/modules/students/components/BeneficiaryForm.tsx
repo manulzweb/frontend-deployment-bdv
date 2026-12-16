@@ -136,7 +136,7 @@ export function BeneficiaryForm({
       <span
         id={field + "-error"}
         role="alert"
-        className="mt-1 block text-risk-high"
+        className="mt-1 block text-danger-ink"
       >
         {errors[field]}
       </span>
@@ -287,7 +287,7 @@ export function BeneficiaryForm({
         </fieldset>
         <p className="text-sm text-muted">Todos los campos son obligatorios.</p>
         {error && (
-          <p role="alert" className="text-sm text-risk-high">
+          <p role="alert" className="text-sm text-danger-ink">
             {error}
           </p>
         )}

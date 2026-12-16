@@ -29,7 +29,7 @@ function SidebarItem({
       />
       <span className="flex-1">{label}</span>
       {count !== undefined && (
-        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-[9px] font-bold">
+        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-xs font-bold">
           {count}
         </span>
       )}
@@ -59,7 +59,7 @@ export function Sidebar() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const sectionTitle =
-    "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
+    "mb-2 font-display text-xs leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
   return (
     <aside className="flex flex-col bg-brand-blue text-[#aec7d7] md:sticky md:top-0 md:h-dvh md:self-start">
