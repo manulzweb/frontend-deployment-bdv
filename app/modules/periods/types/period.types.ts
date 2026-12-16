@@ -75,6 +75,28 @@ export interface PeriodIesConfig {
   closed: boolean;
   closedAt: string | null;
   closingReason: string | null;
+  closureRequestedAt: string | null;
+  closureRequestedById: string | null;
+  closureRequestReason: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PeriodIesFilters {
+  pendingClosure?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+/** Body of `POST /academic-periods/:id/reopen`. */
+export interface ReopenPeriodPayload {
+  reason: string;
+  gradeDeadline: string;
+  endDate?: string;
+}
+
+export interface ReopenPeriodFormValues {
+  reason: string;
+  gradeDeadline: string;
+  endDate: string;
 }

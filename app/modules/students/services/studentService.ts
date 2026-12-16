@@ -1,7 +1,27 @@
+import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
-import type { Student, StudentListResponse, StudentQuery } from "../types/student.types";
+import { parsePage } from "~/shared/api/pagination";
+import type { Student, StudentListResponse, StudentQuery, StudentStatusPayload, StudentUpdatePayload } from "../types/student.types";
 
 const ENDPOINT = "/beneficiaries";
+
+/** Beneficiario tal como lo devuelve el backend (`beneficiaryResponseSchema`). */
+const studentSchema = z.object({
+  id: z.string().min(1),
+  fullName: z.string(),
+  documentNumber: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  originSchool: z.string(),
+  iesId: z.string(),
+  programId: z.string(),
+  currentSemester: z.number().int(),
+  admissionDate: z.string(),
+  cohortYear: z.number().int(),
+  status: z.enum(["ACTIVE", "DEFERRED", "SUSPENDED", "BENEFIT_LOST", "WITHDRAWN", "GRADUATED", "CONDONED"]),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
 
 function toQueryString(query: StudentQuery): string {
   const params = new URLSearchParams();
@@ -14,12 +34,31 @@ function toQueryString(query: StudentQuery): string {
 }
 
 export const studentService = {
-  /** Paginated list; the backend limits an operator to the students of their IES. */
-  getAll(query: StudentQuery = {}): Promise<StudentListResponse> {
-    return httpClient.get<StudentListResponse>(`${ENDPOINT}${toQueryString(query)}`);
+  /**
+   * Una página de beneficiarios; el backend limita al operador a los de su IES.
+   * El backend responde `{ data, meta }`; las páginas usan `pagination`.
+   */
+  async getAll(query: StudentQuery = {}): Promise<StudentListResponse> {
+    const body = await httpClient.get<unknown>(`${ENDPOINT}${toQueryString(query)}`);
+    const { data, meta } = parsePage(studentSchema, body, "beneficiarios");
+    const students: Student[] = data;
+    return {
+      data: students,
+      pagination: { page: meta.page, limit: meta.limit, total: meta.total, totalPages: meta.totalPages },
+    };
   },
 
   getById(id: string): Promise<Student> {
     return httpClient.get<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`);
+  },
+  update(id: string, data: StudentUpdatePayload): Promise<Student> {
+    return httpClient.patch<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`, data);
+  },
+
+  updateStatus(id: string, data: StudentStatusPayload): Promise<Student> {
+    return httpClient.patch<Student>(
+      `${ENDPOINT}/${encodeURIComponent(id)}/status`,
+      data,
+    );
   },
 };

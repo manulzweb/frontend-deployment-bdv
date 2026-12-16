@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { institutionService } from "~/modules/institutions/services/institutionService";
-import type { Institution } from "~/modules/institutions/types/institution.types";
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
 import { beneficiaryService, type Program } from "../services/beneficiaryService";
@@ -11,7 +10,7 @@ const filterClass = "mt-1 h-11 w-full rounded-control border border-line bg-surf
 const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria"];
 
 export function BeneficiariesPage() {
-  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const { institutions, nameOf, error: institutionError } = useInstitutions();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [search, setSearch] = useState("");
@@ -28,10 +27,9 @@ export function BeneficiariesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([institutionService.getAll(), beneficiaryService.programs(controller.signal)])
-      .then(([ies, catalog]) => {
+    beneficiaryService.programs(controller.signal)
+      .then((catalog) => {
         if (controller.signal.aborted) return;
-        setInstitutions(ies);
         setPrograms(catalog);
       })
       .catch((error: Error) => {
@@ -101,7 +99,7 @@ export function BeneficiariesPage() {
           <select className={filterClass} value={programId} onChange={(event) => { setProgramId(event.target.value); setPage(1); }}>
             <option value="">Todos los programas</option>
             {programs.filter((program) => !iesId || program.iesId === iesId).map((program) => (
-              <option key={program.id} value={program.id}>{program.name}{!iesId && " · " + (institutions.find((ies) => ies.id === program.iesId)?.name ?? program.iesId)}</option>
+              <option key={program.id} value={program.id}>{program.name}{!iesId && " · " + nameOf(program.iesId)}</option>
             ))}
           </select>
         </label>
@@ -112,7 +110,7 @@ export function BeneficiariesPage() {
             }} />
         </label>
       </div>
-      {catalogError && <p role="alert" className="text-risk-high">No se pudo cargar el catálogo. {catalogError}</p>}
+      {(catalogError || institutionError) && <p role="alert" className="text-risk-high">No se pudo cargar el catálogo. {catalogError || institutionError}</p>}
       {(status || importedRows !== undefined) && (
         <p role="status" className="rounded-control border border-secondary/25 bg-secondary-soft px-4 py-3 text-sm font-semibold text-secondary">
           {status || (importedRows === 1 ? "Se importó 1 beneficiario correctamente." : "Se importaron " + importedRows + " beneficiarios correctamente.")}
@@ -138,8 +136,8 @@ export function BeneficiariesPage() {
                   <tr key={row.id} className="border-t border-line">
                     <th scope="row" className="px-5 py-5 font-semibold">{row.fullName}</th>
                     <td className="px-5 py-5">{row.documentNumber}</td>
-                    <td className="px-5 py-5">{institutions.find((ies) => ies.id === row.iesId)?.name ?? row.iesId}</td>
-                    <td className="px-5 py-5">{programs.find((program) => program.id === row.programId)?.name ?? row.programId}</td>
+                    <td className="px-5 py-5">{nameOf(row.iesId)}</td>
+                    <td className="px-5 py-5">{programs.find((program) => program.id === row.programId)?.name ?? "Programa no disponible"}</td>
                     <td className="px-5 py-5">{row.currentSemester}.º</td>
                     <td className="px-5 py-5">{row.cohortYear}</td>
                   </tr>

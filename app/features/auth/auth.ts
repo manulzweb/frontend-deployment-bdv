@@ -1,4 +1,5 @@
-import { errorApiSchema, passwordSchema, tokenSchema, usuarioSchema, type Usuario } from "./schemas";
+import { apiUrlConfigurada } from "~/shared/config/env";
+import { CODIGOS_ERROR, errorApiSchema, passwordSchema, tokenSchema, usuarioSchema, type Usuario } from "./schemas";
 
 export type { Alcance, Permiso, Rol, Usuario } from "./schemas";
 
@@ -17,17 +18,25 @@ let jwt: string | null = null;
 let usuario: Usuario | null = null;
 let renewal: Promise<boolean> | null = null;
 let csrfToken: string | null = null;
-let csrfDisponible = true;
 const oyentes = new Set<(usuario: Usuario | null) => void>();
 
 export class AuthError extends Error {
   constructor(message: string, public status: number, public code?: string) { super(message); this.name = "AuthError"; }
 }
 
-export function baseUrl(): string {
-  const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, "");
-  if (!apiUrl) throw new AuthError("Falta configurar VITE_API_URL.", 0);
-  return apiUrl;
+/**
+ * Base de la API (`…/api/v1`): ahí viven /auth/*, /csrf-token y los módulos de negocio.
+ * VITE_API_URL puede ser la raíz del backend (http://localhost:3002) o la base (…/api/v1);
+ * sin valor se usa el mismo origen, que en desarrollo el proxy de Vite reenvía al backend.
+ */
+export function apiBaseUrl(): string {
+  const raiz = apiUrlConfigurada().trim().replace(/\/+$/, "").replace(/\/api(?:\/v\d+)?$/, "");
+  return `${raiz}/api/v1`;
+}
+
+/** Solo se adjunta el JWT a la API configurada, nunca a otro origen. */
+function esUrlDeLaApi(url: string): boolean {
+  return url.startsWith(`${apiBaseUrl()}/`);
 }
 
 function setUsuario(valor: Usuario | null) {
@@ -46,7 +55,8 @@ export function onSesionCambia(oyente: (usuario: Usuario | null) => void): () =>
 export async function errorFrom(response: Response): Promise<AuthError> {
   const parsed = errorApiSchema.safeParse(await response.clone().json().catch(() => null));
   const body = parsed.success ? parsed.data : { code: undefined, message: undefined };
-  if (body.code === "cuenta_mal_configurada") return new AuthError("Contacte al administrador.", 401, body.code);
+  if (body.code === CODIGOS_ERROR.cuentaMalConfigurada) return new AuthError("Tu cuenta no está configurada correctamente. Contacta al administrador.", response.status, body.code);
+  if (body.code === CODIGOS_ERROR.cuentaInactiva) return new AuthError("Tu cuenta está inactiva. Contacta al administrador.", response.status, body.code);
   if (response.status === 401) return new AuthError("Correo o contraseña incorrectos, o sesión vencida.", 401, body.code);
   if (response.status === 403) return new AuthError("No tiene permiso para realizar esta acción.", 403, body.code);
   if (response.status === 404) return new AuthError("No encontrado.", 404, body.code);
@@ -54,17 +64,10 @@ export async function errorFrom(response: Response): Promise<AuthError> {
   return new AuthError(body.message ?? "No se pudo completar la solicitud.", response.status, body.code);
 }
 
-async function pedirToken(): Promise<Response> {
-  // Contrato HU-24: GET /auth/token. La rama HU-21 usa POST /auth/refresh.
-  const response = await fetch(`${baseUrl()}/auth/token`, { credentials: "include" });
-  if (response.status !== 404) return response;
-  return fetch(`${baseUrl()}/auth/refresh`, { method: "POST", credentials: "include" });
-}
-
 export async function renovarToken(): Promise<boolean> {
   if (renewal) return renewal;
   renewal = (async () => {
-    const response = await pedirToken();
+    const response = await fetch(`${apiBaseUrl()}/auth/refresh`, { method: "POST", credentials: "include" });
     const parsed = response.ok ? tokenSchema.safeParse(await response.json().catch(() => null)) : null;
     if (!parsed?.success) { limpiarSesion(); return false; }
     jwt = parsed.data.token;
@@ -75,12 +78,10 @@ export async function renovarToken(): Promise<boolean> {
 
 const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** Token CSRF de doble envío (solo existe en la rama HU-21; si no hay endpoint se omite). */
+/** Token CSRF de doble envío que el backend exige en las escrituras fuera de /auth. */
 async function obtenerCsrf(forzar = false): Promise<string | null> {
-  if (!csrfDisponible) return null;
   if (csrfToken && !forzar) return csrfToken;
-  const response = await fetch(`${baseUrl()}/api/csrf-token`, { credentials: "include" });
-  if (response.status === 404) { csrfDisponible = false; return null; }
+  const response = await fetch(`${apiBaseUrl()}/csrf-token`, { credentials: "include" });
   const body = await response.json().catch(() => null) as { csrfToken?: unknown } | null;
   csrfToken = typeof body?.csrfToken === "string" ? body.csrfToken : null;
   return csrfToken;
@@ -92,7 +93,7 @@ async function obtenerCsrf(forzar = false): Promise<string | null> {
  * Solo acepta URLs del backend configurado, para no filtrar el JWT a otro origen.
  */
 export async function fetchAutenticado(url: string, init: RequestInit = {}): Promise<Response> {
-  if (!url.startsWith(`${baseUrl()}/`)) throw new Error("La URL no pertenece a la API configurada.");
+  if (!esUrlDeLaApi(url)) throw new Error("La URL no pertenece a la API configurada.");
   if (!jwt && !(await renovarToken())) throw new AuthError("Inicie sesión para continuar.", 401);
   const metodo = (init.method ?? "GET").toUpperCase();
   const escritura = !METODOS_SEGUROS.has(metodo);
@@ -109,20 +110,20 @@ export async function fetchAutenticado(url: string, init: RequestInit = {}): Pro
   let response = await call();
   if (response.status === 401) {
     const error = await errorFrom(response);
-    if (error.code === "cuenta_mal_configurada") throw error;
+    if (error.code === CODIGOS_ERROR.cuentaMalConfigurada || error.code === CODIGOS_ERROR.cuentaInactiva) throw error;
     if (!(await renovarToken())) throw new AuthError("La sesión venció. Inicie sesión de nuevo.", 401);
     response = await call();
-  } else if (response.status === 403 && escritura && (await errorFrom(response)).code === "INVALID_CSRF_TOKEN") {
+  } else if (response.status === 403 && escritura && (await errorFrom(response)).code === CODIGOS_ERROR.csrfInvalido) {
     csrf = await obtenerCsrf(true);
     response = await call();
   }
   return response;
 }
 
-/** Igual que `fetchAutenticado`, con ruta relativa y error tipado si la respuesta no es 2xx. */
+/** Igual que `fetchAutenticado`, con ruta relativa a `/api/v1` y error tipado si la respuesta no es 2xx. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("La ruta de API debe ser relativa.");
-  const response = await fetchAutenticado(`${baseUrl()}${path}`, init);
+  const response = await fetchAutenticado(`${apiBaseUrl()}${path}`, init);
   if (!response.ok) throw await errorFrom(response);
   return response;
 }
@@ -136,7 +137,7 @@ export async function obtenerUsuario(): Promise<Usuario> {
 }
 
 export async function login(email: string, password: string, rememberMe: boolean): Promise<Usuario> {
-  const response = await fetch(`${baseUrl()}/auth/login`, {
+  const response = await fetch(`${apiBaseUrl()}/auth/login`, {
     method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim().toLowerCase(), password, rememberMe }),
   });
@@ -146,19 +147,23 @@ export async function login(email: string, password: string, rememberMe: boolean
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  const response = await fetch(`${baseUrl()}/auth/forgot-password`, {
+  const response = await fetch(`${apiBaseUrl()}/auth/forgot-password`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email: email.trim().toLowerCase() }),
   });
   if (!response.ok) throw await errorFrom(response);
 }
 
+export const ENLACE_INVALIDO = "El enlace de recuperación no es válido, ya se usó o venció. Solicita uno nuevo.";
+
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   if (!validPassword(newPassword)) throw new AuthError("La contraseña no cumple la política de seguridad.", 400);
-  const response = await fetch(`${baseUrl()}/auth/reset-password`, {
+  const response = await fetch(`${apiBaseUrl()}/auth/reset-password`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, newPassword }),
   });
+  // La política ya se validó aquí: un 400 del backend significa enlace inválido, usado o vencido.
+  if (response.status === 400) throw new AuthError(ENLACE_INVALIDO, 400, "enlace_invalido");
   if (!response.ok) throw await errorFrom(response);
 }
 
@@ -167,13 +172,13 @@ export async function restaurarSesion(): Promise<Usuario | null> {
     if (!(await renovarToken())) return null;
     return await obtenerUsuario();
   } catch (error) {
-    if (error instanceof AuthError && error.code === "cuenta_mal_configurada") throw error;
+    if (error instanceof AuthError && (error.code === CODIGOS_ERROR.cuentaMalConfigurada || error.code === CODIGOS_ERROR.cuentaInactiva)) throw error;
     limpiarSesion(); return null;
   }
 }
 
 export async function logout(): Promise<void> {
-  try { await fetch(`${baseUrl()}/auth/logout`, { method: "POST", credentials: "include" }); }
+  try { await fetch(`${apiBaseUrl()}/auth/logout`, { method: "POST", credentials: "include" }); }
   finally { limpiarSesion(); }
 }
 

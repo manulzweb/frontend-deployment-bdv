@@ -8,7 +8,6 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": { target: backend, changeOrigin: true },
-      "/auth": { target: backend, changeOrigin: true },
     },
   },
   plugins: [tailwindcss(), reactRouter()],

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { ExtendDeadlineModal } from "../components/ExtendDeadlineModal";
 import { PeriodFormModal } from "../components/PeriodFormModal";
+import { PeriodIesModal } from "../components/PeriodIesModal";
 import { PeriodTable } from "../components/PeriodTable";
+import { ReopenPeriodModal } from "../components/ReopenPeriodModal";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
 
@@ -21,6 +23,15 @@ export function PeriodsPage() {
     null,
   );
   const [periodToExtend, setPeriodToExtend] = useState<AcademicPeriod | null>(
+    null,
+  );
+  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
+  const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
+  const [periodToReopen, setPeriodToReopen] = useState<AcademicPeriod | null>(
+    null,
+  );
+  const [isIesModalOpen, setIsIesModalOpen] = useState(false);
+  const [periodForIes, setPeriodForIes] = useState<AcademicPeriod | null>(
     null,
   );
 
@@ -127,8 +138,9 @@ export function PeriodsPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar por código"
             placeholder="Buscar por código (ej. 2027-01)..."
-            className="w-full rounded-control border border-line bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none"
+            className="w-full rounded-control border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
           />
         </div>
 
@@ -138,7 +150,7 @@ export function PeriodsPage() {
             setStatusFilter(e.target.value as PeriodStatus | "")
           }
           aria-label="Filtrar por estado"
-          className="rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none sm:w-48"
+          className="rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
         >
           <option value="">Todos los estados</option>
           <option value="SCHEDULED">Programado</option>
@@ -148,13 +160,13 @@ export function PeriodsPage() {
       </div>
 
       {feedbackMessage && (
-        <div className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-secondary">
+        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-ink">
           {feedbackMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-risk-high">
+        <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-ink">
           {errorMessage}
         </div>
       )}
@@ -169,6 +181,17 @@ export function PeriodsPage() {
         onExtendDeadline={(period) => {
           setFeedbackMessage(null);
           setPeriodToExtend(period);
+          setIsExtendModalOpen(true);
+        }}
+        onReopenPeriod={(period) => {
+          setFeedbackMessage(null);
+          setPeriodToReopen(period);
+          setIsReopenModalOpen(true);
+        }}
+        onManageIes={(period) => {
+          setFeedbackMessage(null);
+          setPeriodForIes(period);
+          setIsIesModalOpen(true);
         }}
       />
 
@@ -187,8 +210,8 @@ export function PeriodsPage() {
       />
 
       <ExtendDeadlineModal
-        isOpen={Boolean(periodToExtend)}
-        onClose={() => setPeriodToExtend(null)}
+        isOpen={isExtendModalOpen}
+        onClose={() => setIsExtendModalOpen(false)}
         onSuccess={() => {
           setFeedbackMessage(
             "Plazo ampliado correctamente para la institución seleccionada.",
@@ -196,6 +219,23 @@ export function PeriodsPage() {
           fetchPeriods();
         }}
         period={periodToExtend}
+      />
+
+      <ReopenPeriodModal
+        isOpen={isReopenModalOpen}
+        onClose={() => setIsReopenModalOpen(false)}
+        onSuccess={() => {
+          setFeedbackMessage("Periodo reabierto correctamente.");
+          fetchPeriods();
+        }}
+        period={periodToReopen}
+      />
+
+      <PeriodIesModal
+        isOpen={isIesModalOpen}
+        onClose={() => setIsIesModalOpen(false)}
+        onChanged={fetchPeriods}
+        period={periodForIes}
       />
     </section>
   );

@@ -47,6 +47,18 @@ export interface Student {
   risk?: StudentRiskProfile;
 }
 
+/** Body of `PATCH /beneficiaries/:id`. */
+export type StudentUpdatePayload = Partial<
+  Pick<Student, "fullName" | "email" | "phone" | "originSchool" | "admissionDate">
+>;
+
+/** Body of `PATCH /beneficiaries/:id/status`. */
+export interface StudentStatusPayload {
+  status: StudentStatus;
+  reason: string;
+  effectiveDate: string;
+}
+
 export interface Pagination {
   page: number;
   limit: number;

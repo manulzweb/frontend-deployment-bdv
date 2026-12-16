@@ -1,3 +1,4 @@
+import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { primaryButton, secondaryButton } from "../components/BeneficiaryForm";
@@ -17,7 +18,7 @@ function describeError(message: string) {
   if (/email is already registered/i.test(message)) return "Este correo electrónico ya está registrado.";
   if (/email is repeated/i.test(message)) return "Este correo electrónico está repetido en el archivo.";
   if (/program.*(?:not found|does not exist)/i.test(message)) return "El programa no pertenece a la institución indicada o no está disponible.";
-  return message;
+  return sanitizeApiMessage(message) || "Revisa los datos de esta fila.";
 }
 
 export function BeneficiaryImportPage() {

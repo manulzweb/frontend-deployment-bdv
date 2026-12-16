@@ -1,6 +1,10 @@
 services:
   frontend:
-    build: ./
+    build:
+      context: ./
+      args:
+        # URL del backend tal como la ve el navegador (no el nombre del contenedor).
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3002}
     container_name: frontend
     ports:
-      - ${PORT}:3000
+      - ${PORT:-3000}:3000

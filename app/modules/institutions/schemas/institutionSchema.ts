@@ -1,4 +1,5 @@
 import * as Yup from "yup";
+import type { InstitutionStatus } from "../types/institution.types";
 
 /** Limits mirror the backend `createIesSchema`. */
 export const institutionValidationSchema = Yup.object({
@@ -16,12 +17,11 @@ export const institutionValidationSchema = Yup.object({
   email: Yup.string().trim().email("Ingresa un correo válido"),
   phone: Yup.string().trim().max(30, "Máximo 30 caracteres"),
   address: Yup.string().trim().max(200, "Máximo 200 caracteres"),
+  reason: Yup.string().trim().max(500, "Máximo 500 caracteres"),
   website: Yup.string()
     .trim()
     .url("Ingresa una URL válida, con http:// o https://"),
-  // Optional: the backend does not store it on the IES (see HU-03).
-  gradingModelType: Yup.string().oneOf(
-    ["", "WEIGHTED_CUTS", "ACCUMULATED_CUTS", "PROGRESS_PERCENTAGE", "SINGLE_FINAL_GRADE"],
-    "Selecciona un tipo de calificación válido",
-  ),
+  status: Yup.mixed<InstitutionStatus>()
+    .oneOf(["DRAFT", "ACTIVE", "INACTIVE"], "Selecciona un estado válido")
+    .required("El estado es obligatorio"),
 });
