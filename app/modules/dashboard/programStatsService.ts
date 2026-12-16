@@ -1,12 +1,7 @@
-import { httpClient } from "~/shared/api/httpClient";
+import { programService } from "~/modules/programs/services/programService";
 
-export interface ProgramStats {
-  total: number;
-  active: number;
-  inactive: number;
-  linkedBeneficiaries: number;
-}
+export type { ProgramStats } from "~/modules/programs/types/program.types";
 
 export function getProgramStats(signal?: AbortSignal) {
-  return httpClient.get<ProgramStats>("/program-stats", { signal });
+  return programService.getStats(undefined, signal);
 }

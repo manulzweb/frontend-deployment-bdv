@@ -14,6 +14,30 @@ export interface Program {
   updatedAt: string;
 }
 
+/** `meta` of every paginated list of the backend. */
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface ProgramPage {
+  data: Program[];
+  meta: PageMeta;
+}
+
+/** Response of `GET /program-stats`. */
+export interface ProgramStats {
+  total: number;
+  active: number;
+  inactive: number;
+  linkedBeneficiaries: number;
+}
+
+/** Query params of `GET /programs`. */
 export interface ProgramFilters {
   iesId?: string;
   search?: string;
@@ -21,6 +45,13 @@ export interface ProgramFilters {
   active?: boolean;
   page?: number;
   limit?: number;
+}
+
+/** Values of the filters card; empty strings mean "all". */
+export interface ProgramFilterValues {
+  search: string;
+  schedule: ProgramSchedule | "";
+  status: "" | "ACTIVE" | "INACTIVE";
 }
 
 /** Body of `POST /programs`. */
@@ -48,6 +79,10 @@ export interface UpdateProgramStatusPayload {
 export interface ProgramFormValues {
   name: string;
   durationSemesters: string;
-  schedule: ProgramSchedule;
+  schedule: ProgramSchedule | "";
+  reason: string;
+}
+
+export interface ProgramStatusFormValues {
   reason: string;
 }

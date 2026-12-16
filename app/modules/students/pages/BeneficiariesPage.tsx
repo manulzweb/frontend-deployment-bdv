@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
-import { beneficiaryService, type Program } from "../services/beneficiaryService";
+import type { Program } from "~/modules/programs/types/program.types";
+import { beneficiaryService } from "../services/beneficiaryService";
 import { studentService } from "../services/studentService";
 import type { StudentListResponse } from "../types/student.types";
 

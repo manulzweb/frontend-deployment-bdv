@@ -1,118 +1,125 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
+import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { PROGRAM_REASON_MAX, programStatusSchema } from "../schemas/programSchema";
 import { programService } from "../services/programService";
-import type { Program } from "../types/program.types";
+import type { Program, ProgramStatusFormValues } from "../types/program.types";
+import {
+  cancelButtonClassName,
+  errorClassName,
+  footerClassName,
+  inputClassName,
+  labelClassName,
+  primaryButtonClassName,
+} from "./formStyles";
 
 interface ProgramStatusModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (program: Program) => void;
   program: Program | null;
 }
 
-const INPUT_CLASS =
-  "w-full rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary";
+function serverMessage(error: unknown, willActivate: boolean): string {
+  if (error instanceof ApiError && error.status === 409) {
+    return `El programa ya estaba ${willActivate ? "activo" : "inactivo"}. Recarga la página para ver su estado actual.`;
+  }
+  if (error instanceof ApiError && error.status === 404) {
+    return "El programa no existe o ya no está disponible. Recarga la página.";
+  }
+  if (error instanceof ApiError && error.status === 403) {
+    return "No tienes permiso para cambiar el estado de este programa.";
+  }
+  return error instanceof Error ? error.message : "No se pudo cambiar el estado del programa.";
+}
 
-export function ProgramStatusModal({
-  isOpen,
-  onClose,
-  onSuccess,
-  program,
-}: ProgramStatusModalProps) {
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setReason("");
-    setError(null);
-    setIsSubmitting(false);
-  }, [isOpen, program?.id]);
-
+/** Activates or deactivates a program; the reason is required and goes to the audit log. */
+export function ProgramStatusModal({ isOpen, onClose, onSuccess, program }: ProgramStatusModalProps) {
   if (!program) return null;
-
   const willActivate = !program.active;
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
+  const handleSubmit = async (
+    values: ProgramStatusFormValues,
+    { setStatus }: FormikHelpers<ProgramStatusFormValues>,
+  ) => {
+    setStatus(null);
     try {
-      await programService.updateStatus(program.id, {
+      const updated = await programService.updateStatus(program.id, {
         active: willActivate,
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
+        reason: values.reason.trim(),
       });
-      onSuccess();
+      onSuccess(updated);
       onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se pudo cambiar el estado del programa.",
-      );
-    } finally {
-      setIsSubmitting(false);
+    } catch (error) {
+      setStatus(serverMessage(error, willActivate));
     }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      closeDisabled={isSubmitting}
-      onClose={onClose}
-      title={willActivate ? "Activar programa" : "Desactivar programa"}
+    <Formik<ProgramStatusFormValues>
+      initialValues={{ reason: "" }}
+      validationSchema={programStatusSchema}
+      onSubmit={handleSubmit}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-muted">
-          {willActivate
-            ? `El programa "${program.name}" podrá recibir nuevos beneficiarios.`
-            : `El programa "${program.name}" dejará de admitir nuevos beneficiarios; los existentes se conservan.`}
-        </p>
-
-        {error && (
-          <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-ink">
-            {error}
-          </div>
-        )}
-
-        <div>
-          <label htmlFor="status-reason" className="mb-1.5 block text-sm font-medium text-ink">
-            Motivo (opcional)
-          </label>
-          <textarea
-            id="status-reason"
-            rows={3}
-            maxLength={500}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Describe brevemente el motivo del cambio de estado..."
-            className={INPUT_CLASS}
-          />
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="rounded-control border border-line px-4 py-2 text-sm font-medium text-ink transition-colors duration-150 ease-out hover:bg-primary-soft disabled:opacity-50 motion-reduce:transition-none"
+      {({ isSubmitting, status, errors, touched }) => {
+        const invalid = Boolean(touched.reason && errors.reason);
+        return (
+          <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            closeDisabled={isSubmitting}
+            tone="brand"
+            title={willActivate ? "Activar programa" : "Desactivar programa"}
+            description={program.name}
           >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity duration-150 ease-out enabled:hover:opacity-90 enabled:active:opacity-80 disabled:opacity-50 motion-reduce:transition-none"
-          >
-            {isSubmitting
-              ? "Guardando..."
-              : willActivate
-                ? "Activar programa"
-                : "Desactivar programa"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+            <Form noValidate className="space-y-4">
+              <p className="text-sm text-muted">
+                {willActivate
+                  ? "El programa volverá a estar disponible para vincular nuevos beneficiarios."
+                  : `El programa dejará de admitir nuevos beneficiarios. Los ${program.beneficiaryCount.toLocaleString("es-CO")} beneficiarios vinculados se conservan.`}
+              </p>
+
+              {status && (
+                <p role="alert" className="rounded-[10px] border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+                  {status}
+                </p>
+              )}
+
+              <div>
+                <label htmlFor="program-status-reason" className={labelClassName}>
+                  Motivo <span aria-hidden="true" className="text-risk-high">*</span>
+                </label>
+                <Field
+                  as="textarea"
+                  id="program-status-reason"
+                  name="reason"
+                  rows={3}
+                  maxLength={PROGRAM_REASON_MAX}
+                  placeholder="Describe brevemente el motivo del cambio de estado..."
+                  aria-required="true"
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? "program-status-reason-error" : undefined}
+                  className={inputClassName}
+                />
+                <ErrorMessage id="program-status-reason-error" name="reason" component="p" className={errorClassName} />
+              </div>
+
+              <div className={footerClassName}>
+                <button type="button" onClick={onClose} disabled={isSubmitting} className={cancelButtonClassName}>
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={primaryButtonClassName}
+                >
+                  {isSubmitting ? "Guardando..." : willActivate ? "Activar programa" : "Desactivar programa"}
+                </button>
+              </div>
+            </Form>
+          </Modal>
+        );
+      }}
+    </Formik>
   );
 }

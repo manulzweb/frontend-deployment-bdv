@@ -1,10 +1,12 @@
-import { httpClient } from "~/shared/api/httpClient";
-import { parsePage } from "~/shared/api/pagination";
 import { z } from "zod";
+import { httpClient } from "~/shared/api/httpClient";
+import { MAX_PAGE_LIMIT, parsePage } from "~/shared/api/pagination";
 import type {
   CreateProgramPayload,
   Program,
   ProgramFilters,
+  ProgramPage,
+  ProgramStats,
   UpdateProgramPayload,
   UpdateProgramStatusPayload,
 } from "../types/program.types";
@@ -25,26 +27,29 @@ const programSchema = z.object({
 const ENDPOINT = "/programs";
 const byId = (id: string) => `${ENDPOINT}/${encodeURIComponent(id)}`;
 
-export const programService = {
-  async getAll(filters?: ProgramFilters) {
-    const params = new URLSearchParams();
-    if (filters?.iesId) params.append("iesId", filters.iesId);
-    if (filters?.search?.trim()) params.append("search", filters.search.trim());
-    if (filters?.schedule) params.append("schedule", filters.schedule);
-    if (filters?.active !== undefined) {
-      params.append("active", filters.active ? "true" : "false");
-    }
-    params.append("page", String(filters?.page ?? 1));
-    params.append("limit", String(filters?.limit ?? 100));
+function toQuery(filters: ProgramFilters = {}): URLSearchParams {
+  const params = new URLSearchParams();
+  params.append("page", String(filters.page ?? 1));
+  params.append("limit", String(filters.limit ?? MAX_PAGE_LIMIT));
+  if (filters.iesId) params.append("iesId", filters.iesId);
+  if (filters.search?.trim()) params.append("search", filters.search.trim());
+  if (filters.schedule) params.append("schedule", filters.schedule);
+  if (filters.active !== undefined) params.append("active", String(filters.active));
+  return params;
+}
 
-    const body = await httpClient.get<unknown>(`${ENDPOINT}?${params}`);
+export const programService = {
+  /** One page of `GET /programs`, with the filters applied by the backend. */
+  async getAll(filters?: ProgramFilters, signal?: AbortSignal): Promise<ProgramPage> {
+    const body = await httpClient.get<unknown>(`${ENDPOINT}?${toQuery(filters)}`, { signal });
     return parsePage(programSchema, body, "programas");
   },
 
-  async listForInstitution(filters: ProgramFilters) {
+  /** Every program matching the filters, walking all the pages (for selectors). */
+  async listAll(filters: Omit<ProgramFilters, "page" | "limit"> = {}, signal?: AbortSignal): Promise<Program[]> {
     const programs: Program[] = [];
     for (let page = 1; ; page++) {
-      const result = await programService.getAll({ ...filters, page });
+      const result = await programService.getAll({ ...filters, page, limit: MAX_PAGE_LIMIT }, signal);
       programs.push(...result.data);
       if (!result.meta.hasNext) return programs;
     }
@@ -62,10 +67,14 @@ export const programService = {
     return httpClient.patch<Program>(byId(id), data);
   },
 
-  updateStatus(
-    id: string,
-    data: UpdateProgramStatusPayload,
-  ): Promise<Program> {
+  /** The backend takes `active` (boolean), not a `status` string. */
+  updateStatus(id: string, data: UpdateProgramStatusPayload): Promise<Program> {
     return httpClient.patch<Program>(`${byId(id)}/status`, data);
+  },
+
+  /** Totals for the summary cards, optionally limited to one IES. */
+  getStats(iesId?: string, signal?: AbortSignal): Promise<ProgramStats> {
+    const query = iesId ? `?${new URLSearchParams({ iesId })}` : "";
+    return httpClient.get<ProgramStats>(`/program-stats${query}`, { signal });
   },
 };
