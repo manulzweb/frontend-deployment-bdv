@@ -1,16 +1,11 @@
 import { z } from "zod";
 
 /**
- * Esquemas Zod del contrato de autenticación.
+ * Esquemas Zod del contrato de autenticación del backend (`develop`, rutas `/api/v1/auth/*`).
  *
- * El backend tiene dos formas de `/auth/me`:
- * - HU-23/HU-24 (rama `feat/hu-24-recuperacion-contraseña`): campos en español
- *   (`rol`, `alcance`, `permisos`) con roles ADMIN | OPERADOR | ESTUDIANTE.
- * - HU-21 (rama `feature/administracion-y-permisos`): campos en inglés
- *   (`role`, `scope`, `permissions`) con ADMIN | SUPERVISOR | IES_OPERATOR | STUDENT
- *   y el permiso `users:manage`.
- * Ambas se validan y se normalizan a un único modelo interno (`Usuario`).
- * Los permisos desconocidos se descartan: lo que no se reconoce no se concede.
+ * `GET /api/v1/auth/me` responde en inglés (`role`, `scope`, `permissions`) con los roles
+ * ADMIN | SUPERVISOR | IES_OPERATOR | STUDENT. Se valida y se normaliza al modelo interno
+ * (`Usuario`). Los permisos desconocidos se descartan: lo que no se reconoce no se concede.
  */
 
 export const ROLES = ["ADMIN", "SUPERVISOR", "OPERADOR", "ESTUDIANTE"] as const;
@@ -29,7 +24,7 @@ export const PERMISOS = [
 export const permisoSchema = z.enum(PERMISOS);
 export type Permiso = z.infer<typeof permisoSchema>;
 
-/** Permisos de la rama HU-21 (inglés) → permiso interno. */
+/** Permiso del backend → permiso interno. */
 export const PERMISO_DESDE_INGLES: Record<string, Permiso> = {
   "ies:configure": "ies:configurar",
   "grading-model:configure": "modelo:configurar",
@@ -88,17 +83,6 @@ function permisosConocidos(valores: string[], traducir: (valor: string) => strin
   return [...conocidos];
 }
 
-/** Forma HU-23/HU-24 (español). */
-const usuarioEspanolSchema = z.object({
-  id,
-  sesionId: id,
-  email: z.string(),
-  nombre: z.string(),
-  rol: rolSchema,
-  alcance: alcanceSchema,
-  permisos: z.array(z.string()),
-}).transform((u): Usuario => ({ ...u, permisos: permisosConocidos(u.permisos, (p) => p) }));
-
 const scopeInglesSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("GLOBAL") }),
   z.object({ type: z.literal("IES"), iesId: id }),
@@ -109,8 +93,8 @@ const scopeInglesSchema = z.discriminatedUnion("type", [
   return { tipo: "ESTUDIANTE", estudianteId: s.studentId, iesId: s.iesId };
 });
 
-/** Forma HU-21 (inglés). */
-const usuarioInglesSchema = z.object({
+/** Respuesta de `GET /api/v1/auth/me`. */
+const usuarioBackendSchema = z.object({
   id,
   sessionId: id,
   email: z.string(),
@@ -128,7 +112,7 @@ const usuarioInglesSchema = z.object({
   permisos: permisosConocidos(u.permissions, (p) => PERMISO_DESDE_INGLES[p]),
 }));
 
-export const usuarioSchema = z.union([usuarioEspanolSchema, usuarioInglesSchema]).superRefine((u, ctx) => {
+export const usuarioSchema = usuarioBackendSchema.superRefine((u, ctx) => {
   // Coherencia rol ↔ alcance (regla 12 del diseño funcional).
   const esperado = u.rol === "OPERADOR" ? "IES" : u.rol === "ESTUDIANTE" ? "ESTUDIANTE" : "GLOBAL";
   if (u.alcance.tipo !== esperado) {
@@ -136,10 +120,17 @@ export const usuarioSchema = z.union([usuarioEspanolSchema, usuarioInglesSchema]
   }
 });
 
-/** Respuesta de `GET /auth/token` y `POST /auth/refresh`. */
+/** Respuesta de `POST /api/v1/auth/refresh` (JWT de 10 minutos). */
 export const tokenSchema = z.object({ token: z.string().min(1) });
 
-/** Cuerpo de error de Nest / Better Auth. `message` puede ser un arreglo (class-validator). */
+/** Códigos de error del backend que el frontend trata de forma especial. */
+export const CODIGOS_ERROR = {
+  cuentaMalConfigurada: "misconfigured_account",
+  cuentaInactiva: "ACCOUNT_INACTIVE",
+  csrfInvalido: "INVALID_CSRF_TOKEN",
+} as const;
+
+/** Cuerpo de error de Nest / Better Auth (`code` o `errorCode`; `message` puede ser un arreglo). */
 export const errorApiSchema = z.object({
   code: z.string().optional(),
   errorCode: z.string().optional(),

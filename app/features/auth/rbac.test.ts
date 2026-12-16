@@ -1,92 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { meAdmin, meAdminIngles, meEstudiante, meOperador, meSupervisorIngles } from "./__fixtures__/me";
-import {
-  cumple, iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, navegacionPermitida,
-  puedeNavegar, puedeVerIes, tienePermiso,
-} from "./rbac";
+import { meAdmin, meEstudiante, meOperador } from "./__fixtures__/me";
+import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeNavegar, puedeVerIes } from "./rbac";
 import { usuarioSchema } from "./schemas";
 
 const admin = usuarioSchema.parse(meAdmin);
 const operador = usuarioSchema.parse(meOperador);
 const estudiante = usuarioSchema.parse(meEstudiante);
-const adminHu21 = usuarioSchema.parse(meAdminIngles);
-const supervisor = usuarioSchema.parse(meSupervisorIngles);
 
-const labels = (usuario: typeof admin, items = NAVEGACION) => navegacionPermitida(usuario, items).map((i) => i.label);
-
-describe("permisos", () => {
-  it("se leen de /auth/me, no del rol", () => {
-    expect(tienePermiso(admin, "bitacora:ver")).toBe(true);
-    expect(tienePermiso({ ...admin, permisos: [] }, "bitacora:ver")).toBe(false);
-  });
-  it("sin sesión no hay permisos", () => {
-    expect(tienePermiso(null, "reportes:ver")).toBe(false);
-    expect(cumple(null, [])).toBe(false);
-  });
-  it("basta con uno de los permisos del requisito", () => {
-    expect(cumple(operador, ["ies:configurar", "modelo:configurar"])).toBe(true);
-    expect(cumple(estudiante, ["ies:configurar", "modelo:configurar"])).toBe(false);
+describe("menú sin permisos", () => {
+  it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
+    const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/instituciones", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 
-describe("matriz de acceso a rutas (sección 11)", () => {
+describe("destino de retorno después del login", () => {
   it.each([
-    ["/app", true, true, true],
-    ["/estudiantes", true, true, false],
-    ["/instituciones", true, true, false],
-    ["/instituciones/ies-1/modelo", true, true, false],
-    ["/usuarios", false, false, false],
-    ["/ruta-sin-regla", false, false, false],
-  ])("%s → admin %s, operador %s, estudiante %s", (ruta, a, o, e) => {
-    expect(puedeNavegar(admin, ruta)).toBe(a);
-    expect(puedeNavegar(operador, ruta)).toBe(o);
-    expect(puedeNavegar(estudiante, ruta)).toBe(e);
+    "/", "/usuarios", "/periods", "/estudiantes", "/beneficiarios",
+    "/bitacora", "/instituciones", "/instituciones/ies-1/programas",
+    "/instituciones/ies-1/modelo", "/beneficiarios/cargar-excel",
+  ])("acepta %s con sesión independientemente del rol", (ruta) => {
+    for (const usuario of [admin, operador, estudiante]) {
+      expect(puedeNavegar(usuario, ruta)).toBe(true);
+    }
+    expect(puedeNavegar(null, ruta)).toBe(false);
   });
 
-  it("/usuarios solo con usuarios:gestionar (Admin de HU-21)", () => {
-    expect(puedeNavegar(adminHu21, "/usuarios")).toBe(true);
-    expect(puedeNavegar(adminHu21, "/usuarios/123")).toBe(true);
-    expect(puedeNavegar(supervisor, "/usuarios")).toBe(false);
-  });
-
-  it("no confunde prefijos parecidos", () => {
-    expect(puedeNavegar(operador, "/usuarios-x")).toBe(false);
-  });
-
-  it("sin sesión no navega", () => {
-    expect(puedeNavegar(null, "/app")).toBe(false);
-  });
-});
-
-describe("menú según permisos", () => {
-  it("administrador", () => {
-    expect(labels(admin)).toEqual(["Inicio", "Entrevistas", "Estudiantes", "Seguimiento", "Plan de condonación", "Reportes"]);
-    expect(labels(admin, NAVEGACION_ADMIN)).toEqual(["Instituciones", "Bitácora", "Configuración"]);
-    expect(labels(adminHu21, NAVEGACION_ADMIN)).toContain("Usuarios");
-  });
-  it("operador: sin bitácora ni configuración global", () => {
-    expect(labels(operador, NAVEGACION_ADMIN)).toEqual(["Instituciones"]);
-  });
-  it("estudiante: solo su información", () => {
-    expect(labels(estudiante)).toEqual(["Inicio", "Plan de condonación", "Reportes"]);
-    expect(labels(estudiante, NAVEGACION_ADMIN)).toEqual([]);
-  });
-  it("supervisor: aprueba planes y consulta reportes", () => {
-    expect(labels(supervisor)).toEqual(["Inicio", "Plan de condonación", "Reportes"]);
-  });
+  it.each(["/login", "/app", "/periodos", "/usuarios-x", "//example.org", "https://example.org"])(
+    "descarta %s como destino del panel", (ruta) => {
+      expect(puedeNavegar(admin, ruta)).toBe(false);
+    },
+  );
 });
 
 describe("alcance (regla 12)", () => {
   it("el admin ve cualquier IES; el operador y el estudiante solo la suya", () => {
     expect(puedeVerIes(admin, "otra")).toBe(true);
-    expect(puedeVerIes(operador, "ies-demo-001")).toBe(true);
+    expect(puedeVerIes(operador, "ies-1")).toBe(true);
     expect(puedeVerIes(operador, "otra")).toBe(false);
     expect(puedeVerIes(estudiante, "otra")).toBe(false);
-    expect(puedeVerIes(null, "ies-demo-001")).toBe(false);
+    expect(puedeVerIes(null, "ies-1")).toBe(false);
   });
   it("devuelve la IES del usuario", () => {
     expect(iesDelUsuario(admin)).toBeNull();
-    expect(iesDelUsuario(operador)).toBe("ies-demo-001");
+    expect(iesDelUsuario(operador)).toBe("ies-1");
   });
 });
 

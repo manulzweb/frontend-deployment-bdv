@@ -104,20 +104,24 @@ export function ExtendDeadlineModal({
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={
-        period ? `Ampliar plazo — ${period.code}` : "Ampliar plazo por IES"
-      }
+    <Formik
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={handleSubmit}
+      enableReinitialize
     >
-      <Formik
-        initialValues={initialValues}
-        validationSchema={validationSchema}
-        onSubmit={handleSubmit}
-        enableReinitialize
-      >
-        {({ isSubmitting, status }) => (
+      {({ isSubmitting, status }) => (
+        <Modal
+          isOpen={isOpen}
+          onClose={() => {
+            if (!isOpen || isSubmitting) return;
+            onClose();
+          }}
+          title={
+            period ? `Ampliar plazo — ${period.code}` : "Ampliar plazo por IES"
+          }
+          closeDisabled={isSubmitting}
+        >
           <Form className="space-y-4">
             {period && (
               <div className="rounded-control border border-line bg-primary-soft/40 px-4 py-2.5 text-xs text-muted">
@@ -227,8 +231,8 @@ export function ExtendDeadlineModal({
               </button>
             </div>
           </Form>
-        )}
-      </Formik>
-    </Modal>
+        </Modal>
+      )}
+    </Formik>
   );
 }

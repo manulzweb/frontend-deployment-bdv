@@ -1,12 +1,70 @@
 /* src/styles/global.css */
+/* Font @imports go first: CSS ignores an @import that follows other rules. */
 @import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Inter:wght@400;600&display=swap");
+
+/* ui-sdk declares its layer before any other, so every app and Tailwind style wins over it. */
+@import "@ui-sdk/core/layer.css";
 @import "./features/auth/auth.css";
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+
+/* Volkswagen Serial, tipografía principal del manual de identidad de la Alcaldía (con licencia).
+   Archivos en public/fonts/local/; Arial queda como respaldo. */
+@font-face {
+  font-family: "volkswagen-serial";
+  src: url("/fonts/local/vw-serial-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "volkswagen-serial";
+  src: url("/fonts/local/vw-serial-bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+/* ───────── Neutralise ui-sdk's global element resets for app elements ───────── */
+/*
+ * @ui-sdk/core/web.css is imported into the `components` layer. Any rule in
+ * that file (e.g. `a { color: ...; text-decoration: underline }`) gains the
+ * `components` specificity. Adding our fix inside `@layer components` — but
+ * *without* a sublayer — makes it land after the ui-sdk rules in source order,
+ * so it always wins over them while still losing to Tailwind utilities.
+ */
+@layer components {
+  /* Restore links that are NOT ui-sdk parts to their inherited values so the
+     sidebar, breadcrumbs, etc. don't get the library's opinionated colour.     */
+  a:not([data-slot]) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  /* Restore project focus ring on non-sdk links (the base :focus-visible rule
+     is in @layer base, which loses to `components`; re-declare it here).       */
+  a:not([data-slot]):focus-visible {
+    @apply outline-[3px] outline-offset-2 outline-secondary rounded-md;
+  }
+
+  /* Tailwind's preflight already resets hr and kbd; undo any ui-sdk overrides. */
+  hr {
+    color: inherit;
+    border-color: var(--line);
+  }
+
+  kbd {
+    font-family: inherit;
+    font-size: inherit;
+  }
+}
 
 /* ───────── 1. Brand tokens (do not change with the theme) ───────── */
 @theme {
-  --font-display: "Fredoka", "Inter", sans-serif;
-  --font-sans: "Inter", sans-serif;
+  --font-display: "volkswagen-serial", Arial, sans-serif;
+  --font-sans: "volkswagen-serial", Arial, sans-serif;
 
   --color-brand-blue: #142334;
   --color-brand-green: #279b48;
@@ -24,6 +82,9 @@
 
 /* ───────── 2. Semantic tokens (light by default) ───────── */
 :root {
+  --press-in-duration: 160ms;
+  --press-out-duration: 120ms;
+  --press-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --canvas: #f3f6f8;
   --surface: #ffffff;
   --ink: #142334;
@@ -102,5 +163,35 @@
   }
   ::selection {
     background: color-mix(in srgb, var(--secondary) 30%, transparent);
+  }
+}
+
+/* Password strength is functional feedback that changes while typing. */
+.strength-meter span {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .submit-button {
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+  }
+
+  /* Only the painted surface contracts. The label and hit area stay fixed. */
+  .submit-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--light-ink);
+    pointer-events: none;
+    transition: transform var(--press-out-duration) var(--press-ease-out);
+  }
+
+  form:not(:has(:focus-visible)) .submit-button:enabled:hover:active::before {
+    transform: scale(0.98);
+    transition-duration: var(--press-in-duration);
   }
 }

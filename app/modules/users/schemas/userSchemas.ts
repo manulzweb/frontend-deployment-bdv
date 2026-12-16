@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Contrato de `/users` (BDV-021 / HU-21, rama backend `feature/administracion-y-permisos`).
+ * Contrato de `/api/v1/users` (BDV-021, backend `develop`).
  * Las respuestas se validan con Zod antes de llegar a la interfaz.
  */
 
@@ -43,6 +43,11 @@ export const userPageSchema = z.object({
   }),
 });
 export type UserPage = z.infer<typeof userPageSchema>;
+
+/** IES elegibles para un operador (`GET /api/v1/ies`, misma forma de página). */
+export const iesOptionSchema = z.object({ id: z.string().min(1), name: z.string(), status: z.string() });
+export type IesOption = z.infer<typeof iesOptionSchema>;
+export const iesPageSchema = z.object({ data: z.array(iesOptionSchema) });
 
 export const userQuerySchema = z.object({
   page: z.number().int().min(1).default(1),

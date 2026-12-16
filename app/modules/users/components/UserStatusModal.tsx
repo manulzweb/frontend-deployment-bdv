@@ -25,7 +25,7 @@ export function UserStatusModal({ user, onClose, onSaved }: Props) {
     if (!parsed.success) { setError(fieldErrors(parsed.error).reason ?? "Motivo inválido."); return; }
     setBusy(true); setError("");
     try {
-      await userService.setActive(user.id, activate, parsed.data.reason);
+      await userService.setStatus(user.id, activate ? "ACTIVE" : "INACTIVE", parsed.data.reason);
       onSaved(activate ? "Usuario activado." : "Usuario desactivado. Sus sesiones abiertas se cerraron.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo cambiar el estado.");

@@ -1,3 +1,4 @@
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
@@ -10,7 +11,7 @@ import { userService } from "../services/userService";
 
 const control = "rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary focus:outline-none";
 
-/** BDV-021: administración de usuarios, roles y alcance. Solo con el permiso `usuarios:gestionar`. */
+/** BDV-021: administración de usuarios, roles y alcance. */
 export function UsersPage() {
   const me = useUsuario();
   const [page, setPage] = useState(1);
@@ -24,6 +25,7 @@ export function UsersPage() {
   const [editing, setEditing] = useState<User | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
+  const { nameOf } = useInstitutions();
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -43,7 +45,7 @@ export function UsersPage() {
   }
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-6">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1>Usuarios y permisos</h1>
@@ -88,7 +90,7 @@ export function UsersPage() {
                 <tr key={user.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3"><p className="font-medium">{user.name}{self && <span className="ml-1 text-xs text-muted">(tú)</span>}</p><p className="text-xs text-muted">{user.email}</p></td>
                   <td className="px-4 py-3">{ROLE_LABELS[user.role]}</td>
-                  <td className="px-4 py-3">{user.iesId ? <span className="block max-w-[120px] truncate font-mono text-xs" title={user.iesId}>{user.iesId}</span> : "—"}</td>
+                  <td className="px-4 py-3">{user.iesId ? <span className="block max-w-[180px] truncate text-xs" title={nameOf(user.iesId)}>{nameOf(user.iesId)}</span> : "—"}</td>
                   <td className="px-4 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {student ? <span className="text-xs text-muted">Se gestiona con su beneficiario</span> : <>

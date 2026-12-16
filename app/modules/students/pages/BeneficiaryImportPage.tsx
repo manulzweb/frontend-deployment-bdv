@@ -1,3 +1,4 @@
+import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { primaryButton, secondaryButton } from "../components/BeneficiaryForm";
@@ -17,7 +18,7 @@ function describeError(message: string) {
   if (/email is already registered/i.test(message)) return "Este correo electrónico ya está registrado.";
   if (/email is repeated/i.test(message)) return "Este correo electrónico está repetido en el archivo.";
   if (/program.*(?:not found|does not exist)/i.test(message)) return "El programa no pertenece a la institución indicada o no está disponible.";
-  return message;
+  return sanitizeApiMessage(message) || "Revisa los datos de esta fila.";
 }
 
 export function BeneficiaryImportPage() {
@@ -70,7 +71,7 @@ export function BeneficiaryImportPage() {
   }
 
   return (
-    <section className="mx-auto max-w-[1180px] space-y-6 px-1 py-5 sm:px-4">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Carga masiva Excel</h1>

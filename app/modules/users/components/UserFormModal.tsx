@@ -3,7 +3,7 @@ import { Modal } from "~/shared/components/Modal";
 import { ROLE_LABELS } from "../constants/userLabels";
 import {
   ASSIGNABLE_ROLES, buildUpdatePayload, createUserFormSchema, fieldErrors, updateUserFormSchema,
-  type AssignableRole, type User,
+  type AssignableRole, type IesOption, type User,
 } from "../schemas/userSchemas";
 import { userService } from "../services/userService";
 
@@ -28,6 +28,13 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [iesOptions, setIesOptions] = useState<IesOption[]>([]);
+  const [iesError, setIesError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen || role !== "IES_OPERATOR" || iesOptions.length) return;
+    userService.listIes().then(setIesOptions).catch(() => setIesError("No se pudo cargar el listado de IES."));
+  }, [isOpen, role, iesOptions.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -87,8 +94,16 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
         </div>
         {role === "IES_OPERATOR" && (
           <div>
-            <label htmlFor="user-ies" className={label}>IES asignada (identificador)</label>
-            <input id="user-ies" value={iesId} onChange={(e) => setIesId(e.target.value)} disabled={isSelf} className={input} aria-invalid={!!errors.iesId} />
+            <label htmlFor="user-ies" className={label}>IES asignada</label>
+            <select id="user-ies" value={iesId} onChange={(e) => setIesId(e.target.value)} disabled={isSelf} className={input} aria-invalid={!!errors.iesId}>
+              <option value="">Selecciona una IES</option>
+              {iesOptions.map((ies) => (
+                <option key={ies.id} value={ies.id} disabled={ies.status !== "ACTIVE" && ies.id !== iesId}>
+                  {ies.name}{ies.status !== "ACTIVE" ? " (no activa)" : ""}
+                </option>
+              ))}
+            </select>
+            {iesError && <p className="form-error">{iesError}</p>}
             {errors.iesId && <p className="form-error">{errors.iesId}</p>}
           </div>
         )}

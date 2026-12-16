@@ -8,8 +8,7 @@ interface StudentsTableProps {
   students: Student[];
   pagination: Pagination | null;
   isLoading: boolean;
-  /** IES name by id; falls back to the id when the IES list could not load. */
-  institutionNames: Map<string, string>;
+  nameOf: (id: string) => string;
   onPageChange: (page: number) => void;
   onView: (student: Student) => void;
 }
@@ -35,7 +34,7 @@ function rangeLabel(pagination: Pagination | null, shown: number): string {
   return `Mostrando ${formatNumber(from)}–${formatNumber(to)} de ${formatNumber(pagination.total)}`;
 }
 
-export function StudentsTable({ students, pagination, isLoading, institutionNames, onPageChange, onView }: StudentsTableProps) {
+export function StudentsTable({ students, pagination, isLoading, nameOf, onPageChange, onView }: StudentsTableProps) {
   const page = pagination?.page ?? 1;
   const totalPages = pagination?.totalPages ?? 0;
 
@@ -95,7 +94,7 @@ export function StudentsTable({ students, pagination, isLoading, institutionName
                   </div>
                 </th>
                 <td className={`${cell} text-xs text-ink`}>{s.cohortYear}</td>
-                <td className={`${cell} text-xs font-bold text-ink`}>{institutionNames.get(s.iesId) ?? s.iesId}</td>
+                <td className={`${cell} text-xs font-bold text-ink`}>{nameOf(s.iesId)}</td>
                 <td className={`${cell} text-xs text-ink`}>{s.currentSemester}.º</td>
                 <td className={cell}><StudentStatusBadge status={s.status} /></td>
                 <td className={`${cell} py-2`}>

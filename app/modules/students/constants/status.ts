@@ -14,6 +14,17 @@ export const STUDENT_STATUS_BADGES: StatusBadgeMap<StudentStatus> = {
 
 export const STUDENT_STATUSES = Object.keys(STUDENT_STATUS_BADGES) as StudentStatus[];
 
+/** Allowed status transitions (functional design, section 5.1). */
+export const STUDENT_STATUS_TRANSITIONS: Record<StudentStatus, StudentStatus[]> = {
+  ACTIVE: ["DEFERRED", "SUSPENDED", "GRADUATED", "WITHDRAWN"],
+  DEFERRED: ["ACTIVE"],
+  SUSPENDED: ["ACTIVE", "BENEFIT_LOST"],
+  BENEFIT_LOST: [],
+  WITHDRAWN: [],
+  GRADUATED: ["CONDONED"],
+  CONDONED: [],
+};
+
 export const EMPTY_STUDENT_FILTERS: StudentFilterValues = {
   search: "",
   iesId: "",

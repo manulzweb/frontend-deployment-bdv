@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { institutionService } from "~/modules/institutions/services/institutionService";
-import type { Institution } from "~/modules/institutions/types/institution.types";
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatsCards } from "../components/StatsCards";
 import { StudentDetailDrawer } from "../components/StudentDetailDrawer";
 import { StudentFilters } from "../components/StudentFilters";
@@ -53,7 +52,11 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const [counts, setCounts] = useState<{ total: number | null; active: number | null }>({ total: null, active: null });
-  const [institutions, setInstitutions] = useState<Institution[]>([]);
+  const { institutions, nameOf } = useInstitutions();
+  const sortedInstitutions = useMemo(
+    () => [...institutions].sort((a, b) => a.name.localeCompare(b.name, "es")), [institutions],
+  );
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [viewedStudent, setViewedStudent] = useState<Student | null>(null);
 
   // Headline counts: the totals of two one-row queries, so no student data is downloaded.
@@ -69,20 +72,6 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
       .catch(() => {
         // The list request reports the error; the cards just stay at "—".
       });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // IES names for the table and the filter. If this fails the table shows the IES id.
-  useEffect(() => {
-    let cancelled = false;
-    institutionService
-      .getAll()
-      .then((list) => {
-        if (!cancelled) setInstitutions([...list].sort((a, b) => a.name.localeCompare(b.name, "es")));
-      })
-      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -113,17 +102,16 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
     };
   }, [debouncedFilters, page]);
 
-  const institutionNames = useMemo(() => new Map(institutions.map((ies) => [ies.id, ies.name])), [institutions]);
 
   const handleFiltersChange = useCallback((next: StudentFilterValues) => {
     setFilters(next);
     setPage(1);
   }, []);
   const clearFilters = useCallback(() => handleFiltersChange(EMPTY_STUDENT_FILTERS), [handleFiltersChange]);
-  const closeDrawer = useCallback(() => setViewedStudent(null), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-4 pt-2 pb-12">
+    <div className="flex w-full flex-col gap-4 pt-2 pb-12">
       <div>
         <h1 className="mb-1.5 text-[30px] text-ink">Estudiantes</h1>
         <p className="text-[13px] text-muted">Directorio y seguimiento integral de beneficiarios.</p>
@@ -139,7 +127,7 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
 
       <StudentFilters
         filters={filters}
-        institutions={institutions}
+        institutions={sortedInstitutions}
         showInstitutionFilter={isAdmin}
         onChange={handleFiltersChange}
         onClear={clearFilters}
@@ -149,14 +137,18 @@ export function StudentsPage({ userRole = "ADMIN" }: StudentsPageProps) {
         students={students}
         pagination={pagination}
         isLoading={isLoading}
-        institutionNames={institutionNames}
+        nameOf={nameOf}
         onPageChange={setPage}
-        onView={setViewedStudent}
+        onView={(student) => {
+          setViewedStudent(student);
+          setIsDrawerOpen(true);
+        }}
       />
 
       <StudentDetailDrawer
+        isOpen={isDrawerOpen}
         student={viewedStudent}
-        institutionName={viewedStudent ? institutionNames.get(viewedStudent.iesId) : undefined}
+        institutionName={viewedStudent ? nameOf(viewedStudent.iesId) : undefined}
         onClose={closeDrawer}
       />
     </div>

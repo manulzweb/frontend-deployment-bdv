@@ -1,5 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
+
+const SIZE_CLASSES = {
+  md: "max-w-lg",
+  "2xl": "max-w-2xl",
+  "3xl": "max-w-3xl",
+  "4xl": "max-w-4xl",
+} as const;
 
 interface ModalProps {
   isOpen: boolean;
@@ -7,6 +15,12 @@ interface ModalProps {
   title: string;
   description?: string;
   wide?: boolean;
+  closeDisabled?: boolean;
+  size?: keyof typeof SIZE_CLASSES;
+  /** Blurs the page behind the backdrop. */
+  blurBackdrop?: boolean;
+  /** Replaces the default padding of the body, for content that lays out its own scroll and footer. */
+  bodyClassName?: string;
   children: ReactNode;
 }
 
@@ -17,49 +31,44 @@ export function Modal({
   description,
   children,
   wide = false,
+  closeDisabled = false,
+  size,
+  blurBackdrop = false,
+  bodyClassName = "p-6 sm:px-8 sm:py-6",
 }: ModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  const resolvedSize = size ?? (wide ? "3xl" : "md");
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
-      aria-describedby={description ? "modal-description" : undefined}
+    <Dialog
+      open={isOpen}
+      dismissible={!closeDisabled}
+      closeOnOutsidePress={false}
+      onOpenChange={(open) => { if (!open) onClose(); }}
     >
-      <div className={`max-h-[calc(100dvh-2rem)] w-full overflow-y-auto rounded-panel border border-line bg-surface shadow-xl ${wide ? "max-w-3xl" : "max-w-lg"}`}>
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+      <DialogBackdrop className={`bg-black/50 ${blurBackdrop ? "backdrop-blur-[3px]" : ""} transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none`} />
+      <DialogContent className={`w-[calc(100%-2rem)] gap-0 rounded-panel border-0 bg-surface p-0 text-ink shadow-xl transition-[transform,opacity] duration-150 ease-out data-starting-style:[transform:translateY(6px)] data-starting-style:opacity-0 data-ending-style:[transform:translateY(6px)] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none ${SIZE_CLASSES[resolvedSize]}`}>
+        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
           <div>
-            <h2 id="modal-title" className="text-[1.75rem] leading-tight text-ink">
+            <DialogTitle className="text-2xl leading-tight text-ink">
               {title}
-            </h2>
+            </DialogTitle>
             {description && (
-              <p id="modal-description" className="mt-2 text-sm text-muted">
+              <DialogDescription className="mt-1 text-sm text-muted">
                 {description}
-              </p>
+              </DialogDescription>
             )}
           </div>
-          <button
+          <DialogClose
             type="button"
-            onClick={onClose}
+            disabled={closeDisabled}
             aria-label="Cerrar modal"
-            className="rounded-[var(--radius-control)] p-1.5 text-muted transition-colors hover:bg-primary-soft hover:text-ink"
+            className="shrink-0 rounded-control bg-surface border border-line/70 p-1.5 text-muted motion-safe:transition-colors disabled:opacity-50 hover:bg-primary-soft hover:text-ink"
           >
             <X className="h-5 w-5" />
-          </button>
+          </DialogClose>
         </div>
-        <div className="p-6">{children}</div>
-      </div>
-    </div>
+        <div className={bodyClassName}>{children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }

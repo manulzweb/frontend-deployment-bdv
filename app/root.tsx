@@ -7,10 +7,24 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { useEffect, useState } from "react";
+import { Provider } from "react-redux";
+import { onSesionCambia } from "./features/auth/auth";
+import { makeStore, sessionEnded } from "./store/store";
 import type { Route } from "./+types/root";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
+  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  {
+    rel: "preconnect",
+    href: "https://fonts.gstatic.com",
+    crossOrigin: "anonymous",
+  },
+  {
+    rel: "stylesheet",
+    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+  },
   { rel: "icon", type: "image/png", href: "/imgs/escudo.png" },
   { rel: "apple-touch-icon", href: "/imgs/escudo.png" },
 ];
@@ -34,7 +48,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const [store] = useState(makeStore);
+  // Any session end (logout or an expired session) clears the data of the previous user.
+  useEffect(
+    () =>
+      onSesionCambia((usuario) => {
+        if (!usuario) store.dispatch(sessionEnded());
+      }),
+    [store],
+  );
+  return (
+    <Provider store={store}>
+      <Outlet />
+    </Provider>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

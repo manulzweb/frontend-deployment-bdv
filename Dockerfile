@@ -9,6 +9,9 @@ WORKDIR /app
 RUN npm ci --omit=dev --ignore-scripts
 
 FROM node:24-alpine AS build-env
+# Vite incrusta VITE_API_URL al compilar; .env no entra a la imagen (.dockerignore).
+ARG VITE_API_URL=http://localhost:3002
+ENV VITE_API_URL=$VITE_API_URL
 COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
