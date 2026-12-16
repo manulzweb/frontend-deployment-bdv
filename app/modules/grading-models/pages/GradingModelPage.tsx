@@ -29,12 +29,22 @@ import {
 import { CutsTableField } from "../components/CutsTableField";
 import { GradeSimulatorModal } from "../components/GradeSimulatorModal";
 import { gradingModelValidationSchema } from "../schemas/gradingModelSchema";
-import { GRADING_MODEL_API_MISSING, gradingModelService } from "../services/gradingModelService";
+import { gradingModelService } from "../services/gradingModelService";
 import type {
+  GradingModel,
+  GradingModelAssignment,
   GradingModelVersion,
   GradingModelVersionFormValues,
   VersionStatus,
 } from "../types/gradingModel.types";
+import { gradingErrorMessages } from "../utils/apiMessages";
+import {
+  DEFAULT_FORM_VALUES,
+  toCreatePayload,
+  toFormValues,
+  toVersionContent,
+  usesWeights,
+} from "../utils/versionMapper";
 
 interface GradingModelPageProps {
   institutionId: string;
@@ -49,109 +59,10 @@ const VERSION_STATUS_BADGES: StatusBadgeMap<VersionStatus> = {
 const INPUT_CLASS =
   "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none disabled:opacity-60";
 
-const DEFAULT_VALUES: GradingModelVersionFormValues = {
-  code: "MOD-01",
-  name: "Modelo de calificación general",
-  modelType: "CUTOFFS",
-  gradeType: "WEIGHTED",
-  projectProgress: false,
-  missingCutoffPolicy: "EXCLUDE",
-  scaleMin: 0,
-  scaleMax: 5,
-  decimals: 2,
-  passingGrade: 3,
-  riskThreshold: 3.4,
-  periodicity: "SEMIANNUAL",
-  tracksAttendance: false,
-  minAttendancePct: null,
-  englishMode: "NOT_APPLICABLE",
-  englishPassingGrade: null,
-  tracksMerits: false,
-  tracksFailedSubjects: false,
-  maxFailedSubjects: null,
-  components: [
-    { position: 1, name: "Corte 1", weightPct: 30, required: true },
-    { position: 2, name: "Corte 2", weightPct: 30, required: true },
-    { position: 3, name: "Corte 3", weightPct: 40, required: true },
-  ],
-  fromPeriodId: "",
-  programId: null,
-  status: "DRAFT",
-};
+/** Value of the version selector for a model that is not saved yet. */
+const NEW_MODEL = "";
 
-function mapVersionToFormValues(
-  version: GradingModelVersion,
-): GradingModelVersionFormValues {
-  return {
-    code: version.code ?? "",
-    name: version.name ?? "",
-    modelType: version.modelType ?? "CUTOFFS",
-    gradeType: version.gradeType ?? "WEIGHTED",
-    projectProgress: version.projectProgress ?? false,
-    missingCutoffPolicy: version.missingCutoffPolicy ?? "EXCLUDE",
-    scaleMin: version.scaleMin ?? 0,
-    scaleMax: version.scaleMax ?? 5,
-    decimals: version.decimals ?? 2,
-    passingGrade: version.passingGrade ?? 3,
-    riskThreshold: version.riskThreshold ?? 3.4,
-    periodicity: version.periodicity ?? "SEMIANNUAL",
-    tracksAttendance: Boolean(version.tracksAttendance),
-    minAttendancePct: version.minAttendancePct ?? null,
-    englishMode: version.englishMode ?? "NOT_APPLICABLE",
-    englishPassingGrade: version.englishPassingGrade ?? null,
-    tracksMerits: Boolean(version.tracksMerits),
-    tracksFailedSubjects: Boolean(version.tracksFailedSubjects),
-    maxFailedSubjects: version.maxFailedSubjects ?? null,
-    components:
-      version.components && version.components.length > 0
-        ? version.components.map((comp, idx) => ({
-            id: comp.id,
-            position: comp.position ?? idx + 1,
-            name: comp.name,
-            weightPct: Number(comp.weightPct) || 0,
-            required: Boolean(comp.required),
-          }))
-        : DEFAULT_VALUES.components,
-    fromPeriodId: version.fromPeriodId ?? "",
-    programId: version.programId ?? null,
-    status: version.status ?? "DRAFT",
-  };
-}
-
-function normalizePayload(
-  values: GradingModelVersionFormValues,
-  targetStatus: VersionStatus,
-): GradingModelVersionFormValues {
-  return {
-    ...values,
-    code: values.code.trim(),
-    name: values.name.trim(),
-    status: targetStatus,
-    projectProgress:
-      values.modelType === "CUTOFFS" ? Boolean(values.projectProgress) : null,
-    minAttendancePct: values.tracksAttendance
-      ? Number(values.minAttendancePct)
-      : null,
-    maxFailedSubjects: values.tracksFailedSubjects
-      ? Number(values.maxFailedSubjects)
-      : null,
-    englishPassingGrade:
-      values.englishMode !== "NOT_APPLICABLE"
-        ? Number(values.englishPassingGrade)
-        : null,
-    components:
-      values.modelType === "CUTOFFS"
-        ? values.components.map((comp, idx) => ({
-            ...comp,
-            position: idx + 1,
-            name: comp.name.trim(),
-            weightPct: Number(comp.weightPct) || 0,
-          }))
-        : [],
-    fromPeriodId: values.fromPeriodId.trim(),
-    programId: values.programId || null,
-  };
-}
+type Action = "DRAFT" | "ASSIGN";
 
 function markAllTouched(
   values: GradingModelVersionFormValues,
@@ -162,6 +73,8 @@ function markAllTouched(
     modelType: true,
     gradeType: true,
     missingCutoffPolicy: true,
+    singleGradeMode: true,
+    averageType: true,
     scaleMin: true,
     scaleMax: true,
     decimals: true,
@@ -183,177 +96,212 @@ function markAllTouched(
 
 export function GradingModelPage({ institutionId }: GradingModelPageProps) {
   const [institution, setInstitution] = useState<Institution | null>(null);
-  const [versions, setVersions] = useState<GradingModelVersion[]>([]);
-  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
-    null,
-  );
-  const [draftInitialValues, setDraftInitialValues] =
-    useState<GradingModelVersionFormValues>(DEFAULT_VALUES);
+  const [models, setModels] = useState<GradingModel[]>([]);
+  const [assignments, setAssignments] = useState<GradingModelAssignment[]>([]);
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
+  const [selectedVersionId, setSelectedVersionId] = useState<string>(NEW_MODEL);
+  const [loadedVersion, setLoadedVersion] = useState<GradingModelVersion | null>(null);
+  const [draftInitialValues, setDraftInitialValues] =
+    useState<GradingModelVersionFormValues>(DEFAULT_FORM_VALUES);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [submitAction, setSubmitAction] = useState<VersionStatus | null>(null);
+  const [submitAction, setSubmitAction] = useState<Action | null>(null);
   const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
-  const [apiMissing, setApiMissing] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setLoadError(null);
-
-    const [instResult, modelsResult, periodsResult] = await Promise.allSettled([
-      institutionService.getById(institutionId),
-      gradingModelService.getByInstitution(institutionId),
-      periodService.getAll(),
-    ]);
-
-    if (instResult.status === "fulfilled") {
-      setInstitution(instResult.value);
-    } else {
-      setLoadError(
-        instResult.reason instanceof Error
-          ? instResult.reason.message
-          : "No se pudo cargar la información de la institución.",
-      );
+  /** Opens a saved version, or a blank form for a new model. */
+  const openVersion = useCallback(async (versionId: string) => {
+    setSelectedVersionId(versionId);
+    if (versionId === NEW_MODEL) {
+      setLoadedVersion(null);
+      setDraftInitialValues(DEFAULT_FORM_VALUES);
+      return;
     }
+    try {
+      const version = await gradingModelService.getVersion(versionId);
+      setLoadedVersion(version);
+      setDraftInitialValues(toFormValues(version));
+    } catch (error) {
+      setLoadError(gradingErrorMessages(error, "No se pudo cargar la versión del modelo.").join(" "));
+    }
+  }, []);
 
-    if (modelsResult.status === "fulfilled") {
-      const list = Array.isArray(modelsResult.value) ? modelsResult.value : [];
-      setVersions(list);
-      if (list.length > 0) {
-        const preferred =
-          list.find((item) => item.status === "DRAFT") ?? list[0];
-        setSelectedVersionId(preferred.id);
-        setDraftInitialValues(mapVersionToFormValues(preferred));
+  /** Loads the IES, the catalog, its assignments and the periods; then opens `versionId`. */
+  const loadData = useCallback(
+    async (versionId?: string) => {
+      setLoadError(null);
+      const [instResult, modelsResult, assignmentsResult, periodsResult] = await Promise.allSettled([
+        institutionService.getById(institutionId),
+        gradingModelService.listModels(),
+        gradingModelService.listAssignments(institutionId),
+        periodService.getAll(),
+      ]);
+
+      const errors: string[] = [];
+      if (instResult.status === "fulfilled") setInstitution(instResult.value);
+      else errors.push("No se pudo cargar la información de la institución.");
+
+      if (modelsResult.status === "fulfilled") setModels(modelsResult.value);
+      else errors.push(...gradingErrorMessages(modelsResult.reason, "No se pudieron cargar los modelos de calificación."));
+
+      let current: GradingModelAssignment | undefined;
+      if (assignmentsResult.status === "fulfilled") {
+        setAssignments(assignmentsResult.value);
+        current = assignmentsResult.value.find((item) => item.toPeriodId === null && item.programId === null);
       } else {
-        setSelectedVersionId(null);
-        setDraftInitialValues(DEFAULT_VALUES);
+        errors.push("No se pudieron cargar los modelos asignados a la institución.");
       }
-    } else if (
-      modelsResult.reason instanceof ApiError &&
-      modelsResult.reason.status === 404
-    ) {
-      setApiMissing(true);
-    } else {
-      setLoadError((prev) =>
-        prev ??
-        (modelsResult.reason instanceof Error
-          ? modelsResult.reason.message
-          : "No se pudo cargar el modelo de calificación."),
-      );
-    }
 
-    if (periodsResult.status === "fulfilled") {
-      setPeriods(periodsResult.value);
-    }
+      if (periodsResult.status === "fulfilled") setPeriods(periodsResult.value);
 
-    setIsLoading(false);
-  }, [institutionId]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const activeVersion = useMemo(
-    () => versions.find((v) => v.id === selectedVersionId) ?? null,
-    [versions, selectedVersionId],
+      if (errors.length > 0) setLoadError(errors.join(" "));
+      await openVersion(versionId ?? current?.versionId ?? NEW_MODEL);
+      setIsLoading(false);
+    },
+    [institutionId, openVersion],
   );
 
-  const currentStatus: VersionStatus = activeVersion?.status ?? "DRAFT";
-  const isReadOnly = Boolean(activeVersion && activeVersion.status !== "DRAFT");
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const periodName = useCallback(
+    (id: string) => periods.find((period) => period.id === id)?.code ?? "un periodo",
+    [periods],
+  );
+
+  /** The version in force for the whole IES (not for a single program). */
+  const currentAssignment = useMemo(
+    () => assignments.find((item) => item.toPeriodId === null && item.programId === null) ?? null,
+    [assignments],
+  );
+
+  const versionOptions = useMemo(
+    () =>
+      models.flatMap((model) =>
+        model.versions
+          .filter((version) => version.status !== "ARCHIVED")
+          .map((version) => ({
+            id: version.id,
+            label: `${model.code} · v${version.version} — ${VERSION_STATUS_BADGES[version.status].label}${
+              version.id === currentAssignment?.versionId ? " (vigente)" : ""
+            }`,
+          })),
+      ),
+    [models, currentAssignment],
+  );
+
+  /** An assignment cannot start in a closed period (backend rule). */
+  const assignablePeriods = useMemo(
+    () => periods.filter((period) => period.status !== "CLOSED"),
+    [periods],
+  );
+
+  const isNew = selectedVersionId === NEW_MODEL;
+  const currentStatus: VersionStatus = loadedVersion?.status ?? "DRAFT";
+  const isReadOnly = !isNew && currentStatus !== "DRAFT";
+  const isCurrent = !isNew && selectedVersionId === currentAssignment?.versionId;
 
   const handleSelectVersion = (versionId: string) => {
-    const found = versions.find((v) => v.id === versionId);
-    if (!found) return;
     setFeedbackMessage(null);
-    setSelectedVersionId(found.id);
-    setDraftInitialValues(mapVersionToFormValues(found));
+    void openVersion(versionId);
   };
 
+  /** The backend has no "new version" endpoint: a change becomes a new model. */
   const handleCloneAsDraft = () => {
-    if (!activeVersion) return;
+    if (!loadedVersion) return;
     setFeedbackMessage(null);
-    setSelectedVersionId(null);
+    setSelectedVersionId(NEW_MODEL);
+    setLoadedVersion(null);
     setDraftInitialValues({
-      ...mapVersionToFormValues(activeVersion),
-      status: "DRAFT",
-      fromPeriodId: "",
-      components: activeVersion.components.map((comp, idx) => ({
-        position: comp.position ?? idx + 1,
-        name: comp.name,
-        weightPct: Number(comp.weightPct) || 0,
-        required: Boolean(comp.required),
-      })),
+      ...toFormValues(loadedVersion),
+      code: "",
+      name: `${loadedVersion.model.name} (copia)`,
+      components: toFormValues(loadedVersion).components.map(({ id: _id, ...item }) => item),
     });
   };
 
-  const handleActionSubmit = async (
-    targetStatus: VersionStatus,
+  const validate = async (formik: FormikProps<GradingModelVersionFormValues>) => {
+    const errors = (await formik.validateForm()) as FormikErrors<GradingModelVersionFormValues>;
+    if (Object.keys(errors).length === 0) return true;
+    formik.setTouched(markAllTouched(formik.values), false);
+    formik.setErrors(errors);
+    return false;
+  };
+
+  /** Creates the model (version 1) or replaces the content of the open DRAFT. Returns its id. */
+  const saveDraft = async (values: GradingModelVersionFormValues): Promise<string> => {
+    if (isNew) {
+      const created = await gradingModelService.createModel(toCreatePayload(values));
+      const draft = created.versions.find((version) => version.status === "DRAFT") ?? created.versions[0];
+      return draft.id;
+    }
+    await gradingModelService.updateDraft(selectedVersionId, toVersionContent(values));
+    return selectedVersionId;
+  };
+
+  const showError = (
+    error: unknown,
     formik: FormikProps<GradingModelVersionFormValues>,
+    fallback: string,
   ) => {
-    if (isReadOnly) return;
-
-    setFeedbackMessage(null);
-    formik.setStatus(null);
-    const candidate = normalizePayload(formik.values, targetStatus);
-
-    const validationErrors = (await formik.validateForm(
-      candidate,
-    )) as FormikErrors<GradingModelVersionFormValues>;
-
-    if (Object.keys(validationErrors).length > 0) {
-      formik.setTouched(markAllTouched(candidate), false);
-      formik.setErrors(validationErrors);
+    if (error instanceof ApiError && error.status === 409 && /code/i.test(String(error.message))) {
+      formik.setFieldError("code", gradingErrorMessages(error, fallback)[0]);
       return;
     }
+    formik.setStatus(gradingErrorMessages(error, fallback));
+  };
 
-    setSubmitAction(targetStatus);
+  const handleSaveDraft = async (formik: FormikProps<GradingModelVersionFormValues>) => {
+    if (isReadOnly) return;
+    setFeedbackMessage(null);
+    formik.setStatus(null);
+    if (!(await validate(formik))) return;
+
+    setSubmitAction("DRAFT");
     try {
-      let saved: GradingModelVersion;
-      if (selectedVersionId) {
-        saved = await gradingModelService.updateVersion(
-          institutionId,
-          selectedVersionId,
-          candidate,
-        );
-      } else {
-        saved = await gradingModelService.createVersion(
-          institutionId,
-          candidate,
-        );
-      }
-
-      if (targetStatus === "PUBLISHED" && saved.status !== "PUBLISHED") {
-        saved = await gradingModelService.publishVersion(
-          institutionId,
-          saved.id,
-          {
-            fromPeriodId: candidate.fromPeriodId,
-            programId: candidate.programId,
-          },
-        );
-      }
-
-      setFeedbackMessage(
-        targetStatus === "PUBLISHED"
-          ? "Modelo publicado correctamente."
-          : "Borrador guardado correctamente.",
-      );
-      await loadData();
+      const versionId = await saveDraft(formik.values);
+      setFeedbackMessage("Borrador guardado. Puedes seguir editándolo o publicarlo y asignarlo a la institución.");
+      await loadData(versionId);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        formik.setFieldError(
-          "code",
-          "Ya existe una versión o modelo con este código",
-        );
-      } else if (error instanceof Error) {
-        formik.setStatus(error.message);
-      } else {
-        formik.setStatus(
-          "No se pudo guardar el modelo de calificación. Intenta nuevamente.",
-        );
+      showError(error, formik, "No se pudo guardar el borrador.");
+    } finally {
+      setSubmitAction(null);
+    }
+  };
+
+  /** Saves and publishes the DRAFT if needed, then puts it in force for the IES. */
+  const handlePublishAndAssign = async (formik: FormikProps<GradingModelVersionFormValues>) => {
+    setFeedbackMessage(null);
+    formik.setStatus(null);
+    const { fromPeriodId } = formik.values;
+    if (!fromPeriodId) {
+      formik.setFieldTouched("fromPeriodId", true, false);
+      formik.setFieldError("fromPeriodId", "Selecciona el periodo desde el cual rige el modelo");
+      return;
+    }
+    if (!isReadOnly && !(await validate(formik))) return;
+
+    setSubmitAction("ASSIGN");
+    let versionId = selectedVersionId;
+    try {
+      if (!isReadOnly) {
+        versionId = await saveDraft(formik.values);
+        await gradingModelService.publish(versionId);
       }
+      await gradingModelService.assign(institutionId, {
+        versionId,
+        fromPeriodId,
+        programId: null,
+        reason: null,
+      });
+      setFeedbackMessage(`Modelo asignado a la institución desde el periodo ${periodName(fromPeriodId)}.`);
+      await loadData(versionId);
+    } catch (error) {
+      showError(error, formik, "No se pudo publicar o asignar el modelo.");
+      // A step may have succeeded (saved or published): show the real state.
+      if (versionId !== NEW_MODEL && versionId !== selectedVersionId) await loadData(versionId);
     } finally {
       setSubmitAction(null);
     }
@@ -384,52 +332,59 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1>Modelo de calificación</h1>
-              <StatusBadge
-                status={currentStatus}
-                options={VERSION_STATUS_BADGES}
-              />
+              {isNew ? (
+                <StatusBadge status="DRAFT" options={{ ...VERSION_STATUS_BADGES, DRAFT: { label: "Nuevo", variant: "neutral" } }} />
+              ) : (
+                <StatusBadge status={currentStatus} options={VERSION_STATUS_BADGES} />
+              )}
             </div>
             <p className="mt-1 text-sm text-muted">
               {institution
                 ? `${institution.name} · NIT ${institution.taxId}`
-                : `Institución ID: ${institutionId}`}
+                : "Institución"}
             </p>
           </div>
 
-          {versions.length > 0 && (
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="version-selector"
-                className="text-xs font-medium text-muted"
-              >
-                Versión:
-              </label>
-              <select
-                id="version-selector"
-                value={selectedVersionId ?? ""}
-                onChange={(e) => handleSelectVersion(e.target.value)}
-                className="rounded-control border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:border-secondary focus:outline-none"
-              >
-                {!selectedVersionId && (
-                  <option value="">Nuevo borrador sin guardar</option>
-                )}
-                {versions.map((version, idx) => (
-                  <option key={version.id} value={version.id}>
-                    {version.code} (v{version.version ?? versions.length - idx}) —{" "}
-                    {VERSION_STATUS_BADGES[version.status].label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="version-selector"
+              className="text-xs font-medium text-muted"
+            >
+              Modelo:
+            </label>
+            <select
+              id="version-selector"
+              value={selectedVersionId}
+              onChange={(e) => handleSelectVersion(e.target.value)}
+              className="max-w-xs rounded-control border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:border-secondary focus:outline-none"
+            >
+              <option value={NEW_MODEL}>Nuevo modelo</option>
+              {versionOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </header>
       </div>
 
-      {apiMissing && (
-        <div role="status" className="rounded-control border border-risk-mod/30 bg-risk-mod/10 px-4 py-3 text-sm text-ink">
-          {GRADING_MODEL_API_MISSING}
-        </div>
-      )}
+      <div role="status" className="rounded-control border border-line bg-surface px-4 py-3 text-sm text-ink">
+        {currentAssignment ? (
+          <>
+            Modelo vigente:{" "}
+            <strong>
+              {versionOptions.find((option) => option.id === currentAssignment.versionId)?.label.split(" — ")[0] ?? "modelo publicado"}
+            </strong>{" "}
+            desde el periodo <strong>{periodName(currentAssignment.fromPeriodId)}</strong>.
+          </>
+        ) : (
+          <>
+            Esta institución aún no tiene modelo de calificación. Al asignarle el primero, la institución queda{" "}
+            <strong>activa</strong>.
+          </>
+        )}
+      </div>
 
       {loadError && (
         <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">
@@ -438,7 +393,7 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
       )}
 
       {feedbackMessage && (
-        <div className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-success-ink">
+        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-success-ink">
           {feedbackMessage}
         </div>
       )}
@@ -449,8 +404,8 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
             <p>
               Esta versión está <strong>publicada y congelada</strong> (solo
-              lectura). Para realizar cambios, crea una nueva versión en
-              borrador.
+              lectura). Puedes asignarla a la institución desde un periodo; para
+              cambiarla, crea un modelo nuevo a partir de ella.
             </p>
           </div>
           <button
@@ -459,7 +414,7 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
             className="inline-flex shrink-0 items-center gap-1.5 rounded-control bg-primary px-3.5 py-2 text-xs font-medium text-on-primary transition-opacity hover:opacity-90"
           >
             <CopyPlus className="h-4 w-4" />
-            Crear nueva versión borrador
+            Crear modelo a partir de esta versión
           </button>
         </div>
       )}
@@ -476,9 +431,17 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
 
           return (
             <Form className="space-y-6">
-              {status && (
-                <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">
-                  {status}
+              {Array.isArray(status) && status.length > 0 && (
+                <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-danger-ink">
+                  {status.length === 1 ? (
+                    status[0]
+                  ) : (
+                    <ul className="list-disc space-y-0.5 pl-5">
+                      {(status as string[]).map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
@@ -496,7 +459,8 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="code"
                       name="code"
                       type="text"
-                      disabled={isReadOnly}
+                      disabled={!isNew}
+                      aria-describedby="identity-help"
                       placeholder="Ej. MOD-PREG-2027"
                       className={INPUT_CLASS}
                     />
@@ -518,7 +482,8 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       id="name"
                       name="name"
                       type="text"
-                      disabled={isReadOnly}
+                      disabled={!isNew}
+                      aria-describedby="identity-help"
                       placeholder="Ej. Modelo general por 3 cortes"
                       className={INPUT_CLASS}
                     />
@@ -530,6 +495,12 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                   </div>
                 </div>
               </div>
+
+              {!isNew && (
+                <p id="identity-help" className="-mt-4 text-xs text-muted">
+                  El código, el nombre y el tipo quedan fijos al crear el modelo.
+                </p>
+              )}
 
               {/* Paso 1 · Tipo de modelo */}
               <div className="space-y-4 rounded-panel border border-line bg-surface p-6">
@@ -562,13 +533,13 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                         values.modelType === option.value
                           ? "border-secondary bg-secondary-soft/40"
                           : "border-line bg-canvas hover:bg-primary-soft/30"
-                      } ${isReadOnly ? "cursor-not-allowed opacity-70" : ""}`}
+                      } ${!isNew ? "cursor-not-allowed opacity-70" : ""}`}
                     >
                       <Field
                         type="radio"
                         name="modelType"
                         value={option.value}
-                        disabled={isReadOnly}
+                        disabled={!isNew}
                         className="mt-0.5 h-4 w-4 accent-secondary"
                       />
                       <div>
@@ -650,15 +621,67 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                     ))}
                   </div>
 
-                  <label className="inline-flex items-center gap-2 text-sm text-ink">
-                    <Field
-                      type="checkbox"
-                      name="projectProgress"
-                      disabled={isReadOnly}
-                      className="h-4 w-4 accent-secondary"
-                    />
-                    Proyectar avance parcial durante el periodo
-                  </label>
+                  {values.gradeType === "PROGRESS" && (
+                    <label className="inline-flex items-center gap-2 text-sm text-ink">
+                      <Field
+                        type="checkbox"
+                        name="projectProgress"
+                        disabled={isReadOnly}
+                        className="h-4 w-4 accent-secondary"
+                      />
+                      Proyectar la nota final a partir del avance
+                    </label>
+                  )}
+                </div>
+              )}
+
+              {/* Paso 2 · Cómo se obtiene la nota única */}
+              {values.modelType === "SINGLE_GRADE" && (
+                <div className="space-y-4 rounded-panel border border-line bg-surface p-6">
+                  <div>
+                    <h3 className="text-ink">Paso 2 · ¿Cómo se obtiene la nota?</h3>
+                    <p className="text-xs text-muted">
+                      La IES puede reportar la nota definitiva o varias notas que se promedian.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {[
+                      { value: "DIRECT", title: "Nota directa", description: "La IES reporta una sola nota definitiva." },
+                      { value: "AVERAGE", title: "Promedio de notas", description: "La IES reporta de 2 a 5 notas y se promedian." },
+                    ].map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors ${
+                          values.singleGradeMode === option.value
+                            ? "border-secondary bg-secondary-soft/40"
+                            : "border-line bg-canvas hover:bg-primary-soft/30"
+                        } ${isReadOnly ? "cursor-not-allowed opacity-70" : ""}`}
+                      >
+                        <Field
+                          type="radio"
+                          name="singleGradeMode"
+                          value={option.value}
+                          disabled={isReadOnly}
+                          className="mt-0.5 h-4 w-4 accent-secondary"
+                        />
+                        <div>
+                          <p className="text-sm font-semibold text-ink">{option.title}</p>
+                          <p className="mt-0.5 text-xs text-muted">{option.description}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                  {values.singleGradeMode === "AVERAGE" && (
+                    <div className="sm:w-64">
+                      <label htmlFor="averageType" className="mb-1.5 block text-sm font-medium text-ink">
+                        Tipo de promedio
+                      </label>
+                      <Field as="select" id="averageType" name="averageType" disabled={isReadOnly} className={INPUT_CLASS}>
+                        <option value="SIMPLE">Simple (todas pesan igual)</option>
+                        <option value="WEIGHTED">Ponderado (cada nota con su peso)</option>
+                      </Field>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -950,12 +973,34 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                 </div>
               </div>
 
-              {/* Paso 4 · Cortes */}
-              {values.modelType === "CUTOFFS" && (
+              {/* Paso 4 · Cortes o notas del promedio */}
+              {values.modelType === "CUTOFFS" ? (
                 <div className="rounded-panel border border-line bg-surface p-6">
-                  <CutsTableField disabled={isReadOnly} />
+                  <CutsTableField
+                    disabled={isReadOnly}
+                    title="Paso 4 · Cortes"
+                    description="Define los cortes que reportará la IES (de 1 a 6)."
+                    itemLabel="Corte"
+                    weighted={usesWeights(values)}
+                    minItems={1}
+                    maxItems={6}
+                    showMissingPolicy
+                  />
                 </div>
-              )}
+              ) : values.singleGradeMode === "AVERAGE" ? (
+                <div className="rounded-panel border border-line bg-surface p-6">
+                  <CutsTableField
+                    disabled={isReadOnly}
+                    title="Paso 4 · Notas del promedio"
+                    description="Define las notas que se promedian (de 2 a 5)."
+                    itemLabel="Nota"
+                    weighted={usesWeights(values)}
+                    minItems={2}
+                    maxItems={5}
+                    showMissingPolicy={false}
+                  />
+                </div>
+              ) : null}
 
               {/* Acciones al pie */}
               <footer className="flex flex-col justify-between gap-4 rounded-panel border border-line bg-surface p-5 lg:flex-row lg:items-end">
@@ -972,7 +1017,7 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                   <button
                     type="button"
                     disabled={isReadOnly || isSaving}
-                    onClick={() => handleActionSubmit("DRAFT", formik)}
+                    onClick={() => void handleSaveDraft(formik)}
                     className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" />
@@ -988,18 +1033,18 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       htmlFor="fromPeriodId"
                       className="mb-1 block text-xs font-medium text-muted"
                     >
-                      Publicar desde periodo
+                      Asignar a la IES desde el periodo
                     </label>
-                    {periods.length > 0 ? (
+                    {assignablePeriods.length > 0 ? (
                       <Field
                         as="select"
                         id="fromPeriodId"
                         name="fromPeriodId"
-                        disabled={isReadOnly || isSaving}
+                        disabled={isSaving}
                         className={INPUT_CLASS}
                       >
                         <option value="">Selecciona un periodo...</option>
-                        {periods.map((period) => (
+                        {assignablePeriods.map((period) => (
                           <option key={period.id} value={period.id}>
                             {period.code}
                           </option>
@@ -1007,7 +1052,7 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
                       </Field>
                     ) : (
                       <p className="rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-muted">
-                        No hay periodos académicos creados.
+                        No hay periodos abiertos o programados.
                       </p>
                     )}
                     <ErrorMessage
@@ -1019,14 +1064,17 @@ export function GradingModelPage({ institutionId }: GradingModelPageProps) {
 
                   <button
                     type="button"
-                    disabled={isReadOnly || isSaving}
-                    onClick={() => handleActionSubmit("PUBLISHED", formik)}
+                    disabled={isSaving || isCurrent}
+                    title={isCurrent ? "Esta versión ya rige para la institución" : undefined}
+                    onClick={() => void handlePublishAndAssign(formik)}
                     className="inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" />
-                    {submitAction === "PUBLISHED"
-                      ? "Publicando..."
-                      : "Publicar modelo"}
+                    {submitAction === "ASSIGN"
+                      ? "Asignando..."
+                      : isReadOnly
+                        ? "Asignar a la institución"
+                        : "Publicar y asignar"}
                   </button>
                 </div>
               </footer>

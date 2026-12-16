@@ -2,8 +2,10 @@ import type {
   AcademicOutcome,
   CutoffGradeType,
   GradingModelComponent,
+  AverageType,
   MissingCutoffPolicy,
   ModelType,
+  SingleGradeMode,
 } from "../types/gradingModel.types";
 
 export interface GradeSimulationConfig {
@@ -16,6 +18,21 @@ export interface GradeSimulationConfig {
   passingGrade: number;
   riskThreshold: number;
   components: GradingModelComponent[];
+  /** SINGLE_GRADE only; AVERAGE grades are entered one by one, like cutoffs. */
+  singleGradeMode?: SingleGradeMode;
+  averageType?: AverageType;
+}
+
+/** True when the simulator asks for one grade per component instead of a single grade. */
+export function usesComponentScores(config: GradeSimulationConfig): boolean {
+  return config.modelType === "CUTOFFS" || config.singleGradeMode === "AVERAGE";
+}
+
+/** Weights count only for weighted cutoffs or a weighted average (backend rule). */
+function weightsApply(config: GradeSimulationConfig): boolean {
+  return config.modelType === "CUTOFFS"
+    ? config.gradeType === "WEIGHTED"
+    : config.averageType === "WEIGHTED";
 }
 
 export interface CutScoreInput {
@@ -87,7 +104,7 @@ export function simulateGrades(
     components,
   } = config;
 
-  if (modelType === "SINGLE_GRADE") {
+  if (!usesComponentScores(config)) {
     if (singleGrade === null || Number.isNaN(singleGrade)) {
       return {
         estimatedGrade: null,
@@ -118,17 +135,19 @@ export function simulateGrades(
     cutScores.map((item) => [item.position, item.value]),
   );
 
+  const isCutoffs = modelType === "CUTOFFS";
+  const weighted = weightsApply(config);
   const items = components.map((component) => {
     const rawValue = scoreByPosition.get(component.position) ?? null;
     const normalizedScore =
       rawValue !== null && !Number.isNaN(rawValue)
-        ? gradeType === "PROGRESS"
+        ? isCutoffs && gradeType === "PROGRESS"
           ? progressPctToScale(rawValue, scaleMin, scaleMax)
           : rawValue
         : null;
 
     return {
-      weight: Math.max(0, Number(component.weightPct) || 0),
+      weight: weighted ? Math.max(0, Number(component.weightPct) || 0) : 0,
       required: Boolean(component.required),
       score: normalizedScore,
     };
@@ -143,6 +162,24 @@ export function simulateGrades(
       estimatedGrade: null,
       finalGrade: null,
       outcome: null,
+      reportedCount,
+      totalCount,
+    };
+  }
+
+  // M2: each cutoff already carries the grade accumulated so far, so the last
+  // reported cutoff is the estimate and the last cutoff is the final grade.
+  if (isCutoffs && gradeType === "CUMULATIVE") {
+    const lastReported = reportedItems[reportedItems.length - 1].score ?? 0;
+    const hasMissingRequired = items.some((item) => item.required && item.score === null);
+    const last = items[items.length - 1].score;
+    const estimatedGrade = roundToDecimals(lastReported, decimals);
+    const finalGrade =
+      !hasMissingRequired && last !== null ? roundToDecimals(last, decimals) : null;
+    return {
+      estimatedGrade,
+      finalGrade,
+      outcome: resolveOutcome(estimatedGrade, finalGrade, passingGrade, riskThreshold),
       reportedCount,
       totalCount,
     };

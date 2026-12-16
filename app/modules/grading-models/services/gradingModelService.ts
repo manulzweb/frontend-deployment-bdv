@@ -1,63 +1,76 @@
 import { z } from "zod";
-import { ApiError, httpClient } from "~/shared/api/httpClient";
+import { httpClient } from "~/shared/api/httpClient";
 import { fetchAllPages } from "~/shared/api/pagination";
 import type {
+  CreateAssignmentPayload,
+  CreateGradingModelPayload,
+  GradingModel,
+  GradingModelAssignment,
   GradingModelVersion,
-  GradingModelVersionFormValues,
-  PublishGradingModelPayload,
+  VersionContent,
 } from "../types/gradingModel.types";
 
 /**
- * Contract for HU-03, written after the backend rules (bdv-backend AGENTS.md, section 5):
- * a version hangs from its IES, lists answer `{ data, meta }` and publishing is a
- * workflow action (`POST …/:versionId/publish`). The fields follow
- * `grading_model_versions`, `cutoff_configs` and `grading_model_components` in
- * prisma/schema.prisma.
- *
- * The backend (branch fix/ies-tenant-schema-job) has the tables but not these
- * endpoints yet, so they answer 404 until HU-03 lands there.
+ * HU-03 endpoints of bdv-backend `develop` (src/modules/grading-models):
+ * the catalog of models is global, a version is edited while it is a DRAFT and
+ * frozen once published, and an IES uses a published version from a period on.
  */
-const base = (iesId: string) => `/ies/${iesId}/grading-model-versions`;
 
-/** The backend validates the payload; here we only need an object with an id. */
-const versionSchema = z.looseObject({ id: z.string() });
-
-export const GRADING_MODEL_API_MISSING =
-  "El servidor todavía no ofrece el servicio de modelos de calificación (HU-03). Puedes probar el modelo con notas, pero no guardarlo ni publicarlo.";
-
-/** Turns the 404 of a missing endpoint into a message the user understands. */
-function explain(error: unknown): never {
-  if (error instanceof ApiError && error.status === 404) {
-    throw new ApiError(404, GRADING_MODEL_API_MISSING, error.details);
-  }
-  throw error;
-}
+const versionSummarySchema = z.looseObject({
+  id: z.string(),
+  version: z.number(),
+  status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
+});
+const modelSchema = z.looseObject({
+  id: z.string(),
+  code: z.string(),
+  name: z.string(),
+  modelType: z.enum(["CUTOFFS", "SINGLE_GRADE"]),
+  versions: z.array(versionSummarySchema),
+});
+const assignmentSchema = z.looseObject({
+  id: z.string(),
+  versionId: z.string(),
+  fromPeriodId: z.string(),
+  toPeriodId: z.string().nullable(),
+});
 
 export const gradingModelService = {
-  async getByInstitution(iesId: string): Promise<GradingModelVersion[]> {
-    const items = await fetchAllPages(base(iesId), versionSchema, "los modelos de calificación");
-    return items as unknown as GradingModelVersion[];
+  /** Whole catalog, every page. */
+  async listModels(): Promise<GradingModel[]> {
+    return (await fetchAllPages("/grading-models", modelSchema, "los modelos de calificación")) as unknown as GradingModel[];
   },
 
-  createVersion(iesId: string, payload: GradingModelVersionFormValues): Promise<GradingModelVersion> {
-    return httpClient.post<GradingModelVersion>(base(iesId), payload).catch(explain);
+  /** Creates the model with its version 1 as a DRAFT (`versions[0]`). */
+  createModel(payload: CreateGradingModelPayload): Promise<GradingModel> {
+    return httpClient.post<GradingModel>("/grading-models", payload);
   },
 
-  updateVersion(
-    iesId: string,
-    versionId: string,
-    payload: GradingModelVersionFormValues,
-  ): Promise<GradingModelVersion> {
-    return httpClient.patch<GradingModelVersion>(`${base(iesId)}/${versionId}`, payload).catch(explain);
+  getVersion(versionId: string): Promise<GradingModelVersion> {
+    return httpClient.get<GradingModelVersion>(`/grading-model-versions/${versionId}`);
   },
 
-  publishVersion(
-    iesId: string,
-    versionId: string,
-    payload: PublishGradingModelPayload,
-  ): Promise<GradingModelVersion> {
-    return httpClient
-      .post<GradingModelVersion>(`${base(iesId)}/${versionId}/publish`, payload)
-      .catch(explain);
+  /** Replaces the whole content of a DRAFT version. */
+  updateDraft(versionId: string, content: VersionContent): Promise<GradingModelVersion> {
+    return httpClient.patch<GradingModelVersion>(`/grading-model-versions/${versionId}`, content);
+  },
+
+  /** Checks the blocking rules and freezes the version. */
+  publish(versionId: string): Promise<GradingModelVersion> {
+    return httpClient.post<GradingModelVersion>(`/grading-model-versions/${versionId}/publish`);
+  },
+
+  /** Assignments of the IES, newest first. */
+  async listAssignments(iesId: string): Promise<GradingModelAssignment[]> {
+    return (await fetchAllPages(
+      `/ies/${iesId}/grading-model-assignments`,
+      assignmentSchema,
+      "las asignaciones del modelo de calificación",
+    )) as unknown as GradingModelAssignment[];
+  },
+
+  /** Puts a published version in force for the IES; the first one activates the IES. */
+  assign(iesId: string, payload: CreateAssignmentPayload): Promise<GradingModelAssignment> {
+    return httpClient.post<GradingModelAssignment>(`/ies/${iesId}/grading-model-assignments`, payload);
   },
 };

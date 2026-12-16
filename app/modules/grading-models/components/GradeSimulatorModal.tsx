@@ -5,7 +5,7 @@ import type {
   AcademicOutcome,
   GradingModelVersionFormValues,
 } from "../types/gradingModel.types";
-import { simulateGrades } from "../utils/gradeCalculator";
+import { simulateGrades, usesComponentScores } from "../utils/gradeCalculator";
 
 interface GradeSimulatorModalProps {
   isOpen: boolean;
@@ -45,6 +45,9 @@ export function GradeSimulatorModal({
     setSingleInput("");
   }, [isOpen]);
 
+  const showWeights =
+    config.modelType === "CUTOFFS" ? config.gradeType === "WEIGHTED" : config.averageType === "WEIGHTED";
+  const itemLabel = config.modelType === "CUTOFFS" ? "corte" : "nota";
   const isProgressPct =
     config.modelType === "CUTOFFS" && config.gradeType === "PROGRESS";
 
@@ -102,7 +105,7 @@ export function GradeSimulatorModal({
           )}
         </div>
 
-        {config.modelType === "SINGLE_GRADE" ? (
+        {!usesComponentScores(config) ? (
           <div>
             <label
               htmlFor="sim-single-grade"
@@ -127,7 +130,7 @@ export function GradeSimulatorModal({
             <p className="text-xs text-muted">
               {isProgressPct
                 ? "Ingresa el porcentaje de avance (0% – 100%) de cada corte. Déjalo vacío para simular un corte faltante."
-                : `Ingresa una nota entre ${config.scaleMin} y ${config.scaleMax} por cada corte. Déjalo vacío para simular un corte faltante.`}
+                : `Ingresa una nota entre ${config.scaleMin} y ${config.scaleMax} por cada ${itemLabel}. Déjalo vacío para simular ${itemLabel === "corte" ? "un corte faltante" : "una nota faltante"}.`}
             </p>
             <div className="max-h-60 space-y-2.5 overflow-y-auto pr-1">
               {config.components.map((component) => (
@@ -137,11 +140,11 @@ export function GradeSimulatorModal({
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">
-                      {component.position}. {component.name || "Corte sin nombre"}
+                      {component.position}. {component.name || "Sin nombre"}
                     </p>
                     <p className="text-xs text-muted">
-                      Peso: {component.weightPct}%{" "}
-                      {component.required ? "· Obligatorio" : "· Opcional"}
+                      {showWeights ? `Peso: ${component.weightPct}% · ` : ""}
+                      {component.required ? "Obligatorio" : "Opcional"}
                     </p>
                   </div>
                   <input

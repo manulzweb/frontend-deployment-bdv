@@ -44,6 +44,43 @@ describe("simulateGrades (simulador de Leonardo, HU-03)", () => {
     expect(simulateGrades(config({ modelType: "SINGLE_GRADE" }), [], 2.94)).toMatchObject({ finalGrade: 2.9, outcome: "FAILED" });
   });
 
+  it("M2 acumulado: la nota es la del último corte, no un promedio", () => {
+    const result = simulateGrades(config({ gradeType: "CUMULATIVE" }), [
+      { position: 1, value: 2 }, { position: 2, value: 3.5 }, { position: 3, value: 4 },
+    ], null);
+    expect(result).toMatchObject({ estimatedGrade: 4, finalGrade: 4, outcome: "PASSED" });
+  });
+
+  it("M2 acumulado incompleto: estima con el último corte reportado", () => {
+    const result = simulateGrades(config({ gradeType: "CUMULATIVE" }), [{ position: 1, value: 2.8 }], null);
+    expect(result).toMatchObject({ estimatedGrade: 2.8, finalGrade: null, outcome: "AT_RISK" });
+  });
+
+  it("M2 ignora los pesos que hayan quedado en el formulario", () => {
+    const result = simulateGrades(config({ gradeType: "CUMULATIVE" }), [
+      { position: 1, value: 5 }, { position: 2, value: 5 }, { position: 3, value: 3 },
+    ], null);
+    expect(result.finalGrade).toBe(3);
+  });
+
+  it("promedio simple de nota única: todas pesan igual", () => {
+    const result = simulateGrades(
+      config({ modelType: "SINGLE_GRADE", singleGradeMode: "AVERAGE", averageType: "SIMPLE" }),
+      [{ position: 1, value: 3 }, { position: 2, value: 4 }, { position: 3, value: 5 }],
+      null,
+    );
+    expect(result.finalGrade).toBe(4);
+  });
+
+  it("promedio ponderado de nota única usa los pesos", () => {
+    const result = simulateGrades(
+      config({ modelType: "SINGLE_GRADE", singleGradeMode: "AVERAGE", averageType: "WEIGHTED" }),
+      [{ position: 1, value: 3 }, { position: 2, value: 4 }, { position: 3, value: 5 }],
+      null,
+    );
+    expect(result.finalGrade).toBe(4.1);
+  });
+
   it("redondea con los decimales del modelo", () => {
     expect(roundToDecimals(3.25, 1)).toBe(3.3);
     expect(roundToDecimals(3.245, 2)).toBe(3.25);
