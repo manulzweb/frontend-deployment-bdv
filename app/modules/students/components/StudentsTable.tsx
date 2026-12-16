@@ -1,7 +1,7 @@
-import { Clock, Eye, FileText } from "lucide-react";
+import { Eye } from "lucide-react";
 import { RiskBadge } from "./RiskBadge";
 import { StudentStatusBadge } from "./StudentStatusBadge";
-import { daysSince, formatDaysAgo, formatNumber, getInitials } from "../utils/format";
+import { formatNumber, getInitials } from "../utils/format";
 import type { Pagination, Student } from "../types/student.types";
 
 interface StudentsTableProps {
@@ -11,38 +11,17 @@ interface StudentsTableProps {
   nameOf: (id: string) => string;
   onPageChange: (page: number) => void;
   onView: (student: Student) => void;
-  /** Opens the follow-up form; until it exists the button renders disabled. */
-  onNewFollowUp?: (student: Student) => void;
 }
 
 const headers = [
-  { label: "RIESGO", width: "w-[12%]" },
-  { label: "ESTUDIANTE", width: "w-[24%]" },
-  { label: "CONVOCATORIA", width: "w-[9%]" },
-  { label: "UNIVERSIDAD", width: "w-[18%]" },
-  { label: "SEMESTRE", width: "w-[7%]" },
-  { label: "ESTADO", width: "w-[11%]" },
-  { label: "ÚLTIMO SEGUIMIENTO", width: "w-[11%]" },
-  { label: "ACCIONES", width: "w-[8%]" },
+  { label: "RIESGO", width: "w-[13%]" },
+  { label: "ESTUDIANTE", width: "w-[27%]" },
+  { label: "CONVOCATORIA", width: "w-[10%]" },
+  { label: "UNIVERSIDAD", width: "w-[22%]" },
+  { label: "SEMESTRE", width: "w-[8%]" },
+  { label: "ESTADO", width: "w-[13%]" },
+  { label: "ACCIONES", width: "w-[7%]" },
 ];
-
-/** From this many days without a follow-up the date is shown as overdue (red, with a clock). */
-const FOLLOW_UP_OVERDUE_DAYS = 12;
-
-function LastFollowUp({ value }: { value?: string | null }) {
-  const days = value ? daysSince(value) : null;
-  if (days === null) return <span className="text-xs text-muted">Sin registro</span>;
-  if (days >= FOLLOW_UP_OVERDUE_DAYS) {
-    return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-risk-high">
-        <Clock size={13} aria-hidden="true" />
-        {formatDaysAgo(days)}
-        <span className="sr-only"> (seguimiento vencido)</span>
-      </span>
-    );
-  }
-  return <span className="whitespace-nowrap text-xs text-muted">{formatDaysAgo(days)}</span>;
-}
 
 const cell = "border-b border-line px-3.5 py-2.5 group-last:border-b-0";
 const pagerButton =
@@ -55,7 +34,7 @@ function rangeLabel(pagination: Pagination | null, shown: number): string {
   return `Mostrando ${formatNumber(from)}–${formatNumber(to)} de ${formatNumber(pagination.total)}`;
 }
 
-export function StudentsTable({ students, pagination, isLoading, nameOf, onPageChange, onView, onNewFollowUp }: StudentsTableProps) {
+export function StudentsTable({ students, pagination, isLoading, nameOf, onPageChange, onView }: StudentsTableProps) {
   const page = pagination?.page ?? 1;
   const totalPages = pagination?.totalPages ?? 0;
 
@@ -69,7 +48,7 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] border-separate border-spacing-0 text-left">
+        <table className="w-full min-w-[900px] border-separate border-spacing-0 text-left">
           <thead>
             <tr>
               {headers.map((h) => (
@@ -118,28 +97,15 @@ export function StudentsTable({ students, pagination, isLoading, nameOf, onPageC
                 <td className={`${cell} text-xs font-bold text-ink`}>{nameOf(s.iesId)}</td>
                 <td className={`${cell} text-xs text-ink`}>{s.currentSemester}.º</td>
                 <td className={cell}><StudentStatusBadge status={s.status} /></td>
-                <td className={cell}><LastFollowUp value={s.lastFollowUpAt} /></td>
                 <td className={`${cell} py-2`}>
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      aria-label={`Ver detalle de ${s.fullName}`}
-                      onClick={() => onView(s)}
-                      className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-secondary hover:opacity-80"
-                    >
-                      <Eye size={15} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Nuevo seguimiento de ${s.fullName}`}
-                      title={onNewFollowUp ? undefined : "Registro de seguimientos disponible próximamente"}
-                      disabled={!onNewFollowUp}
-                      onClick={() => onNewFollowUp?.(s)}
-                      className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-ink hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-surface"
-                    >
-                      <FileText size={15} aria-hidden="true" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Ver detalle de ${s.fullName}`}
+                    onClick={() => onView(s)}
+                    className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-secondary hover:opacity-80"
+                  >
+                    <Eye size={15} aria-hidden="true" />
+                  </button>
                 </td>
               </tr>
             ))}

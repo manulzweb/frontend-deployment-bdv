@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
+import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
+import { LastFollowUp, NewFollowUpButton } from "~/modules/follow-ups/components/LastFollowUp";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
 import type { Program } from "~/modules/programs/types/program.types";
 import { beneficiaryService } from "../services/beneficiaryService";
 import { studentService } from "../services/studentService";
-import type { StudentListResponse } from "../types/student.types";
+import type { Student, StudentListResponse } from "../types/student.types";
 
 const filterClass = "mt-1 h-11 w-full rounded-control border border-line bg-surface px-3 text-muted";
-const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria"];
+const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria", "Último seguimiento", "Acciones"];
 
 export function BeneficiariesPage() {
   const { institutions, nameOf, error: institutionError } = useInstitutions();
@@ -25,6 +27,10 @@ export function BeneficiariesPage() {
   const [status, setStatus] = useState("");
   const [modal, setModal] = useState<"new">();
   const importedRows = useLocation().state?.importedRows as number | undefined;
+  // Bumped on every opening so the follow-up form starts empty on the first tab.
+  const [followUpSession, setFollowUpSession] = useState(0);
+  const [followUpStudent, setFollowUpStudent] = useState<Student | null>(null);
+  const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -128,7 +134,7 @@ export function BeneficiariesPage() {
         {!result && !error && <p role="status" className="border-t border-line p-5 text-sm text-muted">Cargando beneficiarios…</p>}
         {result && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-[13px]">
+            <table className="w-full min-w-[900px] text-left text-[13px]">
               <thead className="bg-canvas text-muted">
                 <tr>{columns.map((column) => <th key={column} scope="col" className="px-5 py-3 font-semibold">{column}</th>)}</tr>
               </thead>
@@ -141,6 +147,17 @@ export function BeneficiariesPage() {
                     <td className="px-5 py-5">{programs.find((program) => program.id === row.programId)?.name ?? "Programa no disponible"}</td>
                     <td className="px-5 py-5">{row.currentSemester}.º</td>
                     <td className="px-5 py-5">{row.cohortYear}</td>
+                    <td className="px-5 py-5"><LastFollowUp value={row.lastFollowUpAt} /></td>
+                    <td className="px-5 py-3">
+                      <NewFollowUpButton
+                        studentName={row.fullName}
+                        onClick={() => {
+                          setFollowUpStudent(row);
+                          setFollowUpSession((value) => value + 1);
+                          setIsFollowUpOpen(true);
+                        }}
+                      />
+                    </td>
                   </tr>
                 ))}
                 {result.data.length === 0 && <tr><td colSpan={columns.length} className="p-5 text-center text-muted">No se encontraron beneficiarios.</td></tr>}
@@ -161,6 +178,13 @@ export function BeneficiariesPage() {
         setStatus("Beneficiario registrado.");
         refresh();
       }} />}
+      <FollowUpModal
+        key={followUpSession}
+        isOpen={isFollowUpOpen}
+        onClose={() => setIsFollowUpOpen(false)}
+        student={followUpStudent}
+        institutionName={followUpStudent ? nameOf(followUpStudent.iesId) : ""}
+      />
     </section>
   );
 }
