@@ -1,14 +1,18 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Link, useLocation } from "react-router";
+import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
+import { LastFollowUp, NewFollowUpButton } from "~/modules/follow-ups/components/LastFollowUp";
 import { BeneficiaryForm, primaryButton, secondaryButton } from "../components/BeneficiaryForm";
-import { positiveNumericInputProps } from "~/shared/utils/numericInput";
-import { beneficiaryService, type Program } from "../services/beneficiaryService";
+import { BeneficiaryDetailDrawer } from "../components/BeneficiaryDetailDrawer";
+import type { Program } from "~/modules/programs/types/program.types";
+import { beneficiaryService } from "../services/beneficiaryService";
 import { studentService } from "../services/studentService";
-import type { StudentListResponse } from "../types/student.types";
+import type { Student, StudentListResponse } from "../types/student.types";
 
 const filterClass = "mt-1 h-11 w-full rounded-control border border-line bg-surface px-3 text-muted";
-const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria"];
+const columns = ["Beneficiario", "Documento", "Institución (IES)", "Programa académico", "Semestre", "Convocatoria", "Último seguimiento", "Acciones"];
 
 export function BeneficiariesPage() {
   const { institutions, nameOf, error: institutionError } = useInstitutions();
@@ -25,6 +29,20 @@ export function BeneficiariesPage() {
   const [status, setStatus] = useState("");
   const [modal, setModal] = useState<"new">();
   const importedRows = useLocation().state?.importedRows as number | undefined;
+  // Bumped on every opening so the follow-up form starts empty on the first tab.
+  const [followUpSession, setFollowUpSession] = useState(0);
+  const [followUpStudent, setFollowUpStudent] = useState<Student | null>(null);
+  const [isFollowUpOpen, setIsFollowUpOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [viewedStudent, setViewedStudent] = useState<Student | null>(null);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
+  const handleStudentUpdated = useCallback((updated: Student) => {
+    setViewedStudent((current) => current?.id === updated.id ? updated : current);
+    setResult((current) => current && {
+      ...current,
+      data: current.data.map((student) => student.id === updated.id ? updated : student),
+    });
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -69,7 +87,7 @@ export function BeneficiariesPage() {
   };
 
   return (
-    <section className="mx-auto max-w-[1180px] space-y-6 px-1 py-5 sm:px-4">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Beneficiarios</h1>
@@ -129,7 +147,7 @@ export function BeneficiariesPage() {
         {!result && !error && <p role="status" className="border-t border-line p-5 text-sm text-muted">Cargando beneficiarios…</p>}
         {result && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] text-left text-[13px]">
+            <table className="w-full min-w-[900px] text-left text-[13px]">
               <thead className="bg-canvas text-muted">
                 <tr>{columns.map((column) => <th key={column} scope="col" className="px-5 py-3 font-semibold">{column}</th>)}</tr>
               </thead>
@@ -142,6 +160,30 @@ export function BeneficiariesPage() {
                     <td className="px-5 py-5">{programs.find((program) => program.id === row.programId)?.name ?? "Programa no disponible"}</td>
                     <td className="px-5 py-5">{row.currentSemester}.º</td>
                     <td className="px-5 py-5">{row.cohortYear}</td>
+                    <td className="px-5 py-5"><LastFollowUp value={row.lastFollowUpAt} /></td>
+                    <td className="px-5 py-3">
+                      <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Ver detalle de ${row.fullName}`}
+                        onClick={() => {
+                          setViewedStudent(row);
+                          setIsDrawerOpen(true);
+                        }}
+                        className="grid size-8 place-items-center rounded-lg bg-secondary-soft text-secondary hover:opacity-80"
+                      >
+                        <Eye size={15} aria-hidden="true" />
+                      </button>
+                      <NewFollowUpButton
+                        studentName={row.fullName}
+                        onClick={() => {
+                          setFollowUpStudent(row);
+                          setFollowUpSession((value) => value + 1);
+                          setIsFollowUpOpen(true);
+                        }}
+                      />
+                      </div>
+                    </td>
                   </tr>
                 ))}
                 {result.data.length === 0 && <tr><td colSpan={columns.length} className="p-5 text-center text-muted">No se encontraron beneficiarios.</td></tr>}
@@ -162,6 +204,20 @@ export function BeneficiariesPage() {
         setStatus("Beneficiario registrado.");
         refresh();
       }} />}
+      <BeneficiaryDetailDrawer
+        isOpen={isDrawerOpen}
+        student={viewedStudent}
+        institutionName={viewedStudent ? nameOf(viewedStudent.iesId) : undefined}
+        onClose={closeDrawer}
+        onUpdated={handleStudentUpdated}
+      />
+      <FollowUpModal
+        key={followUpSession}
+        isOpen={isFollowUpOpen}
+        onClose={() => setIsFollowUpOpen(false)}
+        student={followUpStudent}
+        institutionName={followUpStudent ? nameOf(followUpStudent.iesId) : ""}
+      />
     </section>
   );
 }

@@ -1,19 +1,8 @@
-import { z } from "zod";
+import { programService } from "~/modules/programs/services/programService";
 import { httpClient } from "~/shared/api/httpClient";
-import { MAX_PAGE_LIMIT, parsePage } from "~/shared/api/pagination";
 import type { Student } from "../types/student.types";
 
 export type Registration = Pick<Student, "fullName" | "documentNumber" | "email" | "phone" | "originSchool" | "iesId" | "programId" | "currentSemester" | "admissionDate" | "cohortYear">;
-
-const programSchema = z.object({
-  id: z.string().min(1),
-  iesId: z.string(),
-  name: z.string(),
-  active: z.boolean(),
-  durationSemesters: z.number().int(),
-});
-
-export type Program = z.infer<typeof programSchema>;
 
 export interface ImportValidation {
   totalRows: number;
@@ -38,13 +27,6 @@ export const beneficiaryService = {
     httpClient.post<ImportValidation>("/beneficiaries/import/validate", workbookData(file)),
   importWorkbook: (file: File) =>
     httpClient.post<ImportReport>("/beneficiaries/import", workbookData(file)),
-  async programs(signal: AbortSignal) {
-    const programs: Program[] = [];
-    for (let page = 1; ; page++) {
-      const body = await httpClient.get<unknown>(`/programs?limit=${MAX_PAGE_LIMIT}&page=${page}`, { signal });
-      const { data, meta } = parsePage(programSchema, body, "programas");
-      programs.push(...data);
-      if (!meta.hasNext) return programs;
-    }
-  },
+  /** Program catalog for the selectors; the `Program` type lives in the programs module. */
+  programs: (signal: AbortSignal) => programService.listAll({}, signal),
 };

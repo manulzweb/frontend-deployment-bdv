@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from "react";
 import type { Institution } from "~/modules/institutions/types/institution.types";
+import type { Program } from "~/modules/programs/types/program.types";
 import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
 import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import {
   beneficiaryService,
-  type Program,
   type Registration,
 } from "../services/beneficiaryService";
 

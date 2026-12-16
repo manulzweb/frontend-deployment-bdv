@@ -15,6 +15,19 @@ export function formatCalendarDate(value: string): string {
   });
 }
 
+/** Whole days elapsed since an ISO date-time; `null` if the value is not a valid date. */
+export function daysSince(value: string, now: Date = new Date()): number | null {
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return null;
+  return Math.max(0, Math.floor((now.getTime() - time) / 86_400_000));
+}
+
+/** "hoy", "hace 1 día", "hace 18 días". */
+export function formatDaysAgo(days: number): string {
+  if (days === 0) return "hoy";
+  return days === 1 ? "hace 1 día" : `hace ${formatNumber(days)} días`;
+}
+
 /** Two-letter initials for the avatar: "Ana Sofía Vargas" → "AV". */
 export function getInitials(fullName: string): string {
   const words = fullName.trim().split(/\s+/).filter(Boolean);

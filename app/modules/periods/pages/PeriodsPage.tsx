@@ -110,7 +110,7 @@ export function PeriodsPage() {
   };
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6 p-6">
+    <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1>Periodos académicos</h1>

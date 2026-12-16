@@ -45,6 +45,11 @@ export interface Student {
    * Until it arrives every level shows as "Sin información" (F3 step 6).
    */
   risk?: StudentRiskProfile;
+  /**
+   * Not in the backend contract yet: follow-ups (F4) have no endpoint.
+   * ISO date-time of the latest follow-up; absent shows "Sin registro".
+   */
+  lastFollowUpAt?: string | null;
 }
 
 /** Body of `PATCH /beneficiaries/:id`. */
