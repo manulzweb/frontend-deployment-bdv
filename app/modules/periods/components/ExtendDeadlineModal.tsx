@@ -133,7 +133,7 @@ export function ExtendDeadlineModal({
             )}
 
             {(status || institutionsError) && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-risk-high">
+              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-danger-ink">
                 {status || institutionsError}
               </div>
             )}
@@ -166,7 +166,7 @@ export function ExtendDeadlineModal({
               <ErrorMessage
                 name="iesId"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-danger-ink"
               />
             </div>
 
@@ -187,7 +187,7 @@ export function ExtendDeadlineModal({
               <ErrorMessage
                 name="newDeadline"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-danger-ink"
               />
             </div>
 
@@ -209,7 +209,7 @@ export function ExtendDeadlineModal({
               <ErrorMessage
                 name="reason"
                 component="p"
-                className="mt-1 text-xs text-risk-high"
+                className="mt-1 text-xs text-danger-ink"
               />
             </div>
 
@@ -225,7 +225,7 @@ export function ExtendDeadlineModal({
               <button
                 type="submit"
                 disabled={isSubmitting || isLoadingInstitutions}
-                className="rounded-control bg-secondary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {isSubmitting ? "Guardando..." : "Ampliar plazo"}
               </button>

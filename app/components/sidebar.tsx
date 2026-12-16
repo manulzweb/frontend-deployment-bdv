@@ -14,7 +14,7 @@ function SidebarItem({
   label: string;
   icon: string;
   count?: number;
-  to?: string;
+  to: string;
   /** Set to false to keep the item active on its subroutes (e.g. /instituciones/:id/...). */
   end?: boolean;
 }) {
@@ -29,7 +29,7 @@ function SidebarItem({
       />
       <span className="flex-1">{label}</span>
       {count !== undefined && (
-        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-[9px] font-bold">
+        <span className="min-w-[22px] rounded-full bg-white/15 px-1.5 py-[3px] text-center text-xs font-bold">
           {count}
         </span>
       )}
@@ -38,19 +38,13 @@ function SidebarItem({
 
   return (
     <li>
-      {to ? (
-        <NavLink
-          to={to}
-          end={end}
-          className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}
-        >
-          {content}
-        </NavLink>
-      ) : (
-        <span className={row} aria-disabled="true">
-          {content}
-        </span>
-      )}
+      <NavLink
+        to={to}
+        end={end}
+        className={`${row} hover:bg-white/10 aria-[current=page]:bg-brand-green aria-[current=page]:font-bold aria-[current=page]:text-white`}
+      >
+        {content}
+      </NavLink>
     </li>
   );
 }
@@ -59,7 +53,7 @@ export function Sidebar() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const sectionTitle =
-    "mb-2 font-display text-[11px] leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
+    "mb-2 font-display text-xs leading-[14px] font-bold tracking-[1.26px] text-[#6f98b0] uppercase";
 
   return (
     <aside className="flex flex-col bg-brand-blue text-[#aec7d7] md:sticky md:top-0 md:h-dvh md:self-start">

@@ -23,19 +23,18 @@ export function iesDelUsuario(usuario: Usuario | null): string | null {
 export interface ItemNavegacion {
   label: string;
   icon: string;
-  to?: string;
+  to: string;
   end?: boolean;
 }
 
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
-  { label: "Entrevistas", icon: "interviews" },
-  { label: "Admisiones", icon: "admissions" },
+  { label: "Admisiones", icon: "admissions", to: "/admisiones" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
-  { label: "Seguimiento", icon: "tracking" },
-  { label: "Plan de condonación", icon: "forgiveness" },
-  { label: "Reportes", icon: "reports" },
+  { label: "Seguimiento", icon: "tracking", to: "/seguimiento" },
+  { label: "Plan de condonación", icon: "forgiveness", to: "/plan-de-condonacion" },
+  { label: "Reportes", icon: "reports", to: "/reportes" },
 ];
 
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
@@ -43,7 +42,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Periodos", icon: "periods", to: "/periods" },
   { label: "Usuarios", icon: "students", to: "/usuarios", end: false },
   { label: "Bitácora", icon: "reports", to: "/bitacora" },
-  { label: "Configuración", icon: "settings" },
+  { label: "Configuración", icon: "settings", to: "/configuracion" },
 ];
 
 // El login de Jandy usa este nombre para validar el destino de retorno.
@@ -53,7 +52,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
     { to: "/beneficiarios/cargar-excel" },
   ];
-  return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => to && matchPath(to, destino));
+  return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => matchPath(to, destino));
 }
 
 export const ETIQUETA_ROL: Record<Rol, string> = {

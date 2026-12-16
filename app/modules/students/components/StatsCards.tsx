@@ -14,7 +14,7 @@ function StatCard({ label, value, icon, iconClassName }: StatCardProps) {
     <div className="flex items-center gap-3.5 rounded-xl border border-line bg-surface px-4 py-3.5">
       <span className={`grid size-10 flex-none place-items-center rounded-[10px] ${iconClassName}`}>{icon}</span>
       <div>
-        <p className="text-[10px] font-bold tracking-[0.04em] text-muted">{label}</p>
+        <p className="text-xs font-bold tracking-[0.04em] text-muted">{label}</p>
         <p className="font-display text-2xl font-semibold text-ink">{value === null ? "—" : formatNumber(value)}</p>
       </div>
     </div>
@@ -35,7 +35,7 @@ export function StatsCards({ total, active }: StatsCardsProps) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <StatCard label="TOTAL ESTUDIANTES" value={total} icon={<Users {...iconProps} />} iconClassName="bg-primary-soft text-muted" />
-      <StatCard label="ACTIVOS" value={active} icon={<Check {...iconProps} />} iconClassName="bg-secondary-soft text-secondary" />
+      <StatCard label="ACTIVOS" value={active} icon={<Check {...iconProps} />} iconClassName="bg-secondary-soft text-success-ink" />
     </div>
   );
 }

@@ -8,9 +8,16 @@ const operador = usuarioSchema.parse(meOperador);
 const estudiante = usuarioSchema.parse(meEstudiante);
 
 describe("menú sin permisos", () => {
-  it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
-    const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/instituciones", "/periods", "/usuarios", "/bitacora"]);
+  it("muestra todas las secciones y cada una abre una ruta del panel", () => {
+    const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].map((item) => item.to);
+    expect(rutas).toEqual([
+      "/", "/admisiones", "/estudiantes", "/beneficiarios", "/seguimiento", "/plan-de-condonacion", "/reportes",
+      "/instituciones", "/periods", "/usuarios", "/bitacora", "/configuracion",
+    ]);
+  });
+
+  it("ya no incluye Entrevistas", () => {
+    expect(NAVEGACION.map((item) => item.label)).not.toContain("Entrevistas");
   });
 });
 
@@ -19,6 +26,7 @@ describe("destino de retorno después del login", () => {
     "/", "/usuarios", "/periods", "/estudiantes", "/beneficiarios",
     "/bitacora", "/instituciones", "/instituciones/ies-1/programas",
     "/instituciones/ies-1/modelo", "/beneficiarios/cargar-excel",
+    "/admisiones", "/seguimiento", "/plan-de-condonacion", "/reportes", "/configuracion",
   ])("acepta %s con sesión independientemente del rol", (ruta) => {
     for (const usuario of [admin, operador, estudiante]) {
       expect(puedeNavegar(usuario, ruta)).toBe(true);

@@ -46,7 +46,7 @@ export function UserStatusModal({ user, onClose, onSaved }: Props) {
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-[var(--radius-control)] border border-line px-4 py-2 text-sm">Cancelar</button>
-          <button type="submit" disabled={busy} className={`rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${activate ? "bg-primary" : "bg-risk-high"}`}>
+          <button type="submit" disabled={busy} className={`rounded-[var(--radius-control)] px-4 py-2 text-sm font-medium disabled:opacity-60 ${activate ? "bg-primary text-on-primary" : "bg-danger-solid text-white"}`}>
             {activate ? "Activar" : "Desactivar"}
           </button>
         </div>

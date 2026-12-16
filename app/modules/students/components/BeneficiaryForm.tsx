@@ -3,6 +3,7 @@ import type { Institution } from "~/modules/institutions/types/institution.types
 import type { Program } from "~/modules/programs/types/program.types";
 import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import {
   beneficiaryService,
   type Registration,
@@ -94,6 +95,12 @@ export function BeneficiaryForm({
     for (const field of personalFields) {
       if (!data[field.name]) nextErrors[field.name] = "Completa este campo.";
     }
+    if (!/^\d+$/.test(read("currentSemester")) || data.currentSemester < 1) {
+      nextErrors.currentSemester = "Ingresa un número entero válido mayor o igual a 1.";
+    }
+    if (!/^\d{4}$/.test(read("cohortYear")) || data.cohortYear < 1900 || data.cohortYear > 9999) {
+      nextErrors.cohortYear = "Ingresa un año válido de 4 dígitos.";
+    }
     if (!iesId) nextErrors.iesId = "Selecciona una institución.";
     if (!program)
       nextErrors.programId = "Selecciona un programa de la institución.";
@@ -136,7 +143,7 @@ export function BeneficiaryForm({
       <span
         id={field + "-error"}
         role="alert"
-        className="mt-1 block text-risk-high"
+        className="mt-1 block text-danger-ink"
       >
         {errors[field]}
       </span>
@@ -252,6 +259,8 @@ export function BeneficiaryForm({
                 type="number"
                 min={1}
                 max={program?.durationSemesters}
+                step={1}
+                {...positiveNumericInputProps({ allowDecimal: false })}
                 placeholder="Ej. 1"
                 required
                 className={control}
@@ -277,6 +286,8 @@ export function BeneficiaryForm({
                 type="number"
                 min={1900}
                 max={9999}
+                step={1}
+                {...positiveNumericInputProps({ allowDecimal: false })}
                 placeholder="Ej. 2026"
                 required
                 className={control}
@@ -287,7 +298,7 @@ export function BeneficiaryForm({
         </fieldset>
         <p className="text-sm text-muted">Todos los campos son obligatorios.</p>
         {error && (
-          <p role="alert" className="text-sm text-risk-high">
+          <p role="alert" className="text-sm text-danger-ink">
             {error}
           </p>
         )}

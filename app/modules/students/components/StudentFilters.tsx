@@ -2,6 +2,10 @@ import type { ReactNode } from "react";
 import type { Institution } from "~/modules/institutions/types/institution.types";
 import { STUDENT_STATUS_BADGES, STUDENT_STATUSES } from "../constants/status";
 import type { StudentFilterValues, StudentStatus } from "../types/student.types";
+import {
+  positiveNumericInputProps,
+  sanitizePositiveNumericText,
+} from "~/shared/utils/numericInput";
 
 export const fieldClassName =
   "w-full rounded-lg border border-line bg-surface px-2.5 py-[9px] text-[13px] text-ink";
@@ -18,7 +22,7 @@ interface StudentFiltersProps {
 function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={className}>
-      <span className="mb-[5px] block text-[11px] font-bold text-ink">{label}</span>
+      <span className="mb-[5px] block text-xs font-bold text-ink">{label}</span>
       {children}
     </label>
   );
@@ -33,9 +37,9 @@ export function StudentFilters({ filters, institutions, showInstitutionFilter, o
       <div className="mb-3.5 flex justify-between gap-3">
         <div>
           <h2 id="student-filters-title" className="text-base text-ink">Filtros de búsqueda</h2>
-          <p className="mt-0.5 text-[11px] text-muted">Combina criterios para encontrar estudiantes específicos.</p>
+          <p className="mt-0.5 text-xs text-muted">Combina criterios para encontrar estudiantes específicos.</p>
         </div>
-        <button type="button" onClick={onClear} className="self-start text-[11px] font-bold text-secondary hover:underline">
+        <button type="button" onClick={onClear} className="self-start text-xs font-bold text-success-ink hover:underline">
           Limpiar filtros
         </button>
       </div>
@@ -75,13 +79,21 @@ export function StudentFilters({ filters, institutions, showInstitutionFilter, o
         <Field label="Año de convocatoria">
           <input
             type="number"
-            inputMode="numeric"
             min={1900}
             max={9999}
+            step={1}
+            {...positiveNumericInputProps({ allowDecimal: false })}
             className={fieldClassName}
             placeholder="Ej. 2026"
             value={filters.cohortYear}
-            onChange={(e) => set("cohortYear", e.target.value)}
+            onChange={(e) =>
+              set(
+                "cohortYear",
+                sanitizePositiveNumericText(e.target.value, {
+                  allowDecimal: false,
+                }),
+              )
+            }
           />
         </Field>
       </div>

@@ -1,6 +1,7 @@
 import { ErrorMessage, Field, Form, Formik, type FormikHelpers } from "formik";
 import { ApiError } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { positiveNumericInputProps } from "~/shared/utils/numericInput";
 import { PROGRAM_SCHEDULES, PROGRAM_SCHEDULE_LABELS } from "../constants/programs";
 import { PROGRAM_DURATION_MAX, PROGRAM_NAME_MAX, PROGRAM_REASON_MAX, programSchema } from "../schemas/programSchema";
 import { programService } from "../services/programService";

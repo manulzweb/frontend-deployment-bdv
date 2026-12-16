@@ -1,27 +1,10 @@
-import { Link } from "react-router";
-import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { GradingModelPage } from "~/modules/grading-models/pages/GradingModelPage";
 import type { Route } from "./+types/institution-grading-model";
 
 export function meta() {
   return [{ title: "Modelo de calificación | BDV" }];
 }
 
-/** 
- * Placeholder until the grading model configuration is implemented.
- * This will be completed in the US-03
-*/
 export default function InstitutionGradingModel({ params }: Route.ComponentProps) {
-  const { nameOf } = useInstitutions();
-  return (
-    <section className="w-full space-y-4 pt-2 pb-12">
-      <Link to="/instituciones" className="text-sm text-muted hover:text-ink">
-        ← Volver a instituciones
-      </Link>
-      <h1>Modelo de calificación</h1>
-      <div className="rounded-panel border border-line bg-surface p-8 text-center text-muted">
-        La configuración del modelo de calificación de {nameOf(params.id)} estará
-        disponible próximamente.
-      </div>
-    </section>
-  );
+  return <GradingModelPage institutionId={params.id} />;
 }

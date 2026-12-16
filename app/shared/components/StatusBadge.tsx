@@ -22,10 +22,10 @@ const DOT_CLASSES: Record<StatusBadgeVariant, string> = {
 };
 
 const VARIANT_CLASSES: Record<StatusBadgeVariant, string> = {
-  success: "bg-secondary-soft text-secondary border-secondary/20",
+  success: "bg-secondary-soft text-success-ink border-secondary/20",
   neutral: "bg-primary-soft text-muted border-line",
-  warning: "bg-risk-mod/10 text-risk-mod border-risk-mod/30",
-  danger: "bg-risk-high/10 text-risk-high border-risk-high/30",
+  warning: "bg-risk-mod/10 text-warning-ink border-risk-mod/30",
+  danger: "bg-risk-high/10 text-danger-ink border-risk-high/30",
 };
 
 export function StatusBadge<S extends string>({

@@ -113,7 +113,7 @@ export function PeriodsPage() {
     <section className="w-full space-y-6 pt-2 pb-12">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1>Periodos Académicos</h1>
+          <h1>Periodos académicos</h1>
           <p className="mt-1 text-sm text-muted">
             Administra los periodos, ventanas de cargue, autorreportes y
             ampliaciones de plazo por IES.
