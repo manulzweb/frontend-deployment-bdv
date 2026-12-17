@@ -1,0 +1,82 @@
+import {
+  BadgeCheck, Building2, CalendarRange, GraduationCap, House, ScrollText, SlidersHorizontal, UserCog,
+  type LucideIcon,
+} from "lucide-react";
+import { puedeNavegar } from "~/features/auth/rbac";
+import { matchPath } from "react-router";
+import type { Usuario } from "~/features/auth/schemas";
+
+export interface NavItem {
+  label: string;
+  /** Short label for the mobile tab bar. */
+  short?: string;
+  to: string;
+  icon: LucideIcon;
+  end?: boolean;
+  /** Words the command palette also matches. */
+  keywords?: string[];
+}
+
+export interface NavSection { title: string; items: NavItem[] }
+
+// Only sections with a real screen and endpoints in openapi.json. Entrevistas is gone for good.
+export const NAV_SECTIONS: NavSection[] = [
+  {
+    title: "Programa",
+    items: [
+      { label: "Inicio", to: "/", icon: House, end: true, keywords: ["dashboard", "resumen", "tablero"] },
+      { label: "Estudiantes", to: "/estudiantes", icon: GraduationCap, keywords: ["becarios", "directorio"] },
+      { label: "Beneficiarios", to: "/beneficiarios", icon: BadgeCheck, keywords: ["registrar", "excel", "importar"] },
+    ],
+  },
+  {
+    title: "Gestión académica",
+    items: [
+      { label: "Instituciones", short: "IES", to: "/instituciones", icon: Building2, keywords: ["ies", "universidades", "programas"] },
+      { label: "Modelos de calificación", short: "Modelos", to: "/modelos", icon: SlidersHorizontal, keywords: ["notas", "cortes", "pesos", "escala"] },
+      { label: "Periodos académicos", short: "Periodos", to: "/periods", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
+    ],
+  },
+  {
+    title: "Administración",
+    items: [
+      { label: "Usuarios y permisos", short: "Usuarios", to: "/usuarios", icon: UserCog, keywords: ["roles", "cuentas"] },
+      { label: "Bitácora", to: "/bitacora", icon: ScrollText, keywords: ["auditoría", "cambios", "historial"] },
+    ],
+  },
+];
+
+export function visibleSections(usuario: Usuario | null): NavSection[] {
+  return NAV_SECTIONS
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => puedeNavegar(usuario, item.to)),
+    }))
+    .filter((section) => section.items.length > 0);
+}
+
+/** Tabs for one-handed use: the four most frequent destinations; the rest live under "Más". */
+export const TAB_ITEMS = ["/", "/estudiantes", "/periods", "/instituciones"];
+
+const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
+  { pattern: "/beneficiarios/cargar-excel", trail: ["Beneficiarios", "Cargar Excel"] },
+  { pattern: "/instituciones/:id/programas", trail: ["Instituciones", "Programas"] },
+  { pattern: "/instituciones/:id/modelo", trail: ["Instituciones", "Modelo de calificación"] },
+  { pattern: "/modelos/:id", trail: ["Modelos de calificación", "Detalle"] },
+  { pattern: "/help", trail: ["Ayuda"] },
+];
+
+export interface Crumb { label: string; to?: string }
+
+/** Contextual breadcrumbs for the current path. */
+export function breadcrumbsFor(pathname: string): Crumb[] {
+  const all = NAV_SECTIONS.flatMap((section) => section.items);
+  const extra = EXTRA_CRUMBS.find(({ pattern }) => matchPath(pattern, pathname));
+  if (extra) {
+    const [first, ...rest] = extra.trail;
+    const parent = all.find((item) => item.label.startsWith(first));
+    return [{ label: first, to: parent?.to }, ...rest.map((label) => ({ label }))];
+  }
+  const current = all.find((item) => (item.end ? pathname === item.to : matchPath(`${item.to}/*`, pathname)));
+  return current ? [{ label: current.label }] : [];
+}

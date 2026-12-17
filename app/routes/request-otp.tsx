@@ -1,3 +1,4 @@
+import { toast } from "~/shared/ui/BecasToast";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { requestOtp, verifyOtp } from "../features/auth/pending-endpoints";
@@ -10,20 +11,25 @@ export default function RequestOtp() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError("");
+    event.preventDefault(); setBusy(true);
     try {
-      if (!sent) { await requestOtp(email); setSent(true); }
-      else { await verifyOtp(email, code); navigate("/", { replace: true }); }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo completar la solicitud."); }
+      if (!sent) {
+        await requestOtp(email);
+        setSent(true);
+        toast.info("Revisa tu correo para consultar el código de acceso.");
+      } else {
+        await verifyOtp(email, code);
+        toast.success("Sesión iniciada");
+        navigate("/", { replace: true });
+      }
+    } catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo completar la solicitud."); }
     finally { setBusy(false); }
   }
   return <AuthLayout title="Acceder con código" description="Recibe un código de acceso en tu correo institucional.">
     <form className="login-form" onSubmit={submit}>
-      <EmailField value={email} onChange={setEmail} />
-      {sent && <><label className="login-label field-label" htmlFor="otp-code">Código de acceso</label><div className="login-input-wrap"><input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value)} required /></div></>}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      <EmailField value={email} onChange={setEmail} readOnly={sent || busy} />
+      {sent && <div className="field"><label className="field-label" htmlFor="otp-code">Código de acceso</label><div className="field-control"><input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" className="otp-input" autoFocus value={code} onChange={(event) => setCode(event.target.value)} required /></div></div>}
       <button className="submit-button" disabled={busy}>{sent ? "Verificar código" : "Enviar código"}</button>
       <BackToLogin />
     </form>

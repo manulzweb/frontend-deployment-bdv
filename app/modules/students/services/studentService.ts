@@ -38,8 +38,8 @@ export const studentService = {
    * Una página de beneficiarios; el backend limita al operador a los de su IES.
    * El backend responde `{ data, meta }`; las páginas usan `pagination`.
    */
-  async getAll(query: StudentQuery = {}): Promise<StudentListResponse> {
-    const body = await httpClient.get<unknown>(`${ENDPOINT}${toQueryString(query)}`);
+  async getAll(query: StudentQuery = {}, signal?: AbortSignal): Promise<StudentListResponse> {
+    const body = await httpClient.get<unknown>(`${ENDPOINT}${toQueryString(query)}`, { signal });
     const { data, meta } = parsePage(studentSchema, body, "beneficiarios");
     const students: Student[] = data;
     return {
@@ -48,9 +48,10 @@ export const studentService = {
     };
   },
 
-  getById(id: string): Promise<Student> {
-    return httpClient.get<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`);
+  getById(id: string, signal?: AbortSignal): Promise<Student> {
+    return httpClient.get<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`, { signal });
   },
+
   update(id: string, data: StudentUpdatePayload): Promise<Student> {
     return httpClient.patch<Student>(`${ENDPOINT}/${encodeURIComponent(id)}`, data);
   },

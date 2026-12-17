@@ -15,24 +15,37 @@ export function formatCalendarDate(value: string): string {
   });
 }
 
-/** Whole days elapsed since an ISO date-time; `null` if the value is not a valid date. */
-export function daysSince(value: string, now: Date = new Date()): number | null {
-  const time = Date.parse(value);
-  if (Number.isNaN(time)) return null;
-  return Math.max(0, Math.floor((now.getTime() - time) / 86_400_000));
+/** Formats an ISO instant in Bogotá time: "15 dic 2026, 8:46 a. m.". */
+export function formatDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("es-CO", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Bogota",
+  });
 }
 
-/** "hoy", "hace 1 día", "hace 18 días". */
-export function formatDaysAgo(days: number): string {
-  if (days === 0) return "hoy";
-  return days === 1 ? "hace 1 día" : `hace ${formatNumber(days)} días`;
+/** Today in Bogotá as `YYYY-MM-DD` (the default effective date of a status change). */
+export function todayInBogota(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
-/** Two-letter initials for the avatar: "Ana Sofía Vargas" → "AV". */
-export function getInitials(fullName: string): string {
-  const words = fullName.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  const first = words[0][0];
-  const last = words.length > 1 ? words[words.length - 1][0] : "";
-  return `${first}${last}`.toUpperCase();
+/** First letter used to group the directory like Contacts; accents fold into their base letter. */
+export function groupLetter(fullName: string): string {
+  const letter = fullName.trim().charAt(0).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  return /[A-ZÑ]/.test(letter) ? letter : "#";
+}
+
+/** "1 beneficiario" / "3 beneficiarios". */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
 }

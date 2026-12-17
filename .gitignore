@@ -5,6 +5,4 @@
 # React Router
 /.react-router/
 /build/
-/.agents
 /.claude
-/.ecc

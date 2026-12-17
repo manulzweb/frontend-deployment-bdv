@@ -19,9 +19,9 @@ const dateWindowSchema = Yup.object({
     }),
   endDate: Yup.string()
     .required("El fin es obligatorio")
-    .test("after-start", "Debe ser igual o posterior al inicio", function (value) {
+    .test("after-start", "Debe ser posterior al inicio", function (value) {
       const { startDate } = this.parent as { startDate?: string };
-      return !value || !startDate || value >= startDate;
+      return !value || !startDate || value > startDate;
     })
     .test("within-period", "Debe estar dentro del periodo", function (value) {
       const { startDate, endDate } = periodRange(this);
@@ -31,9 +31,9 @@ const dateWindowSchema = Yup.object({
 });
 
 export const periodValidationSchema = Yup.object({
+  reason: Yup.string().trim().max(500, "Máximo 500 caracteres"),
   code: Yup.string()
     .trim()
-    .min(3, "El código debe tener al menos 3 caracteres")
     .max(30, "El código no puede superar 30 caracteres")
     .required("El código del periodo es obligatorio"),
   startDate: Yup.string().required("La fecha de inicio es obligatoria"),
@@ -52,11 +52,11 @@ export const periodValidationSchema = Yup.object({
     .required("La fecha límite de notas es obligatoria")
     .test(
       "deadline-not-before-start",
-      "La fecha límite no puede ser anterior al inicio del periodo",
+      "El plazo debe ser posterior al inicio y no superar el fin del periodo",
       function (value) {
         const { startDate } = this.parent as { startDate?: string };
         if (!value || !startDate) return true;
-        return value >= startDate;
+        return value > startDate && (!this.parent.endDate || value <= this.parent.endDate);
       },
     ),
   gradeCutoffWindows: Yup.array().of(dateWindowSchema),
@@ -75,7 +75,6 @@ export function createExtendDeadlineSchema(currentDeadline?: string) {
       ),
     reason: Yup.string()
       .trim()
-      .min(5, "El motivo debe tener al menos 5 caracteres")
       .max(500, "El motivo no puede superar 500 caracteres")
       .required("El motivo de la ampliación es obligatorio"),
   });

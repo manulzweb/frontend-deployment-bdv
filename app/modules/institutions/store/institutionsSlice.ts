@@ -1,3 +1,4 @@
+import { invalidateInstitutions } from "../hooks/useInstitutions";
 import {
   createAsyncThunk,
   createSlice,
@@ -83,7 +84,9 @@ export const createInstitution = createAsyncThunk<
   { rejectValue: SerializedApiError }
 >("institutions/create", async (payload, { rejectWithValue }) => {
   try {
-    return await institutionService.create(payload);
+    const created = await institutionService.create(payload);
+    invalidateInstitutions();
+    return created;
   } catch (error) {
     return rejectWithValue(
       toSerializedError(error, "No se pudo crear la institución. Intenta nuevamente."),
@@ -97,7 +100,9 @@ export const updateInstitution = createAsyncThunk<
   { rejectValue: SerializedApiError }
 >("institutions/update", async ({ id, data }, { rejectWithValue }) => {
   try {
-    return await institutionService.update(id, data);
+    const updated = await institutionService.update(id, data);
+    invalidateInstitutions();
+    return updated;
   } catch (error) {
     return rejectWithValue(
       toSerializedError(error, "No se pudo actualizar la institución. Intenta nuevamente."),

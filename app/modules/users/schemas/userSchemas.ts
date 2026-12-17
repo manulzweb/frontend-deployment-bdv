@@ -72,7 +72,7 @@ function scopeIssue(role: AssignableRole, iesId: string): string | null {
 }
 
 export const createUserFormSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email("Ingresa un correo válido.")),
+  email: z.string().trim().toLowerCase().max(254, "Máximo 254 caracteres.").pipe(z.email("Ingresa un correo válido.")),
   name: nameSchema,
   role: assignableRoleSchema,
   iesId: iesIdSchema,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
-import { fetchAllPages } from "~/shared/api/pagination";
+import { fetchAllPages, parsePage } from "~/shared/api/pagination";
 import type {
   Institution,
   InstitutionFilters,
@@ -29,6 +29,13 @@ const institutionSchema = z.object({
 });
 
 export const institutionService = {
+  async getPage(page: number, filters: InstitutionFilters) {
+    const params = new URLSearchParams({ page: String(page), limit: "20" });
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    if (filters.status) params.set("status", filters.status);
+    return parsePage(institutionSchema, await httpClient.get<unknown>(`${ENDPOINT}?${params}`), "instituciones");
+  },
+
   /** Todas las IES que cumplen los filtros: `GET /ies` es paginado. */
   getAll(filters?: InstitutionFilters): Promise<Institution[]> {
     return fetchAllPages(ENDPOINT, institutionSchema, "instituciones", {
@@ -38,14 +45,14 @@ export const institutionService = {
   },
 
   getById(id: string): Promise<Institution> {
-    return httpClient.get<Institution>(`${ENDPOINT}/${encodeURIComponent(id)}`);
+    return httpClient.get<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`).then(body => institutionSchema.parse(body));
   },
 
   create(data: InstitutionPayload): Promise<Institution> {
-    return httpClient.post<Institution>(ENDPOINT, data);
+    return httpClient.post<unknown>(ENDPOINT, data).then(body => institutionSchema.parse(body));
   },
 
   update(id: string, data: InstitutionUpdatePayload): Promise<Institution> {
-    return httpClient.patch<Institution>(`${ENDPOINT}/${encodeURIComponent(id)}`, data);
+    return httpClient.patch<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`, data).then(body => institutionSchema.parse(body));
   },
 };

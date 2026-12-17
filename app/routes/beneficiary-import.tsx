@@ -1,7 +1,7 @@
 import { BeneficiaryImportPage } from "~/modules/students/pages/BeneficiaryImportPage";
 
 export function meta() {
-  return [{ title: "Carga masiva Excel | BDV" }];
+  return [{ title: "Cargar Excel | BDV" }];
 }
 
 export default function BeneficiaryImportRoute() {

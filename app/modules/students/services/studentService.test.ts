@@ -58,6 +58,6 @@ describe("beneficiaryService.programs (GET /api/v1/programs paginado)", () => {
     const { beneficiaryService } = await import("./beneficiaryService");
     const list = await beneficiaryService.programs(new AbortController().signal);
     expect(list.map((p) => p.id)).toEqual(["prog-1", "prog-2"]);
-    expect(urls).toEqual(["/programs?page=1&limit=100", "/programs?page=2&limit=100"]);
+    expect(urls).toEqual(["/programs?limit=100&page=1", "/programs?limit=100&page=2"]);
   });
 });

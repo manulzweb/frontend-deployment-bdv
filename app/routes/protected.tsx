@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router";
+import { puedeNavegar } from "../features/auth/rbac";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { restaurarSesion, usuarioActual } from "../features/auth/auth";
 import { useUsuario } from "../features/auth/session";
 
@@ -26,7 +27,14 @@ export default function Protected() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sinSesion]);
 
-  if (!ready) return <main className="protected-page" role="status">Verificando sesión…</main>;
+  if (!ready) return (
+    <main className="grid min-h-dvh place-content-center justify-items-center gap-4 bg-canvas" role="status">
+      <img src="/dashboard/barranquilla.svg" alt="" className="h-12 w-auto opacity-90 dark:brightness-0 dark:invert" />
+      <span className="size-6 animate-spin rounded-full border-2 border-line-strong border-t-accent motion-reduce:animate-none" aria-hidden />
+      <span className="text-[15px] text-muted">Verificando sesión…</span>
+    </main>
+  );
   if (!user) return null;
+  if (!puedeNavegar(user, location.pathname)) return <Navigate to="/" replace />;
   return <Outlet />;
 }

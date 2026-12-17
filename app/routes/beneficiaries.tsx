@@ -1,7 +1,7 @@
 import { BeneficiariesPage } from "~/modules/students/pages/BeneficiariesPage";
 
 export function meta() {
-  return [{ title: "Beneficiarios | BDV" }];
+  return [{ title: "Registrar beneficiario | BDV" }];
 }
 
 export default function BeneficiariesRoute() {

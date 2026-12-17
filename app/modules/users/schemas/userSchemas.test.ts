@@ -71,3 +71,9 @@ describe("activar / desactivar", () => {
     expect(statusChangeSchema.parse({ reason: "  Retiro del cargo " }).reason).toBe("Retiro del cargo");
   });
 });
+
+it("indica en español el límite de 254 caracteres del correo", () => {
+  const parsed = createUserFormSchema.safeParse({ name: "Persona", role: "ADMIN", iesId: "", email: "a".repeat(250) + "@b.co" });
+  expect(parsed.success).toBe(false);
+  expect(fieldErrors(parsed.error!).email).toBe("Máximo 254 caracteres.");
+});

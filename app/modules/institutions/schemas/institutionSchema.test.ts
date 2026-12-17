@@ -26,3 +26,7 @@ describe("institutionValidationSchema.reason", () => {
     ).rejects.toThrow("Máximo 500 caracteres");
   });
 });
+
+it.each(["-123", ".123", "123 456", "123/45"])("rechaza el NIT %s", taxId => {
+  expect(institutionValidationSchema.isValidSync({ ...baseValues, taxId })).toBe(false);
+});

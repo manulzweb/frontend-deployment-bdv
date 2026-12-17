@@ -13,17 +13,6 @@ export type StudentStatus =
   | "GRADUATED"
   | "CONDONED";
 
-/** Traffic-light levels of section 8.2; `none` = "Sin información". */
-export type RiskLevel = "minimal" | "low" | "moderate" | "high" | "none";
-
-export interface StudentRiskProfile {
-  overall: RiskLevel;
-  academic: RiskLevel;
-  wellbeing: RiskLevel;
-  lifeProject: RiskLevel;
-  forgiveness: RiskLevel;
-}
-
 export interface Student {
   id: string;
   fullName: string;
@@ -40,19 +29,9 @@ export interface Student {
   status: StudentStatus;
   createdAt: string;
   updatedAt: string;
-  /**
-   * Not in the backend contract yet: the risk engine (F11) has no endpoint.
-   * Until it arrives every level shows as "Sin información" (F3 step 6).
-   */
-  risk?: StudentRiskProfile;
-  /**
-   * Not in the backend contract yet: follow-ups (F4) have no endpoint.
-   * ISO date-time of the latest follow-up; absent shows "Sin registro".
-   */
-  lastFollowUpAt?: string | null;
 }
 
-/** Body of `PATCH /beneficiaries/:id`. */
+/** Body of `PATCH /beneficiaries/:id` (only the fields that changed). */
 export type StudentUpdatePayload = Partial<
   Pick<Student, "fullName" | "email" | "phone" | "originSchool" | "admissionDate">
 >;
@@ -87,10 +66,10 @@ export interface StudentQuery {
   limit?: number;
 }
 
-/** Values of the filter form; empty strings mean "no filter". */
-export interface StudentFilterValues {
-  search: string;
+/** Directory filters as they live in the URL; empty strings mean "no filter". */
+export interface StudentDirectoryFilters {
   iesId: string;
+  programId: string;
   status: StudentStatus | "";
   cohortYear: string;
 }

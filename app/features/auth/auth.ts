@@ -18,6 +18,38 @@ let jwt: string | null = null;
 let usuario: Usuario | null = null;
 let renewal: Promise<boolean> | null = null;
 let csrfToken: string | null = null;
+let csrfPending: Promise<string | null> | null = null;
+let restoring: Promise<Usuario | null> | null = null;
+
+// ── Rate limiting (HTTP 429, NestJS Throttler) ──────────────────────────────
+// After a 429 every request waits out the pause instead of extending the block with a new burst.
+let pausaHasta = 0;
+const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Retry-After in seconds or as an HTTP date; otherwise exponential backoff with jitter (1 s, 2 s, 4 s). */
+function demoraTrasLimite(response: Response, intento: number): number {
+  const cabecera = response.headers.get("Retry-After");
+  const segundos = cabecera === null ? NaN : Number(cabecera);
+  if (Number.isFinite(segundos)) return Math.min(segundos * 1000, 60_000);
+  const fecha = cabecera ? Date.parse(cabecera) - Date.now() : NaN;
+  if (Number.isFinite(fecha) && fecha > 0) return Math.min(fecha, 60_000);
+  return 1000 * 2 ** intento + Math.random() * 300;
+}
+
+/**
+ * fetch that respects the shared pause and, for idempotent calls, retries a 429 up to twice.
+ * Writes and logins are never retried automatically.
+ */
+async function fetchConLimite(url: string, init: RequestInit, reintentable: boolean): Promise<Response> {
+  for (let intento = 0; ; intento++) {
+    const espera = pausaHasta - Date.now();
+    if (espera > 0) await esperar(espera);
+    const response = await fetch(url, init);
+    if (response.status !== 429) return response;
+    pausaHasta = Math.max(pausaHasta, Date.now() + demoraTrasLimite(response, intento));
+    if (!reintentable || intento >= 2) return response;
+  }
+}
 const oyentes = new Set<(usuario: Usuario | null) => void>();
 
 export class AuthError extends Error {
@@ -26,7 +58,7 @@ export class AuthError extends Error {
 
 /**
  * Base de la API (`…/api/v1`): ahí viven /auth/*, /csrf-token y los módulos de negocio.
- * VITE_API_URL puede ser la raíz del backend (http://localhost:3002) o la base (…/api/v1);
+ * VITE_API_URL puede ser la raíz del backend (http://localhost:3000) o la base (…/api/v1);
  * sin valor se usa el mismo origen, que en desarrollo el proxy de Vite reenvía al backend.
  */
 export function apiBaseUrl(): string {
@@ -67,7 +99,9 @@ export async function errorFrom(response: Response): Promise<AuthError> {
 export async function renovarToken(): Promise<boolean> {
   if (renewal) return renewal;
   renewal = (async () => {
-    const response = await fetch(`${apiBaseUrl()}/auth/refresh`, { method: "POST", credentials: "include" });
+    const response = await fetchConLimite(`${apiBaseUrl()}/auth/refresh`, { method: "POST", credentials: "include" }, true);
+    // A rate-limited refresh keeps the session: the cookie is still valid, only the server asked to wait.
+    if (response.status === 429) throw await errorFrom(response);
     const parsed = response.ok ? tokenSchema.safeParse(await response.json().catch(() => null)) : null;
     if (!parsed?.success) { limpiarSesion(); return false; }
     jwt = parsed.data.token;
@@ -81,10 +115,16 @@ const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** Token CSRF de doble envío que el backend exige en las escrituras fuera de /auth. */
 async function obtenerCsrf(forzar = false): Promise<string | null> {
   if (csrfToken && !forzar) return csrfToken;
-  const response = await fetch(`${apiBaseUrl()}/csrf-token`, { credentials: "include" });
-  const body = await response.json().catch(() => null) as { csrfToken?: unknown } | null;
-  csrfToken = typeof body?.csrfToken === "string" ? body.csrfToken : null;
-  return csrfToken;
+  // Concurrent writes share one /csrf-token request.
+  if (csrfPending) return csrfPending;
+  csrfPending = (async () => {
+    const response = await fetchConLimite(`${apiBaseUrl()}/csrf-token`, { credentials: "include" }, true);
+    if (!response.ok) throw await errorFrom(response);
+    const body = await response.json().catch(() => null) as { csrfToken?: unknown } | null;
+    csrfToken = typeof body?.csrfToken === "string" ? body.csrfToken : null;
+    return csrfToken;
+  })().finally(() => { csrfPending = null; });
+  return csrfPending;
 }
 
 /**
@@ -98,7 +138,7 @@ export async function fetchAutenticado(url: string, init: RequestInit = {}): Pro
   const metodo = (init.method ?? "GET").toUpperCase();
   const escritura = !METODOS_SEGUROS.has(metodo);
   let csrf = escritura ? await obtenerCsrf() : null;
-  const call = () => fetch(url, {
+  const call = () => fetchConLimite(url, {
     ...init,
     credentials: "include",
     headers: {
@@ -106,12 +146,14 @@ export async function fetchAutenticado(url: string, init: RequestInit = {}): Pro
       Authorization: `Bearer ${jwt}`,
       ...(csrf ? { "X-CSRF-Token": csrf } : {}),
     },
-  });
+  }, !escritura);
+  const tokenUsado = jwt;
   let response = await call();
   if (response.status === 401) {
     const error = await errorFrom(response);
     if (error.code === CODIGOS_ERROR.cuentaMalConfigurada || error.code === CODIGOS_ERROR.cuentaInactiva) throw error;
-    if (!(await renovarToken())) throw new AuthError("La sesión venció. Inicie sesión de nuevo.", 401);
+    // Another request may already have renewed the token: reuse it instead of refreshing again.
+    if (jwt === tokenUsado && !(await renovarToken())) throw new AuthError("La sesión venció. Inicie sesión de nuevo.", 401);
     response = await call();
   } else if (response.status === 403 && escritura && (await errorFrom(response)).code === CODIGOS_ERROR.csrfInvalido) {
     csrf = await obtenerCsrf(true);
@@ -168,13 +210,20 @@ export async function resetPassword(token: string, newPassword: string): Promise
 }
 
 export async function restaurarSesion(): Promise<Usuario | null> {
-  try {
-    if (!(await renovarToken())) return null;
-    return await obtenerUsuario();
-  } catch (error) {
-    if (error instanceof AuthError && (error.code === CODIGOS_ERROR.cuentaMalConfigurada || error.code === CODIGOS_ERROR.cuentaInactiva)) throw error;
-    limpiarSesion(); return null;
-  }
+  // StrictMode and parallel guards share one restoration (one refresh, one /auth/me).
+  if (restoring) return restoring;
+  restoring = (async () => {
+    try {
+      if (!(await renovarToken())) return null;
+      return await obtenerUsuario();
+    } catch (error) {
+      if (error instanceof AuthError && (error.code === CODIGOS_ERROR.cuentaMalConfigurada || error.code === CODIGOS_ERROR.cuentaInactiva)) throw error;
+      // A 429 is not an expired session: keep the cookie and let the next attempt restore it.
+      if (error instanceof AuthError && error.status === 429) return null;
+      limpiarSesion(); return null;
+    }
+  })().finally(() => { restoring = null; });
+  return restoring;
 }
 
 export async function logout(): Promise<void> {

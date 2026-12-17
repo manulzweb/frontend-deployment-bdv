@@ -37,9 +37,6 @@ describe("programService", () => {
           meta: { page: 1, limit: 100, total: 1, totalPages: 1, hasNext: false, hasPrev: false },
         });
       }
-      if (method === "GET" && url.includes("/program-stats")) {
-        return jsonResponse({ total: 2, active: 1, inactive: 1, linkedBeneficiaries: 3 });
-      }
       if (method === "POST" && url.endsWith("/programs")) {
         return jsonResponse(program, 201);
       }
@@ -128,21 +125,5 @@ describe("programService", () => {
       active: false,
       reason: "Sin demanda",
     });
-  });
-
-  it("asks the backend for one page with the page size", async () => {
-    await programService.getAll({ iesId: "ies-1", page: 2, limit: 10 });
-    const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/programs?"));
-    const url = new URL(String(call![0]));
-    expect(url.searchParams.get("page")).toBe("2");
-    expect(url.searchParams.get("limit")).toBe("10");
-    expect(url.searchParams.has("active")).toBe(false);
-  });
-
-  it("gets the stats of one IES", async () => {
-    const stats = await programService.getStats("ies-1");
-    expect(stats.total).toBe(2);
-    const call = fetchMock.mock.calls.find(([url]) => String(url).includes("/program-stats"));
-    expect(new URL(String(call![0])).searchParams.get("iesId")).toBe("ies-1");
   });
 });

@@ -3,10 +3,9 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { X } from "lucide-react";
 
 const SIZE_CLASSES = {
-  md: "max-w-lg",
-  "2xl": "max-w-2xl",
-  "3xl": "max-w-3xl",
-  "4xl": "max-w-4xl",
+  md: "sm:max-w-lg",
+  "2xl": "sm:max-w-2xl",
+  "3xl": "sm:max-w-3xl",
 } as const;
 
 interface ModalProps {
@@ -17,57 +16,37 @@ interface ModalProps {
   wide?: boolean;
   closeDisabled?: boolean;
   size?: keyof typeof SIZE_CLASSES;
-  /** Blurs the page behind the backdrop. */
-  blurBackdrop?: boolean;
-  /** Replaces the default padding of the body, for content that lays out its own scroll and footer. */
-  bodyClassName?: string;
   children: ReactNode;
 }
 
-export function Modal({
-  isOpen,
-  onClose,
-  title,
-  description,
-  children,
-  wide = false,
-  closeDisabled = false,
-  size,
-  blurBackdrop = false,
-  bodyClassName = "p-6 sm:px-8 sm:py-6",
-}: ModalProps) {
+/**
+ * Layered modal surface. On small touch screens it presents as a native-feeling bottom sheet
+ * (swipe down to close); elsewhere as a centered dialog that rises from slightly below.
+ */
+export function Modal({ isOpen, onClose, title, description, children, wide = false, closeDisabled = false, size }: ModalProps) {
   const resolvedSize = size ?? (wide ? "3xl" : "md");
-
   return (
     <Dialog
       open={isOpen}
+      presentation="auto"
       dismissible={!closeDisabled}
       closeOnOutsidePress={false}
       onOpenChange={(open) => { if (!open) onClose(); }}
     >
-      <DialogBackdrop className={`bg-black/50 ${blurBackdrop ? "backdrop-blur-[3px]" : ""} transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none`} />
-      <DialogContent className={`w-[calc(100%-2rem)] gap-0 rounded-panel border-0 bg-surface p-0 text-ink shadow-xl transition-[transform,opacity] duration-150 ease-out data-starting-style:[transform:translateY(6px)] data-starting-style:opacity-0 data-ending-style:[transform:translateY(6px)] data-ending-style:opacity-0 data-ending-style:duration-100 motion-reduce:transition-none ${SIZE_CLASSES[resolvedSize]}`}>
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5 sm:px-8">
-          <div>
-            <DialogTitle className="text-2xl leading-tight text-ink">
-              {title}
-            </DialogTitle>
-            {description && (
-              <DialogDescription className="mt-1 text-sm text-muted">
-                {description}
-              </DialogDescription>
-            )}
+      <DialogBackdrop className="modal-backdrop" />
+      <DialogContent className={`modal-surface ${SIZE_CLASSES[resolvedSize]}`}>
+        <div className="modal-head">
+          <span aria-hidden className="sheet-grabber modal-grabber" />
+          <div className="min-w-0">
+            <DialogTitle className="text-[22px] leading-tight font-bold text-ink">{title}</DialogTitle>
+            {description && <DialogDescription className="mt-1 text-[15px] text-muted">{description}</DialogDescription>}
           </div>
-          <DialogClose
-            type="button"
-            disabled={closeDisabled}
-            aria-label="Cerrar modal"
-            className="shrink-0 rounded-control bg-surface border border-line/70 p-1.5 text-muted motion-safe:transition-colors disabled:opacity-50 hover:bg-primary-soft hover:text-ink"
-          >
-            <X className="h-5 w-5" />
+          <DialogClose type="button" disabled={closeDisabled} aria-label="Cerrar"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft text-muted transition-colors hover:text-ink disabled:opacity-50">
+            <X className="size-[18px]" aria-hidden />
           </DialogClose>
         </div>
-        <div className={bodyClassName}>{children}</div>
+        <div className="modal-body">{children}</div>
       </DialogContent>
     </Dialog>
   );

@@ -1,242 +1,159 @@
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { ExtendDeadlineModal } from "../components/ExtendDeadlineModal";
+import { useSearchParams } from "react-router";
+import { Plus } from "lucide-react";
+import { useUsuario } from "~/features/auth/session";
+import { sanitizeApiMessage } from "~/shared/api/httpClient";
+import { notifyDataChanged as notify } from "~/shell/data";
+import { Modal } from "~/shared/components/Modal";
+import { BottomSheet } from "~/shared/ui/Sheet";
+import { Button, EmptyState, PageHeader, SearchField, SegmentedControl, Surface } from "~/shared/ui/primitives";
+import { PeriodAction, type Action } from "../components/PeriodAction";
+import { Pager, PeriodData } from "../components/PeriodData";
 import { PeriodFormModal } from "../components/PeriodFormModal";
-import { PeriodIesModal } from "../components/PeriodIesModal";
+import { PeriodInstitutions } from "../components/PeriodInstitutions";
+import { PeriodStatusBadge } from "../components/PeriodStatusBadge";
 import { PeriodTable } from "../components/PeriodTable";
-import { ReopenPeriodModal } from "../components/ReopenPeriodModal";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
+import { formatDisplayDate as date } from "../utils/date";
+
+function Detail({ period, close, saved }: {
+  period: AcademicPeriod; close: () => void; saved: () => void;
+}) {
+  const user = useUsuario();
+  const global = user?.alcance.tipo === "GLOBAL";
+  const configure = global && user.permisos.includes("ies:configurar");
+  const [view, setView] = useState<"summary" | "edit" | "ies">("summary");
+  const [action, setAction] = useState<Action>();
+  const [pending, setPending] = useState(false);
+  const back = () => setView("summary");
+  if (view === "edit" && configure) return <PeriodFormModal period={period} cancel={back} saved={saved} />;
+  if (view === "ies") return <Modal isOpen wide onClose={close} title="Gestión por institución">
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="secondary" onClick={back}>Volver al periodo</Button>
+        <strong className="break-all">{period.code}</strong>
+      </div>
+      {period.status === "OPEN" && <SegmentedControl label="Instituciones" value={pending ? "pending" : "all"}
+        options={[{ value: "all", label: "Instituciones" }, { value: "pending", label: "Pendientes" }]}
+        onChange={value => setPending(value === "pending")} />}
+      <PeriodInstitutions key={String(pending)} period={period} pending={pending} changed={notify} />
+    </div>
+  </Modal>;
+
+  return <>
+    <BottomSheet open onOpenChange={open => { if (!open && !action) close(); }} title="Detalle del periodo">
+      <div className="grid gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="break-all text-xl">{period.code}</strong><PeriodStatusBadge status={period.status} />
+        </div>
+        <dl className="tnum grid gap-3">
+          {[["Inicio", period.startDate], ["Fin", period.endDate], ["Plazo de notas", period.gradeDeadline]].map(([label, value]) =>
+            <div key={label} className="flex flex-wrap justify-between gap-2">
+              <dt className="text-muted">{label}</dt><dd>{date(value)}</dd>
+            </div>)}
+        </dl>
+        {(["gradeCutoffWindows", "selfReportWindows"] as const).map(key =>
+          <section key={key} className="grid gap-2 border-t border-line pt-4">
+            <h3 className="font-semibold">{key === "gradeCutoffWindows" ? "Cortes" : "Autorreportes"}</h3>
+            {!period[key].length && <p className="text-sm text-muted">Sin ventanas configuradas</p>}
+            {period[key].map((w, i) => <div key={i} className="grid gap-1">
+              <span className="break-words">{key === "gradeCutoffWindows" ? `Corte ${w.cutoffOrder ?? i + 1}` : `Ventana ${i + 1}`}{w.name && ` · ${sanitizeApiMessage(w.name)}`}</span>
+              <span className="tnum text-sm text-muted">{date(w.startDate)} – {date(w.endDate)}</span>
+            </div>)}
+          </section>)}
+        <div className="grid gap-2">
+          {(global || user?.alcance.tipo === "IES") &&
+            <Button variant="secondary" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}
+          {configure && <Button variant="secondary" onClick={() => setView("edit")}>{period.status === "CLOSED" ? "Editar código" : "Editar periodo"}</Button>}
+          {configure && period.status === "SCHEDULED" && <Button onClick={() => setAction({ type: "open" })}>Abrir periodo</Button>}
+          {global && period.status === "OPEN" && user.permisos.includes("periodo:cierre:aprobar") &&
+            <Button variant="danger" onClick={() => setAction({ type: "close" })}>Cerrar periodo</Button>}
+          {global && period.status === "CLOSED" && user.permisos.includes("periodo:reabrir") &&
+            <Button onClick={() => setAction({ type: "reopen" })}>Reabrir periodo</Button>}
+        </div>
+      </div>
+    </BottomSheet>
+    {action && <PeriodAction action={action} period={period} cancel={() => setAction(undefined)} saved={saved} />}
+  </>;
+}
 
 export function PeriodsPage() {
-  const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [busyPeriodId, setBusyPeriodId] = useState<string | null>(null);
-
+  const user = useUsuario();
+  const [params, setParams] = useSearchParams();
+  const id = params.get("id") ?? "";
+  const pending = params.get("pendientes") === "1" && (user?.alcance.tipo === "GLOBAL" || user?.alcance.tipo === "IES");
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<PeriodStatus | "">("");
-
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState<AcademicPeriod | null>(
-    null,
-  );
-  const [periodToExtend, setPeriodToExtend] = useState<AcademicPeriod | null>(
-    null,
-  );
-  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
-  const [isReopenModalOpen, setIsReopenModalOpen] = useState(false);
-  const [periodToReopen, setPeriodToReopen] = useState<AcademicPeriod | null>(
-    null,
-  );
-  const [isIesModalOpen, setIsIesModalOpen] = useState(false);
-  const [periodForIes, setPeriodForIes] = useState<AcademicPeriod | null>(
-    null,
-  );
-
-  const fetchPeriods = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await periodService.getAll({
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
-      });
-      setPeriods(data);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudieron cargar los periodos académicos.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [search, statusFilter]);
-
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<PeriodStatus | "">("");
+  const [page, setPage] = useState(1);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
-    fetchPeriods();
-  }, [fetchPeriods]);
-
-  const handleOpenCreate = () => {
-    setFeedbackMessage(null);
-    setSelectedPeriod(null);
-    setIsFormModalOpen(true);
+    if (query === search.trim()) return;
+    const timer = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
+    return () => clearTimeout(timer);
+  }, [search, query]);
+  const list = useCallback((signal: AbortSignal) =>
+    periodService.page(page, pending ? { status: "OPEN" } : { search: query, status }, signal),
+    [page, pending, query, status]);
+  const detail = useCallback((signal: AbortSignal) => periodService.getById(id, signal), [id]);
+  const navigate = (pendingView: boolean, periodId?: string) => {
+    const next = new URLSearchParams(params);
+    if (pendingView) next.set("pendientes", "1"); else next.delete("pendientes");
+    if (periodId) next.set("id", periodId); else next.delete("id");
+    setParams(next, { replace: true, preventScrollReset: true });
   };
+  function saved() {
+    notify();
+    setVersion(v => v + 1);
+    setPage(1);
+  }
 
-  const handleOpenEdit = (period: AcademicPeriod) => {
-    setFeedbackMessage(null);
-    setSelectedPeriod(period);
-    setIsFormModalOpen(true);
-  };
-
-  const handleOpenPeriod = async (period: AcademicPeriod) => {
-    setBusyPeriodId(period.id);
-    setErrorMessage(null);
-    setFeedbackMessage(null);
-    try {
-      await periodService.open(period.id);
-      setFeedbackMessage(`Periodo ${period.code} abierto correctamente.`);
-      await fetchPeriods();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo abrir el periodo.",
-      );
-    } finally {
-      setBusyPeriodId(null);
-    }
-  };
-
-  const handleClosePeriod = async (period: AcademicPeriod) => {
-    setBusyPeriodId(period.id);
-    setErrorMessage(null);
-    setFeedbackMessage(null);
-    try {
-      await periodService.close(period.id);
-      setFeedbackMessage(`Periodo ${period.code} cerrado correctamente.`);
-      await fetchPeriods();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo cerrar el periodo.",
-      );
-    } finally {
-      setBusyPeriodId(null);
-    }
-  };
-
-  return (
-    <section className="w-full space-y-6 pt-2 pb-12">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1>Periodos académicos</h1>
-          <p className="mt-1 text-sm text-muted">
-            Administra los periodos, ventanas de cargue, autorreportes y
-            ampliaciones de plazo por IES.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-medium text-on-primary transition-opacity hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-          Nuevo periodo
-        </button>
-      </header>
-
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-4 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar por código"
-            placeholder="Buscar por código (ej. 2027-01)..."
-            className="w-full rounded-control border border-muted bg-canvas py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted focus:border-secondary"
-          />
-        </div>
-
-        <select
-          value={statusFilter}
-          onChange={(e) =>
-            setStatusFilter(e.target.value as PeriodStatus | "")
-          }
-          aria-label="Filtrar por estado"
-          className="rounded-control border border-muted bg-canvas px-3.5 py-2 text-sm text-ink focus:border-secondary sm:w-48"
-        >
-          <option value="">Todos los estados</option>
-          <option value="SCHEDULED">Programado</option>
-          <option value="OPEN">Abierto</option>
-          <option value="CLOSED">Cerrado</option>
-        </select>
-      </div>
-
-      {feedbackMessage && (
-        <div role="status" className="rounded-control border border-secondary/30 bg-secondary-soft px-4 py-3 text-sm text-ink">
-          {feedbackMessage}
-        </div>
-      )}
-
-      {errorMessage && (
-        <div role="alert" className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-3 text-sm text-ink">
-          {errorMessage}
-        </div>
-      )}
-
-      <PeriodTable
-        periods={periods}
-        isLoading={isLoading}
-        busyPeriodId={busyPeriodId}
-        onEdit={handleOpenEdit}
-        onOpenPeriod={handleOpenPeriod}
-        onClosePeriod={handleClosePeriod}
-        onExtendDeadline={(period) => {
-          setFeedbackMessage(null);
-          setPeriodToExtend(period);
-          setIsExtendModalOpen(true);
-        }}
-        onReopenPeriod={(period) => {
-          setFeedbackMessage(null);
-          setPeriodToReopen(period);
-          setIsReopenModalOpen(true);
-        }}
-        onManageIes={(period) => {
-          setFeedbackMessage(null);
-          setPeriodForIes(period);
-          setIsIesModalOpen(true);
-        }}
-      />
-
-      <PeriodFormModal
-        isOpen={isFormModalOpen}
-        onClose={() => setIsFormModalOpen(false)}
-        onSuccess={() => {
-          setFeedbackMessage(
-            selectedPeriod
-              ? "Periodo actualizado correctamente."
-              : "Periodo creado correctamente.",
-          );
-          fetchPeriods();
-        }}
-        period={selectedPeriod}
-      />
-
-      <ExtendDeadlineModal
-        isOpen={isExtendModalOpen}
-        onClose={() => setIsExtendModalOpen(false)}
-        onSuccess={() => {
-          setFeedbackMessage(
-            "Plazo ampliado correctamente para la institución seleccionada.",
-          );
-          fetchPeriods();
-        }}
-        period={periodToExtend}
-      />
-
-      <ReopenPeriodModal
-        isOpen={isReopenModalOpen}
-        onClose={() => setIsReopenModalOpen(false)}
-        onSuccess={() => {
-          setFeedbackMessage("Periodo reabierto correctamente.");
-          fetchPeriods();
-        }}
-        period={periodToReopen}
-      />
-
-      <PeriodIesModal
-        isOpen={isIesModalOpen}
-        onClose={() => setIsIesModalOpen(false)}
-        onChanged={fetchPeriods}
-        period={periodForIes}
-      />
-    </section>
-  );
+  return <div className="grid min-w-0 gap-4">
+    <PageHeader title="Periodos académicos" subtitle="Calendario, ventanas de registro y cierres por institución. Fechas en hora de Bogotá."
+      actions={user?.alcance.tipo === "GLOBAL" && user.permisos.includes("ies:configurar") &&
+        <Button onClick={() => setCreating(true)}><Plus size={18} aria-hidden />Nuevo periodo</Button>} />
+    {(user?.alcance.tipo === "GLOBAL" || user?.alcance.tipo === "IES") && <div className="max-w-md">
+      <SegmentedControl label="Vista de periodos" value={pending ? "pending" : "all"}
+        options={[{ value: "all", label: "Periodos" }, { value: "pending", label: "Pendientes" }]}
+        onChange={value => { setPage(1); navigate(value === "pending"); }} />
+    </div>}
+    {!pending && <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
+      <SearchField value={search} onChange={setSearch} label="Buscar por código" placeholder="Buscar por código" maxLength={150} />
+      <select className="input" aria-label="Estado del periodo" value={status}
+        onChange={e => { setPage(1); setStatus(e.target.value as PeriodStatus | ""); }}>
+        <option value="">Todos los estados</option><option value="SCHEDULED">Programado</option>
+        <option value="OPEN">Abierto</option><option value="CLOSED">Cerrado</option>
+      </select>
+    </div>}
+    <Surface className={pending ? "grid min-w-0 gap-4 p-4 sm:p-6" : "min-w-0 overflow-hidden p-0"}>
+      {pending && <h2 className="text-xl font-bold">Solicitudes de cierre pendientes</h2>}
+      <PeriodData key={version} load={list}>{({ data, meta }) => <>
+        {pending ? <>
+          {data.length > 0 && <label className="grid gap-1">
+            <span className="field-label">Periodo abierto</span>
+            <select className="input" value={id || data[0].id} onChange={e => navigate(true, e.target.value)}>
+              {id && !data.some(p => p.id === id) && <option value={id}>Periodo del enlace</option>}
+              {data.map(p => <option key={p.id} value={p.id}>{p.code}</option>)}
+            </select>
+          </label>}
+          {!data.length && !id && <EmptyState title="No hay periodos abiertos" />}
+          {!id && data.length > 0 && <PeriodInstitutions key={data[0].id} period={data[0]} pending changed={notify} />}
+        </> : data.length ? <PeriodTable periods={data} select={value => navigate(false, value)} /> :
+          <EmptyState title="No hay periodos para mostrar" description="Revisa el código o cambia el filtro de estado." />}
+        <Pager meta={meta} onChange={next => { setPage(next); if (pending) navigate(true); }} />
+      </>}</PeriodData>
+      {pending && id && <PeriodData load={detail}>{period => <>
+        <strong className="break-all">{period.code}</strong>
+        <PeriodInstitutions key={period.id} period={period} pending changed={notify} />
+      </>}</PeriodData>}
+    </Surface>
+    {!pending && id && <PeriodData key={version} load={detail} dismiss={() => navigate(false)}>{period =>
+      <Detail period={period} close={() => navigate(false)} saved={saved} />}
+    </PeriodData>}
+    {creating && <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
+      setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
+    }} />}
+  </div>;
 }

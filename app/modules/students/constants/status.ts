@@ -1,5 +1,5 @@
 import type { StatusBadgeMap } from "~/shared/components/StatusBadge";
-import type { StudentFilterValues, StudentStatus } from "../types/student.types";
+import type { StudentStatus } from "../types/student.types";
 
 /** Labels of section 5.1 of the functional design. */
 export const STUDENT_STATUS_BADGES: StatusBadgeMap<StudentStatus> = {
@@ -14,6 +14,10 @@ export const STUDENT_STATUS_BADGES: StatusBadgeMap<StudentStatus> = {
 
 export const STUDENT_STATUSES = Object.keys(STUDENT_STATUS_BADGES) as StudentStatus[];
 
+export function isStudentStatus(value: string | null): value is StudentStatus {
+  return value !== null && (STUDENT_STATUSES as string[]).includes(value);
+}
+
 /** Allowed status transitions (functional design, section 5.1). */
 export const STUDENT_STATUS_TRANSITIONS: Record<StudentStatus, StudentStatus[]> = {
   ACTIVE: ["DEFERRED", "SUSPENDED", "GRADUATED", "WITHDRAWN"],
@@ -25,12 +29,8 @@ export const STUDENT_STATUS_TRANSITIONS: Record<StudentStatus, StudentStatus[]> 
   CONDONED: [],
 };
 
-export const EMPTY_STUDENT_FILTERS: StudentFilterValues = {
-  search: "",
-  iesId: "",
-  status: "",
-  cohortYear: "",
-};
+/** A status with no way out: moving there cannot be undone from the interface. */
+export const isTerminalStatus = (status: StudentStatus) => STUDENT_STATUS_TRANSITIONS[status].length === 0;
 
 /** Page size sent to the backend (it accepts 1–100). */
 export const STUDENTS_PAGE_SIZE = 20;

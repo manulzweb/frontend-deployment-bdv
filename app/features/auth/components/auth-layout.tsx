@@ -1,35 +1,81 @@
+import { Eye, EyeOff, GraduationCap, LockKeyhole, Mail } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+/**
+ * Shell of every access screen (login, OTP, forgot/reset password, help).
+ * Phones: the illustration is a short hero and the form panel overlaps it with a rounded top.
+ * From 900px: two columns — the illustration as a rounded card on the left, the form on the right.
+ */
 export function AuthLayout({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return <main className="alternative-login-page">
-    <div className="alternative-login-content">
-      <div className="ant-card-body auth-content">
-        <header className="alternative-brand"><img src="/imgs/logo_sed.png" alt="Alcaldía de Barranquilla · Secretaría Distrital de Educación" /><span>Beca de tu Vida</span></header>
-        <h1>{title}</h1>
-        {description && <p className="alternative-intro">{description}</p>}
-        {children}
+  return (
+    <main className="access">
+      <section className="access-hero" aria-label="Beca de tu Vida">
+        <picture>
+          <source media="(max-width: 700px)" srcSet="/imgs/magdalena-small.webp" />
+          <img src="/imgs/magdalena.webp" alt="" width={1536} height={1024} fetchPriority="high" decoding="async" />
+        </picture>
+        <p className="access-wordmark">
+          <GraduationCap aria-hidden strokeWidth={1.9} />
+          Beca de tu Vida
+        </p>
+      </section>
+
+      <div className="access-panel">
+        <div className="access-content">
+          <img className="access-logo" src="/imgs/sed-320.png" width={320} height={190}
+            alt="Alcaldía de Barranquilla · Secretaría Distrital de Educación" />
+          <header className="access-header">
+            <h1>{title}</h1>
+            {description && <p>{description}</p>}
+          </header>
+          {children}
+        </div>
+        <footer className="access-footer">Secretaría Distrital de Educación de Barranquilla · 2026 ©</footer>
       </div>
-    </div>
-    <footer>Secretaría Distrital de Educación de Barranquilla · 2026 ©</footer>
-  </main>;
+    </main>
+  );
 }
 
-export function EmailField({ value, onChange, id = "email" }: { value: string; onChange: (value: string) => void; id?: string }) {
-  return <div className="login-input-wrap">
-    <img src="/imgs/user.svg" alt="" /><input id={id} type="email" aria-label="Correo institucional" autoComplete="email" placeholder="Ingresa tu email" value={value} onChange={(event) => onChange(event.target.value)} required />
-  </div>;
+/** Text field with a leading icon; the focus ring lives on the whole wrapper. */
+function Field({ id, label, icon, children, trailing }: { id: string; label: string; icon: ReactNode; children: ReactNode; trailing?: ReactNode }) {
+  return (
+    <div className="field">
+      {label && <label className="field-label" htmlFor={id}>{label}</label>}
+      <div className="field-control">
+        <span className="field-icon" aria-hidden>{icon}</span>
+        {children}
+        {trailing}
+      </div>
+    </div>
+  );
+}
+
+export function EmailField({ value, onChange, id = "email", readOnly = false }: { value: string; onChange: (value: string) => void; id?: string; readOnly?: boolean }) {
+  return (
+    <Field id={id} label="Correo institucional" icon={<Mail size={18} strokeWidth={1.8} />}>
+      <input id={id} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect="off"
+        spellCheck={false} enterKeyHint="next" placeholder="nombre@institucion.edu.co"
+        value={value} onChange={(event) => onChange(event.target.value)} readOnly={readOnly} required />
+    </Field>
+  );
 }
 
 export function PasswordField({ id, label, value, onChange, autoComplete = "current-password" }: { id: string; label: string; value: string; onChange: (value: string) => void; autoComplete?: string }) {
   const [shown, setShown] = useState(false);
-  return <>{label && <label className="login-label field-label" htmlFor={id}>{label}</label>}<div className="login-input-wrap">
-    <img src="/imgs/shield.svg" alt="" />
-    <input id={id} type={shown ? "text" : "password"} autoComplete={autoComplete} placeholder="Ingresa tu contraseña" value={value} onChange={(event) => onChange(event.target.value)} required />
-    <button type="button" className="show-password" aria-label={shown ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={shown} onClick={() => setShown(!shown)}>
-      {shown ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A11.5 11.5 0 0 1 12 6c6.5 0 10 6 10 6a15 15 0 0 1-3.1 3.5M6.1 7.6C3.4 9.3 2 12 2 12s3.5 6 10 6c1.6 0 3-.4 4.2-1"/><path d="M10 10a3 3 0 0 0 4 4"/></svg>}
-    </button>
-  </div></>;
+  return (
+    <Field id={id} label={label} icon={<LockKeyhole size={18} strokeWidth={1.8} />}
+      trailing={
+        <button type="button" className="field-toggle" aria-label={shown ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-controls={id} onClick={() => setShown(!shown)}>
+          {shown ? <EyeOff size={19} strokeWidth={1.8} aria-hidden /> : <Eye size={19} strokeWidth={1.8} aria-hidden />}
+        </button>
+      }>
+      <input id={id} type={shown ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off"
+        spellCheck={false} enterKeyHint="go" placeholder="Ingresa tu contraseña"
+        value={value} onChange={(event) => onChange(event.target.value)} required />
+    </Field>
+  );
 }
 
 export function BackToLogin() { return <p className="login-help"><Link to="/login">Volver a iniciar sesión</Link></p>; }

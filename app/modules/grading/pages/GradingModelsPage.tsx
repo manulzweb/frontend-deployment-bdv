@@ -1,0 +1,163 @@
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import { useUsuario } from "~/features/auth/session";
+import { StatusBadge } from "~/shared/components/StatusBadge";
+import { Button, EmptyState, ErrorState, PageHeader, SearchField, SegmentedControl, Skeleton, Surface } from "~/shared/ui/primitives";
+import { ModelWizard } from "../components/ModelWizard";
+import { gradingService } from "../services/gradingService";
+import type { GradingModel, ModelType } from "../types/grading.types";
+import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
+
+const PAGE_SIZE = 20;
+
+function latestVersion(model: GradingModel) {
+  return [...model.versions].sort((a, b) => b.version - a.version)[0];
+}
+
+export function GradingModelsPage() {
+  const usuario = useUsuario();
+  const canConfigure = Boolean(usuario?.permisos.includes("modelo:configurar"));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const creating = canConfigure && searchParams.get("nuevo") === "1";
+
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [type, setType] = useState<"" | ModelType>("");
+  const [page, setPage] = useState(1);
+  const [models, setModels] = useState<GradingModel[]>([]);
+  const [meta, setMeta] = useState<{ total: number; totalPages: number; hasNext: boolean; hasPrev: boolean } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => { setDebounced(search.trim()); setPage(1); }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    if (creating) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError("");
+    gradingService.listModels({ search: debounced || undefined, modelType: type || undefined, page, limit: PAGE_SIZE }, controller.signal)
+      .then((result) => { setModels(result.data); setMeta(result.meta); })
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(cause instanceof Error ? cause.message : "No se pudieron cargar los modelos.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [debounced, type, page, reload, creating]);
+
+  const openWizard = () => setSearchParams({ nuevo: "1" });
+  const closeWizard = () => setSearchParams({}, { replace: false });
+
+  if (creating) return <ModelWizard mode="create" onClose={closeWizard} />;
+
+  const filtered = Boolean(debounced || type);
+
+  return (
+    <div className="grid gap-6">
+      <PageHeader title="Modelos de calificación"
+        subtitle="Cómo califica cada institución: escala, cortes, pesos y reglas. Una versión publicada no cambia; se asigna a instituciones y programas desde un periodo."
+        actions={canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Nuevo modelo</Button> : undefined} />
+
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <SearchField label="Buscar por código o nombre" placeholder="Buscar por código o nombre" value={search} maxLength={150} onChange={setSearch} />
+        <SegmentedControl<"" | ModelType> label="Filtrar por tipo" value={type}
+          options={[{ value: "", label: "Todos" }, { value: "CUTOFFS", label: MODEL_TYPE_LABEL.CUTOFFS }, { value: "SINGLE_GRADE", label: MODEL_TYPE_LABEL.SINGLE_GRADE }]}
+          onChange={(next) => { setType(next); setPage(1); }} />
+      </div>
+
+      {error && <ErrorState message={error} onRetry={() => setReload((value) => value + 1)} />}
+
+      <Surface className="overflow-hidden p-0" aria-busy={loading}>
+        {loading && models.length === 0 ? (
+          <div className="grid gap-px">
+            {Array.from({ length: 5 }, (_, i) => (
+              <div key={i} className="list-row"><div className="grid flex-1 gap-2"><Skeleton className="h-5 w-1/2" /><Skeleton className="h-4 w-1/3" /></div></div>
+            ))}
+          </div>
+        ) : models.length === 0 && !error ? (
+          <EmptyState icon={<SlidersHorizontal size={24} aria-hidden />}
+            title={filtered ? "Ningún modelo coincide" : "Aún no hay modelos"}
+            description={filtered ? "Prueba con otro código, nombre o tipo." : "Crea el primero a partir de una plantilla; podrás simularlo antes de publicarlo."}
+            action={filtered
+              ? <Button variant="secondary" onClick={() => { setSearch(""); setType(""); }}>Quitar filtros</Button>
+              : canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Nuevo modelo</Button> : undefined} />
+        ) : (
+          <>
+            <ul className={`list-group rounded-none shadow-none lg:hidden ${loading ? "opacity-60" : ""}`}>
+              {models.map((model) => {
+                const latest = latestVersion(model);
+                return (
+                  <li key={model.id}>
+                    <Link to={`/modelos/${encodeURIComponent(model.id)}`} className="list-row press py-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16px] font-semibold text-ink">{model.name}</span>
+                        <span className="mt-0.5 block text-[14px] text-muted">{model.code} · {MODEL_TYPE_LABEL[model.modelType]}</span>
+                        {latest && (
+                          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
+                            Versión {latest.version}<StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} />
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <table className={`hidden w-full text-left lg:table ${loading ? "opacity-60" : ""}`}>
+              <caption className="sr-only">Modelos de calificación</caption>
+              <thead>
+                <tr className="border-b border-line text-[13px]">
+                  <th scope="col" className="px-5 py-3 font-semibold">Modelo</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Tipo</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Última versión</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Versiones</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Actualizado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {models.map((model) => {
+                  const latest = latestVersion(model);
+                  return (
+                    <tr key={model.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                      <th scope="row" className="px-5 py-3 font-normal">
+                        <Link to={`/modelos/${encodeURIComponent(model.id)}`} className="block min-h-11 py-1 hover:underline">
+                          <span className="block text-[16px] font-semibold text-ink">{model.name}</span>
+                          <span className="block text-[14px] text-muted">{model.code}</span>
+                        </Link>
+                      </th>
+                      <td className="px-5 py-3 text-[15px]">{MODEL_TYPE_LABEL[model.modelType]}</td>
+                      <td className="px-5 py-3 text-[15px]">
+                        {latest ? <span className="inline-flex items-center gap-2"><span className="tnum">v{latest.version}</span><StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} /></span> : "—"}
+                      </td>
+                      <td className="tnum px-5 py-3 text-[15px]">{model.versions.length}</td>
+                      <td className="px-5 py-3 text-[15px] text-muted">{formatDate(model.updatedAt)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
+      </Surface>
+
+      {meta && meta.totalPages > 1 && (
+        <nav aria-label="Paginación" className="flex items-center justify-between gap-3">
+          <Button variant="secondary" disabled={!meta.hasPrev || loading} onClick={() => setPage((value) => value - 1)}>
+            <ChevronLeft size={18} aria-hidden />Anterior
+          </Button>
+          <span className="tnum text-[14px] text-muted">Página {page} de {meta.totalPages} · {meta.total} modelos</span>
+          <Button variant="secondary" disabled={!meta.hasNext || loading} onClick={() => setPage((value) => value + 1)}>
+            Siguiente<ChevronRight size={18} aria-hidden />
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+}

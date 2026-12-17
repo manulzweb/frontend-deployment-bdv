@@ -25,12 +25,15 @@ export interface AcademicPeriod {
 
 /** A window in the form; dates are `YYYY-MM-DD`. */
 export interface DateWindowFormValues {
+  cutoffOrder?: number;
+  original?: DateWindow;
   name: string;
   startDate: string;
   endDate: string;
 }
 
 export interface PeriodFormValues {
+  reason: string;
   code: string;
   startDate: string;
   endDate: string;
@@ -45,8 +48,8 @@ export interface PeriodPayload {
   startDate: string;
   endDate: string;
   gradeDeadline: string;
-  gradeCutoffWindows: Array<{ name?: string; cutoffOrder?: number; startDate: string; endDate: string }>;
-  selfReportWindows: Array<{ name?: string; startDate: string; endDate: string }>;
+  gradeCutoffWindows: DateWindow[];
+  selfReportWindows: DateWindow[];
 }
 
 export interface PeriodFilters {
