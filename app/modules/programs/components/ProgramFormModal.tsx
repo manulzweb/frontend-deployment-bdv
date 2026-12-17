@@ -2,7 +2,7 @@ import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { useCallback } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
-import { FormToast, toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ApiError } from "~/shared/api/httpClient";
 import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { BottomSheet } from "~/shared/ui/Sheet";
@@ -62,10 +62,10 @@ export function ProgramFormModal({ iesId, institutionName, program, onClose, onS
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
           helpers.setFieldError("name", "Ya existe un programa con este nombre y jornada en la institución.");
-        } else helpers.setStatus(requestError(error, "No pudimos guardar el programa. Revisa los datos e intenta de nuevo."));
+        } else toast.error(requestError(error, "No pudimos guardar el programa. Revisa los datos e intenta de nuevo."));
       }
     })}>
-    {({ isSubmitting, dirty, status, setStatus }) => <BottomSheet open title={program ? "Editar programa" : "Nuevo programa"}
+    {({ isSubmitting, dirty }) => <BottomSheet open title={program ? "Editar programa" : "Nuevo programa"}
       description={<span className="wrap-anywhere">{institutionName}</span>} onOpenChange={open => { if (!open && !isSubmitting) onClose(); }}>
       <Form className="grid gap-4" noValidate>
         <FormField name="name" label="Nombre del programa" required />
@@ -74,7 +74,6 @@ export function ProgramFormModal({ iesId, institutionName, program, onClose, onS
           {PROGRAM_SCHEDULES.map(value => <option key={value} value={value}>{PROGRAM_SCHEDULE_LABELS[value]}</option>)}
         </FormField>
         {program && <FormField name="reason" label="Motivo del cambio (opcional)" />}
-        {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
         <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : program ? "Guardar cambios" : "Crear programa"}</Button>
       </Form>
     </BottomSheet>}

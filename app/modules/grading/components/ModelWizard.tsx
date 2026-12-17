@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Check, FilePlus2, LayoutTemplate } from "lucide-react";
-import { FormToast, toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { notifyDataChanged } from "~/shell/data";
 import { ApiError } from "~/shared/api/httpClient";
 import { duration, easeOut } from "~/shared/motion";
@@ -63,7 +63,6 @@ export function ModelWizard(props: WizardProps) {
   const [attempted, setAttempted] = useState<Set<StepId>>(() => new Set());
   const [serverFieldErrors, setServerFieldErrors] = useState<FormErrors>({});
   const [busy, setBusy] = useState(false);
-  const [problems, setProblems] = useState<string[]>([]);
   const [created, setCreated] = useState<{ modelId: string; versionId: string; published: boolean } | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [templateKey, setTemplateKey] = useState<string | null>(null);
@@ -80,7 +79,6 @@ export function ModelWizard(props: WizardProps) {
   const update: StepProps["update"] = (patch) => {
     setValues((current) => ({ ...current, ...(typeof patch === "function" ? patch(current) : patch) }));
     if (Object.keys(serverFieldErrors).length) setServerFieldErrors({});
-    setProblems([]);
   };
   const touch = (path: string) => setTouched((current) => (current.has(path) ? current : new Set(current).add(path)));
   const errorOf = (path: string) => (attempted.has(step) || touched.has(path) ? errors[path] : undefined);
@@ -120,12 +118,12 @@ export function ModelWizard(props: WizardProps) {
 
   const handleSaveError = (error: unknown) => {
     if (error instanceof ApiError && error.status === 409 && props.mode === "create" && !created) {
-      setServerFieldErrors({ code: "Ya existe un modelo con este código. Usa otro." });
+      setServerFieldErrors({ code: "Ya existe una plantilla con este código. Cambia el nombre para generar otro." });
       setAttempted((current) => new Set(current).add("parameters"));
       goTo(steps.indexOf("parameters"));
       return;
     }
-    setProblems(apiProblems(error));
+    toast.error("No se pudo guardar la plantilla", { description: apiProblems(error).join(" ") });
   };
 
   const saving = useRef(false);
@@ -139,7 +137,6 @@ export function ModelWizard(props: WizardProps) {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
-    setProblems([]);
     try {
       if (props.mode === "create" && !created) {
         const model = await gradingService.createModel(toCreatePayload(values));
@@ -180,9 +177,9 @@ export function ModelWizard(props: WizardProps) {
       <header className="flex flex-wrap items-end justify-between gap-4 pt-2">
         <div className="min-w-0">
           <p className="mb-1 text-[13px] font-semibold text-muted">
-            {props.mode === "create" ? "Modelos de calificación" : `${props.version.model.name} · versión ${props.version.version}`}
+            {props.mode === "create" ? "Plantillas de modelo de calificaciones" : `${props.version.model.name} · versión ${props.version.version}`}
           </p>
-          <h1 className="text-[30px] leading-[1.1] sm:text-[36px]">{props.mode === "create" ? "Nuevo modelo" : "Editar borrador"}</h1>
+          <h1 className="text-[30px] leading-[1.1] sm:text-[36px]">{props.mode === "create" ? "Crear plantilla" : "Editar borrador"}</h1>
         </div>
         <Button variant="ghost" onClick={props.onClose}>{created?.published ? "Cerrar" : "Cancelar"}</Button>
       </header>
@@ -232,9 +229,6 @@ export function ModelWizard(props: WizardProps) {
                     <p className="font-semibold">Puedes guardar el borrador, pero aún no publicarlo:</p>
                     <ul className="mt-1 list-disc pl-5">{blockers.map((item) => <li key={item}>{item}</li>)}</ul>
                   </div>
-                )}
-                {problems.length > 0 && (
-                  <FormToast message={problems.length === 1 ? problems[0] : <ul className="list-disc pl-5">{problems.map((item) => <li key={item}>{item}</li>)}</ul>} onClose={() => setProblems([])} />
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-4 [overflow-wrap:anywhere]">
                   <p className="font-display text-lg font-bold text-ink">{values.name || "Sin nombre"}</p>

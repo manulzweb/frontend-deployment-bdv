@@ -1,4 +1,4 @@
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { CircleHelp, LogOut } from "lucide-react";
@@ -42,7 +42,7 @@ export function useScopeLabel() {
   return iesId ? nameOf(iesId) : "Alcance global · todas las IES";
 }
 
-export function AccountPanel({ onNavigate }: { onNavigate?: () => void }) {
+export function AccountPanel({ onNavigate, showLogout = true }: { onNavigate?: () => void; showLogout?: boolean }) {
   const usuario = useUsuario();
   const scope = useScopeLabel();
   const [appearance, setAppearance] = useAppearance();
@@ -65,16 +65,16 @@ export function AccountPanel({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <div className="grid gap-0.5 border-t border-line pt-2">
         <Link to="/help" onClick={onNavigate} className="menu-item"><CircleHelp size={18} aria-hidden className="text-muted" />Ayuda y soporte</Link>
-        <button type="button" disabled={busy} onClick={doLogout} className="menu-item text-danger">
+        {showLogout && <button type="button" disabled={busy} onClick={doLogout} className="menu-item text-danger">
           <LogOut size={18} aria-hidden />{busy ? "Cerrando sesión…" : "Cerrar sesión"}
-        </button>
+        </button>}
       </div>
     </div>
   );
 }
 
 /** Compact account control: avatar that opens the account panel. */
-export function AccountMenu({ compact = false }: { compact?: boolean }) {
+export function AccountMenu({ compact = false, sidebar = false }: { compact?: boolean; sidebar?: boolean }) {
   const usuario = useUsuario();
   const [open, setOpen] = useState(false);
   if (!usuario) return null;
@@ -93,7 +93,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       </PopoverTrigger>
       <PopoverContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} sideOffset={10}
         className="popover-surface w-[min(340px,calc(100vw-24px))]">
-        <AccountPanel onNavigate={() => setOpen(false)} />
+        <AccountPanel showLogout={!sidebar} onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

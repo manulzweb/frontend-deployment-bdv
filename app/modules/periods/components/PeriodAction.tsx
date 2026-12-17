@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { periodService as api } from "../services/periodService";
 import { createExtendDeadlineSchema } from "../schemas/periodSchema";

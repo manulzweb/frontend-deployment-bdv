@@ -1,4 +1,4 @@
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -35,7 +35,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout title="Iniciar sesión" description="Ingresa tus datos para acceder a la plataforma.">
+    <AuthLayout centered title="Iniciar sesión" description="Ingresa tus datos para acceder a la plataforma.">
       <form className="login-form" onSubmit={submit} noValidate aria-busy={loading}>
         <EmailField value={email} onChange={setEmail} />
         <PasswordField id="login-password" label="Contraseña" value={password} onChange={setPassword} />

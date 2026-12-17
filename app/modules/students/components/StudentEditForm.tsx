@@ -1,6 +1,6 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Field, Form, Formik } from "formik";
-import { FormToast, toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { Button } from "~/shared/ui/primitives";
 import { studentEditSchema } from "../schemas/beneficiarySchema";
 import { studentService } from "../services/studentService";
@@ -40,7 +40,6 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
         }
         if (values.sex !== initialValues.sex) payload.sex = values.sex;
         if (Object.keys(payload).length === 0) { onCancel(); return; }
-        helpers.setStatus(undefined);
         onBusyChange(true);
         try {
           const updated = await studentService.update(student.id, payload);
@@ -49,13 +48,13 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
         } catch (error) {
           const conflict = fieldConflict(error);
           if (conflict?.field === "email") helpers.setFieldError("email", conflict.message);
-          else helpers.setStatus(errorText(error, "No se pudieron guardar los cambios."));
+          else toast.error(errorText(error, "No se pudieron guardar los cambios."));
         } finally {
           onBusyChange(false);
         }
       })}
     >
-      {({ isSubmitting, dirty, status, setStatus }) => (
+      {({ isSubmitting, dirty }) => (
         <Form noValidate className="grid gap-4">
           <div className="list-group grid gap-4 p-4">
             <FormField name="fullName" label="Nombre completo" autoComplete="name" maxLength={150} />
@@ -72,7 +71,6 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
             <FormField name="admissionDate" label="Fecha de ingreso" type="date" />
           </div>
           <p className="px-1 text-[13px] text-muted">El documento, la institución, el programa y el semestre no se pueden editar.</p>
-          {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : "Guardar cambios"}</Button>

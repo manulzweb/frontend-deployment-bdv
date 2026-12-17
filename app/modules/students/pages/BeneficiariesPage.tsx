@@ -1,6 +1,6 @@
 import { FileSpreadsheet, Lock } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { notifyDataChanged } from "~/shell/data";

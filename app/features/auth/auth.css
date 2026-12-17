@@ -349,3 +349,35 @@
 .help-shortcuts > div { display: flex; gap: 12px; align-items: baseline; font-size: 15px; color: var(--a-label); }
 .help-shortcuts dt { flex: none; min-width: 120px; }
 .help-shortcuts kbd { display: inline-block; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .08); color: var(--a-text); font-size: 13px; }
+
+.access.access-centered {
+  --a-bg: #fff;
+  --a-surface: #fff;
+  --a-border: #8493a0;
+  --a-border-hover: #52667a;
+  --a-text: #0b1f33;
+  --a-label: #243b50;
+  --a-muted: #526676;
+  --a-faint: #596c79;
+  --a-accent: #00714d;
+  --a-accent-soft: rgb(0 113 77 / .16);
+  color-scheme: light;
+  grid-template: 1fr / minmax(0, 1fr);
+  max-width: none;
+  padding: 0;
+}
+.access-centered .access-panel {
+  margin: 0;
+  padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+}
+.access-centered .access-content { grid-row: 2; padding-block: 24px; }
+.access-centered .access-footer { grid-row: 3; align-self: end; border-color: #dbe2e6; }
+.access-centered .access-logo { filter: none; mix-blend-mode: normal; }
+.access-centered .submit-button { color: #fff; background: #102a40; box-shadow: none; }
+.access-centered .submit-button:enabled:is(:hover, :active) { background: #193d56; }
+.access-centered .field-control input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px white inset; }
+.access-centered .form-error { color: #991b1b; }
+.access.access-centered a.text-link:hover { color: #00583b; }

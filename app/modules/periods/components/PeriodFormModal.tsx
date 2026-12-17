@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useCalendarOptions } from "../utils/useCalendarOptions";
 import { useFormikContext, FieldArray, Form, Formik, useField } from "formik";
 import { Plus } from "lucide-react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ApiError, sanitizeApiMessage } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
 import { Button, FormSection } from "~/shared/ui/primitives";

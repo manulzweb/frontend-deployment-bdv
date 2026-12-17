@@ -1,4 +1,4 @@
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { requestOtp, verifyOtp } from "../features/auth/pending-endpoints";

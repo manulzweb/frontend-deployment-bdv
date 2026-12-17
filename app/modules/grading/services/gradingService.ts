@@ -1,3 +1,4 @@
+import { catalogLabel, codeFromName } from "../utils/catalog";
 import { z } from "zod";
 import { ApiError, httpClient } from "~/shared/api/httpClient";
 import { fetchAllPages, parsePage } from "~/shared/api/pagination";
@@ -19,8 +20,8 @@ const versionSummarySchema = z.object({
 
 const modelHeaderSchema = z.object({
   id: z.string(),
-  code: z.string(),
-  name: z.string(),
+  code: z.string().transform(catalogLabel),
+  name: z.string().transform(catalogLabel),
   modelType: z.enum(MODEL_TYPES),
   active: z.boolean(),
   createdAt: z.string(),
@@ -41,7 +42,7 @@ const singleGradeConfigSchema = z.object({
 });
 
 const componentSchema = z.object({
-  name: z.string(),
+  name: z.string().transform(catalogLabel),
   weightPct: z.number().nullable().default(null),
   required: z.boolean().default(true),
 });
@@ -100,11 +101,11 @@ const versionSchema = contentSchema.extend({
 
 const templateSchema = z.object({
   key: z.string(),
-  title: z.string(),
-  description: z.string(),
+  title: z.string().transform(catalogLabel),
+  description: z.string().transform(catalogLabel),
   body: contentSchema.extend({
-    code: z.string(),
-    name: z.string(),
+    code: z.string().transform(catalogLabel),
+    name: z.string().transform(catalogLabel),
     modelType: z.enum(MODEL_TYPES),
   }),
 });
@@ -150,7 +151,20 @@ export const gradingService = {
   /** Catalog page with server-side search and type filter. */
   async listModels(filters: ModelFilters = {}, signal?: AbortSignal) {
     const params = new URLSearchParams({ page: String(filters.page ?? 1), limit: String(filters.limit ?? 20) });
-    if (filters.search?.trim()) params.append("search", filters.search.trim().slice(0, 150));
+    if (filters.search?.trim()) {
+      // El servidor busca los nombres originales. Busca sobre el catálogo traducido.
+      const models = await fetchAllPages("/grading-models", modelSchema, "plantillas", { modelType: filters.modelType }, signal);
+      const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es");
+      const query = fold(filters.search.trim());
+      const matches = models.filter(model => [model.code, model.name].some(value => fold(value).includes(query)));
+      const page = filters.page ?? 1;
+      const limit = filters.limit ?? 20;
+      const totalPages = Math.ceil(matches.length / limit);
+      return {
+        data: matches.slice((page - 1) * limit, page * limit),
+        meta: { page, limit, total: matches.length, totalPages, hasPrev: page > 1, hasNext: page < totalPages },
+      };
+    }
     if (filters.modelType) params.append("modelType", filters.modelType);
     const body = await httpClient.get<unknown>(`/grading-models?${params}`, { signal });
     return parsePage(modelSchema, body, "modelos de calificación");
@@ -170,7 +184,8 @@ export const gradingService = {
   },
 
   async listTemplates(): Promise<GradingTemplate[]> {
-    return fetchAllPages("/grading-model-templates", templateSchema, "plantillas");
+    const templates = await fetchAllPages("/grading-model-templates", templateSchema, "plantillas");
+    return templates.map(template => ({ ...template, body: { ...template.body, code: codeFromName(template.body.name) } }));
   },
 
   /** Creates the model and its version 1 in DRAFT. */

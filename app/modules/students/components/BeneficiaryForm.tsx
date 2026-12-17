@@ -1,5 +1,5 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
-import { FormToast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { Form, Formik, useField, useFormikContext, type FormikHelpers } from "formik";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, type ReactNode } from "react";
@@ -124,7 +124,6 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
         }
       }}
       onSubmit={(values, helpers: FormikHelpers<RegistrationValues>) => submitOnce(async () => {
-        helpers.setStatus(undefined);
         const data: Registration = {
           fullName: values.fullName.trim(),
           documentNumber: values.documentNumber.trim(),
@@ -146,11 +145,11 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
         } catch (error) {
           const conflict = fieldConflict(error);
           if (conflict) helpers.setFieldError(conflict.field, conflict.message);
-          else helpers.setStatus(errorText(error, "No se pudo registrar el beneficiario."));
+          else toast.error(errorText(error, "No se pudo registrar el beneficiario."));
         }
       })}
     >
-      {({ values, isSubmitting, status, setStatus }) => (
+      {({ values, isSubmitting }) => (
         <Form noValidate className="grid max-w-[760px] gap-5">
           <fieldset disabled={isSubmitting} className="contents">
             <PlacementSection institutions={institutions} scopeIesId={scopeIesId} institutionName={institutionName} />
@@ -183,7 +182,6 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
               )}
             </AnimatePresence>
           </fieldset>
-          {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
           {values.programId && (
             <div className="flex justify-end">
               <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">

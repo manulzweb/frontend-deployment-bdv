@@ -200,11 +200,6 @@ function LoadedDetail({ student, mode, setMode, institutionName, canManage, busy
                   <StudentStatusBadge status={student.status} />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className={sectionTitle}>Riesgo general</span>
-                  <RiskBadge level={student.risk?.overall} />
-                </div>
-
                 <div className="flex flex-col gap-2 rounded-control bg-canvas px-3.5 py-3">
                   <p className="font-display text-sm font-semibold">Nivel por dimensión</p>
                   {dimensions.map((d) => (

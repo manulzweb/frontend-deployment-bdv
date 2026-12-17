@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, Download, FileSpreadsheet, RefreshCw, TriangleAlert, Upload } from "lucide-react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { notifyDataChanged } from "~/shell/data";
 import { useUsuario } from "~/features/auth/session";
@@ -17,20 +17,13 @@ import {
   type ImportReport,
   type ImportValidation,
 } from "../services/beneficiaryService";
+import { importFieldLabel } from "../constants/importTemplate";
 import { errorText } from "../utils/errors";
 import { formatNumber, plural } from "../utils/format";
 
 /** Limits of `POST /beneficiaries/import` (HU-06): `.xlsx`, at most 2 MiB. */
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const STEPS = ["Archivo", "Validación", "Importación"] as const;
-
-/** Column names of the template, as the user sees them in Excel. */
-const COLUMN_LABELS: Record<string, string> = {
-  fullName: "Nombre completo", documentNumber: "Número de documento", email: "Correo electrónico",
-  phone: "Teléfono", sex: "Sexo (FEMALE, MALE, OTHER, NOT_REPORTED)", originSchool: "Colegio de procedencia", iesId: "Institución (IES)",
-  programId: "Programa académico", currentSemester: "Semestre", admissionDate: "Fecha de ingreso",
-  cohortYear: "Convocatoria",
-};
 
 const REASON_LABELS: Record<ImportRejectionReason, string> = {
   INVALID_ROW: "Datos incompletos o con formato inválido",
@@ -40,7 +33,8 @@ const REASON_LABELS: Record<ImportRejectionReason, string> = {
   NOT_FOUND: "Institución o programa no encontrado",
 };
 
-function describeError(message: string) {
+export function describeImportError(reason: ImportRejectionReason | undefined, field: string | null, message: string) {
+  if (reason === "NOT_FOUND" && field === "iesTaxId") return "No hay una IES disponible con ese NIT.";
   if (/document number is already registered/i.test(message)) return "Este número de documento ya está registrado.";
   if (/email is already registered|email.*in use/i.test(message)) return "Este correo electrónico ya está registrado.";
   if (/email is repeated/i.test(message)) return "Este correo electrónico está repetido en el archivo.";
@@ -242,13 +236,13 @@ function SelectStep({ dragging, setDragging, onPick, onDrop }: {
         <div className="min-w-0">
           <h2 className="text-[17px] font-bold text-ink">1. Descarga la plantilla</h2>
           <p className="mt-1 text-[15px] text-muted">
-            Una fila por beneficiario. Conserva los encabezados y escribe documento y teléfono como texto. Máximo 1.000 filas.
+            Usa una fila por beneficiario, hasta un máximo de 1.000. Conserva los diez encabezados de la plantilla sin agregar, quitar ni repetir columnas.
           </p>
         </div>
         <a className="btn btn-secondary" href="/beneficiarios-plantilla.xlsx" download>
           <Download size={18} aria-hidden />Descargar plantilla
         </a>
-        <p className="text-[13px] text-muted sm:col-span-2">La columna sex acepta FEMALE, MALE, OTHER o NOT_REPORTED. Si la omites, se guardará como «Sin informar».</p>
+        <p className="text-[13px] text-muted sm:col-span-2">Escribe el documento, el teléfono, el NIT de la IES y el ID del programa como texto para conservar los ceros iniciales. Usa el NIT de la institución (por ejemplo, 890102257-3) y el ID de un programa que le pertenezca.</p>
         {import.meta.env.DEV && (
           <a className="text-[14px] font-semibold text-secondary underline sm:col-span-2" href="/beneficiarios-prueba.xlsx" download>
             Descargar archivo de prueba (solo desarrollo)
@@ -305,7 +299,6 @@ function Counts({ items }: { items: Array<[string, number, "default" | "accent" 
 function RejectedRows({ rows }: { rows: ImportRejectedRow[] }) {
   const isDesktop = useIsDesktop();
   const sorted = [...rows].sort((a, b) => a.row - b.row);
-  const column = (field: string | null) => (field ? COLUMN_LABELS[field] ?? field : "Toda la fila");
 
   return (
     <section aria-labelledby="rejected-title" className="grid gap-3">
@@ -326,9 +319,9 @@ function RejectedRows({ rows }: { rows: ImportRejectedRow[] }) {
                   {index === 0 && (
                     <th scope="row" rowSpan={row.errors.length} className="tnum px-5 py-3 text-[15px] font-semibold text-ink">{row.row}</th>
                   )}
-                  <td className="px-3 py-3 text-[15px] text-ink">{column(issue.field)}</td>
+                  <td className="px-3 py-3 text-[15px] text-ink">{importFieldLabel(issue.field)}</td>
                   <td className="px-5 py-3 text-[15px] text-ink">
-                    {describeError(issue.message)}
+                    {describeImportError(row.reason, issue.field, issue.message)}
                     {index === 0 && row.reason && <span className="mt-0.5 block text-[13px] text-muted">{REASON_LABELS[row.reason]}</span>}
                   </td>
                 </tr>
@@ -347,7 +340,7 @@ function RejectedRows({ rows }: { rows: ImportRejectedRow[] }) {
               <ul className="mt-1.5 grid gap-1.5">
                 {row.errors.map((issue, index) => (
                   <li key={index} className="text-[15px] text-ink">
-                    <span className="font-semibold">{column(issue.field)}:</span> {describeError(issue.message)}
+                    <span className="font-semibold">{importFieldLabel(issue.field)}:</span> {describeImportError(row.reason, issue.field, issue.message)}
                   </li>
                 ))}
               </ul>

@@ -1,3 +1,4 @@
+import { codeFromName } from "../utils/catalog";
 import { useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
@@ -49,18 +50,18 @@ export function ParametersStep({ values, update, errorOf, touch, lockedIdentity 
     <div className="grid gap-8">
       <Block title="Identificación" description={lockedIdentity ? "El código, el nombre y el tipo no cambian después de crear el modelo." : "El código es único y no distingue mayúsculas."}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Código" error={errorOf("code")} hint="Letras sin tilde, números, guion o guion bajo.">
+          <Field label="Código" error={errorOf("code")} hint="Se genera automáticamente a partir del nombre.">
             {({ id, describedBy, invalid }) => (
-              <input id={id} className="input" value={values.code} maxLength={50} disabled={lockedIdentity}
+              <input id={id} className="input" value={values.code} maxLength={50} disabled
                 aria-describedby={describedBy} aria-invalid={invalid || undefined} autoCapitalize="characters" spellCheck={false}
-                onChange={(event) => update({ code: event.target.value })} onBlur={() => touch("code")} />
+                readOnly />
             )}
           </Field>
           <Field label="Nombre" error={errorOf("name")}>
             {({ id, describedBy, invalid }) => (
               <input id={id} className="input" value={values.name} maxLength={200} disabled={lockedIdentity}
                 aria-describedby={describedBy} aria-invalid={invalid || undefined}
-                onChange={(event) => update({ name: event.target.value })} onBlur={() => touch("name")} />
+                onChange={(event) => update({ name: event.target.value, code: codeFromName(event.target.value) })} onBlur={() => touch("name")} />
             )}
           </Field>
         </div>

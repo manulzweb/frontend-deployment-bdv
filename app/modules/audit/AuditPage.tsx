@@ -1,12 +1,13 @@
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { maskUuids } from "~/shared/api/httpClient";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Calendar, Eye, FilterX, Search, SlidersHorizontal } from "lucide-react";
+import { Calendar, Eye, SlidersHorizontal } from "lucide-react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { useUsuario } from "~/features/auth/session";
 import { ROLE_LABELS } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
 import { BottomSheet } from "~/shared/ui/Sheet";
-import { Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { actionLabels, entityLabel, listAuditEntries, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
 
 const ACTIONS = Object.keys(actionLabels) as AuditAction[];
@@ -186,48 +187,7 @@ export function AuditPage() {
       <PageHeader
         title="Bitácora"
         subtitle="Consulta quién hizo qué, cuándo y sobre qué registro. Los filtros se aplican en el servidor."
-        actions={
-          <Button variant="secondary" onClick={() => setFiltersOpen(true)}>
-            <SlidersHorizontal size={18} /> Filtros{activeCount ? ` (${activeCount})` : ""}
-          </Button>
-        }
       />
-
-      {/* On phones the "Filtros" sheet holds every filter; the inline bar is for wide screens. */}
-      <Surface className="hidden p-4 sm:p-5 lg:block">
-        <form onSubmit={applyFilters} className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
-          <SearchField
-            label="Buscar por entidad"
-            placeholder="Entidad (ej. Usuario, Institución)…"
-            value={draft.entity}
-            onChange={(value) => setDraft((d) => ({ ...d, entity: value }))}
-          />
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Acción</span>
-            <select className="input" value={draft.action} onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value as Draft["action"] }))}>
-              <option value="">Todas las acciones</option>
-              {ACTIONS.map((action) => <option key={action} value={action}>{actionLabels[action]}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Institución</span>
-            <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value }))}>
-              <option value="">Todas las instituciones</option>
-              {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-            </select>
-          </label>
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" className="flex-1"><Search size={18} /> Aplicar</Button>
-            {activeCount > 0 && <Button type="button" variant="ghost" onClick={clearFilters} aria-label="Limpiar filtros"><FilterX size={18} /></Button>}
-          </div>
-        </form>
-        {activeCount > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-            <span>{activeCount} filtro{activeCount === 1 ? "" : "s"} activo{activeCount === 1 ? "" : "s"}.</span>
-            <button type="button" className="font-semibold text-secondary underline underline-offset-2" onClick={() => setFiltersOpen(true)}>Ver todos los filtros</button>
-          </div>
-        )}
-      </Surface>
 
       {error && <ErrorState message={error} onRetry={load} />}
 
@@ -326,7 +286,13 @@ export function AuditPage() {
         </div>
       </Surface>
 
-      <BottomSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filtros de bitácora" description="Todos los filtros disponibles se aplican en el servidor.">
+      <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <PopoverTrigger className="btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
+          <SlidersHorizontal size={18} aria-hidden />Filtros{activeCount > 0 ? " (" + activeCount + ")" : ""}
+        </PopoverTrigger>
+        <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"
+          className="popover-surface grid max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] gap-4 overflow-y-auto p-4!">
+        <h2 className="text-lg">Filtros</h2>
         <form id="audit-filters" onSubmit={applyFilters} className="grid gap-4">
           <label className="grid gap-1.5">
             <span className="field-label mb-0">Acción</span>
@@ -374,7 +340,8 @@ export function AuditPage() {
             <Button type="submit" className="ml-auto">Aplicar filtros</Button>
           </div>
         </form>
-      </BottomSheet>
+        </PopoverContent>
+      </Popover>
 
       <AuditDetail entry={selected} onClose={() => setSelected(null)} nameOf={nameOf} />
     </div>

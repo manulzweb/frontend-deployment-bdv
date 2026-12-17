@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ApiError } from "~/shared/api/httpClient";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { requestError } from "~/modules/institutions/hooks/useDirectory";

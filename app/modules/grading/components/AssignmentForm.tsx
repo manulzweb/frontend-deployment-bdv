@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import type { Institution } from "~/modules/institutions/types/institution.types";

@@ -1,7 +1,7 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Form, Formik, useField } from "formik";
 import { useState } from "react";
-import { FormToast, toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Button } from "~/shared/ui/primitives";
 import { isTerminalStatus, STUDENT_STATUS_BADGES, STUDENT_STATUS_TRANSITIONS } from "../constants/status";
@@ -62,13 +62,12 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
       onSubmit={(values, helpers) => submitOnce(async () => {
         if (!values.status) return;
         const payload: StudentStatusPayload = { status: values.status, effectiveDate: values.effectiveDate, reason: values.reason.trim() };
-        helpers.setStatus(undefined);
         if (isTerminalStatus(values.status)) { setPending(payload); return; }
         try { await send(payload); }
-        catch (error) { helpers.setStatus(errorText(error, "No se pudo cambiar el estado.")); }
+        catch (error) { toast.error(errorText(error, "No se pudo cambiar el estado.")); }
       })}
     >
-      {({ values, setFieldValue, isSubmitting, status, setStatus, errors, touched }) => (
+      {({ values, setFieldValue, isSubmitting, errors, touched }) => (
         <Form noValidate className="grid gap-4">
           <fieldset>
             <legend className="section-label">Nuevo estado</legend>
@@ -91,7 +90,6 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
           </fieldset>
           <FormField name="effectiveDate" label="Fecha efectiva" type="date" />
           <ReasonField />
-          {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
           <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Cambiar estado"}</Button>

@@ -30,7 +30,7 @@ export const NAVEGACION: readonly ItemNavegacion[] = [
 
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Instituciones", icon: "institutions", to: "/instituciones", end: false },
-  { label: "Modelos de calificación", icon: "grading", to: "/modelos", end: false },
+  { label: "Plantillas de modelo de calificaciones", icon: "grading", to: "/modelos", end: false },
   { label: "Periodos", icon: "periods", to: "/periods" },
   { label: "Usuarios", icon: "users", to: "/usuarios", end: false },
   { label: "Bitácora", icon: "audit", to: "/bitacora" },

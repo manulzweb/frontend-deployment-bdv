@@ -9,7 +9,7 @@ import {
 
 import { useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
-import { Toaster } from "sonner";
+import { Toaster } from "~/shared/ui/sonner";
 import { APPEARANCE_BOOT_SCRIPT } from "./shared/theme/appearance";
 import { Provider } from "react-redux";
 import { onSesionCambia } from "./features/auth/auth";

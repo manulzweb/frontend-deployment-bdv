@@ -1,4 +1,4 @@
-import { FormToast } from "./BecasToast";
+import { toast } from "sonner";
 import { useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
@@ -38,9 +38,8 @@ export function ConfirmationDialog({ open, onOpenChange, title, description, con
 }) {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) { setError(""); onOpenChange(next); } }} presentation="auto">
+    <Dialog open={open} onOpenChange={(next) => { if (!busy) { onOpenChange(next); } }} presentation="auto">
       <DialogBackdrop className="modal-backdrop" />
       <DialogContent className="modal-surface sm:max-w-sm">
         <div className="modal-body pt-6 text-center sm:text-left">
@@ -48,15 +47,14 @@ export function ConfirmationDialog({ open, onOpenChange, title, description, con
           <DialogTitle className="text-[20px] font-bold text-ink">{title}</DialogTitle>
           {description && <DialogDescription className="mt-2 text-[15px] text-muted">{description}</DialogDescription>}
           {children && <div className="mt-4 text-left">{children}</div>}
-          {error && <div className="mt-3 text-left"><FormToast message={error} onClose={() => setError("")} /></div>}
           <div className="mt-6 grid gap-2 sm:flex sm:flex-row-reverse">
             <button type="button" disabled={busy} className={`btn ${tone === "danger" ? "btn-danger" : "btn-primary"} w-full sm:w-auto`}
               onClick={async () => {
                 if (submitting.current) return;
                 submitting.current = true;
-                setBusy(true); setError("");
+                setBusy(true);
                 try { await onConfirm(); onOpenChange(false); }
-                catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo completar la acción."); }
+                catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo completar la acción."); }
                 finally { submitting.current = false; setBusy(false); }
               }}>
               {busy ? "Procesando…" : confirmLabel}

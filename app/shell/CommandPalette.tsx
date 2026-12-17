@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import {
   Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandItemIcon, CommandList, CommandStatus,
@@ -6,12 +6,12 @@ import {
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
-  BookOpen, Building2, CalendarClock, FileSpreadsheet, GraduationCap, Monitor, Moon, Plus, Search, Sun, UserRound,
+  BookOpen, Building2, CalendarClock, FileSearch, FileSpreadsheet, GraduationCap, Monitor, Moon, Plus, Search, Sun, UserRound,
 } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { httpClient } from "~/shared/api/httpClient";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
-import { setAppearance } from "~/shared/theme/appearance";
+import { setAppearance, type Appearance } from "~/shared/theme/appearance";
 import { visibleSections } from "./navigation";
 
 interface Result { value: string; label: string; detail: string; to: string; kind: "student" | "ies" | "program"; keywords: string[] }
@@ -45,7 +45,30 @@ async function searchRecords(query: string, { signal }: { signal: AbortSignal },
   ];
 }
 
+const descriptions: Record<string, string> = {
+  "/": "Consulta los indicadores y el seguimiento del programa.",
+  "/estudiantes": "Busca estudiantes y consulta sus fichas académicas.",
+  "/beneficiarios": "Consulta a los beneficiarios activos y su información.",
+  "/instituciones": "Explora las instituciones y sus programas académicos.",
+  "/modelos": "Consulta las plantillas, escalas y reglas de calificación.",
+  "/periods": "Consulta el calendario y los cierres de los periodos académicos.",
+  "/usuarios": "Gestiona las cuentas, los roles y los permisos.",
+  "/bitacora": "Consulta el historial de acciones del sistema.",
+};
+
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogBackdrop className="palette-backdrop" />
+    <DialogContent className="command-palette">
+      <DialogTitle className="sr-only">Búsqueda global</DialogTitle>
+      <PaletteContent onClose={() => onOpenChange(false)} />
+    </DialogContent>
+  </Dialog>;
+}
+
+function PaletteContent({ onClose }: { onClose: () => void }) {
+  const [selected, setSelected] = useState("");
+  const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const usuario = useUsuario();
   const iesId = usuario?.alcance.tipo === "IES" ? usuario.alcance.iesId : undefined;
@@ -62,81 +85,70 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     { value: "action:help", label: "Ayuda", icon: BookOpen, to: "/help", keywords: ["soporte"] },
   ].filter((action) => !!action);
 
-  const run = (value: string) => {
-    onOpenChange(false);
-    if (value.startsWith("theme:")) { setAppearance(value.slice(6) as "light" | "dark" | "system"); return; }
-    const target = pages.find((page) => `page:${page.to}` === value)?.to
-      ?? actions.find((action) => action.value === value)?.to
-      ?? records.items.find((item) => item.value === value)?.to;
-    if (target) navigate(target);
-  };
-
+  const themes = [
+    { value: "light", label: "Apariencia clara", icon: Sun },
+    { value: "dark", label: "Apariencia oscura", icon: Moon },
+    { value: "system", label: "Apariencia del sistema", icon: Monitor },
+  ] satisfies { value: Appearance; label: string; icon: typeof Sun }[];
   const icons = { student: UserRound, ies: Building2, program: GraduationCap };
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogBackdrop className="modal-backdrop" />
-      <DialogContent className="command-palette popover-surface">
-        <DialogTitle className="sr-only">Buscar y navegar</DialogTitle>
-        <Command onAction={run} onQueryChange={(query) => records.setQuery(query)} status={records.status}>
-          <div className="flex items-center gap-3 border-b border-line px-4">
-            <Search size={19} aria-hidden className="shrink-0 text-faint" />
-            <CommandInput aria-label="Buscar páginas, acciones, estudiantes, instituciones o programas"
-              placeholder="Buscar estudiantes, IES, programas o acciones…"
-              className="h-14 w-full min-w-0 bg-transparent text-[17px] text-ink outline-none placeholder:text-faint" />
-            <kbd className="hidden shrink-0 rounded-[7px] bg-primary-soft px-1.5 py-0.5 text-[12px] text-muted sm:block">Esc</kbd>
-          </div>
-          <CommandStatus className="sr-only">{(state) => (state.loading ? "Buscando…" : `${state.count} resultados`)}</CommandStatus>
-          <CommandEmpty className="px-5 py-10 text-center text-[15px] text-muted">
-            {(state) => (state.loading ? "Buscando…" : state.query.trim() ? `No hay resultados para “${state.query}”.` : null)}
-          </CommandEmpty>
+  const searching = Boolean(query.trim());
+  const entries = [
+    ...pages.filter(page => searching || !["/usuarios", "/bitacora"].includes(page.to)).map(page => ({
+      ...page, value: "page:" + page.to, label: page.to === "/periods" ? "Periodos" : page.label,
+      detail: descriptions[page.to], group: "Ir a", run: () => navigate(page.to),
+    })),
+    ...(searching ? [
+      ...records.items.map(item => ({ ...item, icon: icons[item.kind], group: "Resultados", run: () => navigate(item.to) })),
+      ...actions.map(action => ({ ...action, detail: action.label, group: "Acciones", run: () => navigate(action.to) })),
+      ...themes.map(theme => ({ ...theme, keywords: ["tema"], detail: "Cambia la apariencia de la aplicación.", group: "Apariencia", run: () => setAppearance(theme.value) })),
+    ] : []),
+  ];
+  const preview = entries.find(entry => entry.value === selected);
+
+  return <>
+    <Command defaultValue="page:/" onAction={setSelected} status={records.status}
+      className="palette-command" onQueryChange={next => { setQuery(next); setSelected(""); records.setQuery(next); }}>
+      <div className="palette-search">
+        <Search size={21} aria-hidden />
+        <CommandInput aria-label="Buscar estudiantes, IES, programas y módulos" placeholder="Buscar estudiantes, IES, programas..." />
+        <button type="button" onClick={onClose} aria-label="Cerrar búsqueda"><kbd>Esc</kbd></button>
+      </div>
+      <CommandStatus className="sr-only">{state => state.loading ? "Buscando…" : `${state.count} resultados`}</CommandStatus>
+      <div className="palette-body">
+        <div className="palette-results">
+          <CommandEmpty className="p-3 text-sm text-muted">{state => state.loading ? "Buscando…" : "Sin resultados"}</CommandEmpty>
           <CommandList className="command-list">
-            {records.items.length > 0 && (
-              <CommandGroup>
-                <CommandGroupLabel className="command-label">Resultados</CommandGroupLabel>
-                {records.items.map((item) => {
-                  const Icon = icons[item.kind];
-                  return (
-                    <CommandItem key={item.value} value={item.value} label={item.label} keywords={item.keywords} className="command-item">
-                      <CommandItemIcon><Icon size={18} aria-hidden /></CommandItemIcon>
-                      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                      <span className="shrink-0 text-[13px] text-faint">{item.detail}</span>
-                    </CommandItem>
-                  );
-                })}
+            {Array.from(new Set(entries.map(entry => entry.group))).map(group =>
+              <CommandGroup key={group}>
+                <CommandGroupLabel className="command-label">{group}</CommandGroupLabel>
+                {entries.filter(entry => entry.group === group).map(entry =>
+                  <CommandItem key={entry.value} value={entry.value} label={entry.label} keywords={entry.keywords} className="command-item">
+                    <CommandItemIcon><entry.icon size={19} aria-hidden /></CommandItemIcon>
+                    <span>{entry.label}</span>
+                  </CommandItem>
+                )}
               </CommandGroup>
             )}
-            <CommandGroup>
-              <CommandGroupLabel className="command-label">Ir a</CommandGroupLabel>
-              {pages.map((page) => (
-                <CommandItem key={page.to} value={`page:${page.to}`} label={page.label} keywords={page.keywords} className="command-item">
-                  <CommandItemIcon><page.icon size={18} aria-hidden /></CommandItemIcon>
-                  {page.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandGroup>
-              <CommandGroupLabel className="command-label">Acciones</CommandGroupLabel>
-              {actions.map((action) => (
-                <CommandItem key={action.value} value={action.value} label={action.label} keywords={action.keywords} className="command-item">
-                  <CommandItemIcon><action.icon size={18} aria-hidden /></CommandItemIcon>
-                  {action.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandGroup>
-              <CommandGroupLabel className="command-label">Apariencia</CommandGroupLabel>
-              <CommandItem value="theme:light" label="Apariencia clara" keywords={["tema", "claro"]} className="command-item"><CommandItemIcon><Sun size={18} aria-hidden /></CommandItemIcon>Apariencia clara</CommandItem>
-              <CommandItem value="theme:dark" label="Apariencia oscura" keywords={["tema", "oscuro", "noche"]} className="command-item"><CommandItemIcon><Moon size={18} aria-hidden /></CommandItemIcon>Apariencia oscura</CommandItem>
-              <CommandItem value="theme:system" label="Usar apariencia del sistema" keywords={["tema", "automático"]} className="command-item"><CommandItemIcon><Monitor size={18} aria-hidden /></CommandItemIcon>Usar apariencia del sistema</CommandItem>
-            </CommandGroup>
           </CommandList>
-        </Command>
-        <footer className="hidden items-center gap-4 border-t border-line px-4 py-2.5 text-[12px] text-faint sm:flex">
-          <span><kbd className="font-semibold">↑ ↓</kbd> moverse</span>
-          <span><kbd className="font-semibold">Enter</kbd> abrir</span>
-          <span className="ml-auto">Ctrl K / ⌘ K</span>
-        </footer>
-      </DialogContent>
-    </Dialog>
-  );
+        </div>
+        <aside className="palette-preview" aria-live="polite">
+          {preview ? <div>
+            <preview.icon size={36} aria-hidden />
+            <h2>{preview.label}</h2>
+            <p>{preview.detail}</p>
+            <button type="button" className="btn btn-primary" onClick={() => { onClose(); preview.run(); }}>
+              {preview.group === "Apariencia" ? "Aplicar" : "Ir"}
+            </button>
+          </div> : <div>
+            <FileSearch size={66} strokeWidth={1.25} aria-hidden />
+            <p>Selecciona un resultado<br />para ver sus detalles.</p>
+          </div>}
+        </aside>
+      </div>
+    </Command>
+    <footer className="palette-footer">
+      <span><kbd>↑ ↓</kbd> moverse</span><span><kbd>Enter</kbd> consultar</span>
+      <span><kbd>Ctrl K</kbd> / <kbd>⌘ K</kbd></span>
+    </footer>
+  </>;
 }

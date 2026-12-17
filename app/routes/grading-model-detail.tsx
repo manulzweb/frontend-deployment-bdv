@@ -2,9 +2,9 @@ import { GradingModelDetailPage } from "~/modules/grading/pages/GradingModelDeta
 import type { Route } from "./+types/grading-model-detail";
 
 export function meta() {
-  return [{ title: "Modelo de calificación | Beca de tu Vida" }];
+  return [{ title: "Plantilla de modelo de calificaciones | Beca de tu Vida" }];
 }
 
 export default function GradingModelDetail({ params }: Route.ComponentProps) {
-  return <GradingModelDetailPage modelId={params.id} />;
+  return <div className="grading-templates"><GradingModelDetailPage modelId={params.id} /></div>;
 }

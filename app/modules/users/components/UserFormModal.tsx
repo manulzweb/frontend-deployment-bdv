@@ -1,5 +1,5 @@
 import { AuthError } from "~/features/auth/auth";
-import { FormToast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Modal } from "~/shared/components/Modal";
 import { Button } from "~/shared/ui/primitives";
@@ -84,16 +84,16 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
         const parsed = updateUserFormSchema.safeParse({ name, role, iesId, reason });
         if (!parsed.success) { setErrors(fieldErrors(parsed.error)); return; }
         const payload = buildUpdatePayload(user, parsed.data);
-        if (!payload) { setErrors({ form: "No hay cambios para guardar." }); return; }
+        if (!payload) { toast.error("No hay cambios para guardar."); return; }
         setBusy(true);
         await userService.update(user.id, payload);
         onSaved("Usuario actualizado.");
       }
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "No se pudo guardar el usuario.";
-      if (cause instanceof AuthError && cause.status === 409) setErrors({ form: "La cuenta entra en conflicto con un registro existente. Verifica el correo y los datos de la cuenta." });
-      else if (cause instanceof AuthError && [400, 422].includes(cause.status)) setErrors({ form: "El servidor rechazó los datos. Revisa los campos de la cuenta." });
-      else setErrors({ form: message });
+      if (cause instanceof AuthError && cause.status === 409) toast.error("La cuenta entra en conflicto con un registro existente. Verifica el correo y los datos de la cuenta.");
+      else if (cause instanceof AuthError && [400, 422].includes(cause.status)) toast.error("El servidor rechazó los datos. Revisa los campos de la cuenta.");
+      else toast.error(message);
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -144,7 +144,6 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
             {errors.reason ? <p className="field-error">{errors.reason}</p> : <p className="field-hint">Este motivo queda registrado en la bitácora.</p>}
           </div>
         )}
-        {errors.form && <FormToast message={errors.form} onClose={() => setErrors((current) => ({ ...current, form: "" }))} />}
         <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancelar</Button>
           <Button type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</Button>

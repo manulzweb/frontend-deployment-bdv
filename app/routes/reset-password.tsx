@@ -1,4 +1,4 @@
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { passwordChecks, passwordScore, validPassword, resetPassword } from "../features/auth/auth";

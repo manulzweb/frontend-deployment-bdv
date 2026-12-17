@@ -60,14 +60,14 @@ export function GradingModelsPage() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader title="Modelos de calificación"
+      <PageHeader title="Plantillas de modelo de calificaciones"
         subtitle="Cómo califica cada institución: escala, cortes, pesos y reglas. Una versión publicada no cambia; se asigna a instituciones y programas desde un periodo."
-        actions={canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Nuevo modelo</Button> : undefined} />
+        actions={canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Crear plantilla</Button> : undefined} />
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <SearchField label="Buscar por código o nombre" placeholder="Buscar por código o nombre" value={search} maxLength={150} onChange={setSearch} />
         <SegmentedControl<"" | ModelType> label="Filtrar por tipo" value={type}
-          options={[{ value: "", label: "Todos" }, { value: "CUTOFFS", label: MODEL_TYPE_LABEL.CUTOFFS }, { value: "SINGLE_GRADE", label: MODEL_TYPE_LABEL.SINGLE_GRADE }]}
+          options={[{ value: "", label: "Todas" }, { value: "CUTOFFS", label: MODEL_TYPE_LABEL.CUTOFFS }, { value: "SINGLE_GRADE", label: MODEL_TYPE_LABEL.SINGLE_GRADE }]}
           onChange={(next) => { setType(next); setPage(1); }} />
       </div>
 
@@ -82,11 +82,11 @@ export function GradingModelsPage() {
           </div>
         ) : models.length === 0 && !error ? (
           <EmptyState icon={<SlidersHorizontal size={24} aria-hidden />}
-            title={filtered ? "Ningún modelo coincide" : "Aún no hay modelos"}
-            description={filtered ? "Prueba con otro código, nombre o tipo." : "Crea el primero a partir de una plantilla; podrás simularlo antes de publicarlo."}
+            title={filtered ? "Ninguna plantilla coincide" : "Aún no hay plantillas"}
+            description={filtered ? "Prueba con otro código, nombre o tipo." : "Crea una plantilla y simula sus resultados antes de publicarla."}
             action={filtered
               ? <Button variant="secondary" onClick={() => { setSearch(""); setType(""); }}>Quitar filtros</Button>
-              : canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Nuevo modelo</Button> : undefined} />
+              : canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Crear plantilla</Button> : undefined} />
         ) : (
           <>
             <ul className={`list-group rounded-none shadow-none lg:hidden ${loading ? "opacity-60" : ""}`}>
@@ -111,10 +111,10 @@ export function GradingModelsPage() {
               })}
             </ul>
             <table className={`hidden w-full text-left lg:table ${loading ? "opacity-60" : ""}`}>
-              <caption className="sr-only">Modelos de calificación</caption>
+              <caption className="sr-only">Plantillas de modelo de calificaciones</caption>
               <thead>
                 <tr className="border-b border-line text-[13px]">
-                  <th scope="col" className="px-5 py-3 font-semibold">Modelo</th>
+                  <th scope="col" className="px-5 py-3 font-semibold">Plantilla</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Tipo</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Última versión</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Versiones</th>
@@ -152,7 +152,7 @@ export function GradingModelsPage() {
           <Button variant="secondary" disabled={!meta.hasPrev || loading} onClick={() => setPage((value) => value - 1)}>
             <ChevronLeft size={18} aria-hidden />Anterior
           </Button>
-          <span className="tnum text-[14px] text-muted">Página {page} de {meta.totalPages} · {meta.total} modelos</span>
+          <span className="tnum text-[14px] text-muted">Página {page} de {meta.totalPages} · {meta.total} plantillas</span>
           <Button variant="secondary" disabled={!meta.hasNext || loading} onClick={() => setPage((value) => value + 1)}>
             Siguiente<ChevronRight size={18} aria-hidden />
           </Button>

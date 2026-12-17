@@ -1,6 +1,6 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Form, Formik } from "formik";
-import { FormToast, toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { ApiError } from "~/shared/api/httpClient";
 import { BottomSheet } from "~/shared/ui/Sheet";
 import { Button } from "~/shared/ui/primitives";
@@ -29,10 +29,10 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
         onSaved(saved);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409 && /duplic|already exists|ya existe/i.test(error.message)) helpers.setFieldError("taxId", "Ya existe una institución con este NIT.");
-        else helpers.setStatus(requestError(error, "No pudimos guardar la institución. Revisa los datos e intenta de nuevo."));
+        else toast.error(requestError(error, "No pudimos guardar la institución. Revisa los datos e intenta de nuevo."));
       }
     })}>
-    {({ isSubmitting, status, setStatus, dirty }) => <BottomSheet open title={title}
+    {({ isSubmitting, dirty }) => <BottomSheet open title={title}
       onOpenChange={open => { if (!open && !isSubmitting) onClose(); }}
       description={!institution ? "La institución se crea en borrador. Para activarla se requiere un modelo publicado." : undefined}>
       <Form noValidate className="grid gap-4">
@@ -45,7 +45,6 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
         <FormField name="address" label="Dirección" />
         <FormField name="website" type="url" label="Sitio web" />
         {institution && <FormField name="reason" label="Motivo del cambio (opcional)" />}
-        {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
         <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : institution ? "Guardar cambios" : "Crear institución"}</Button>
       </Form>
     </BottomSheet>}

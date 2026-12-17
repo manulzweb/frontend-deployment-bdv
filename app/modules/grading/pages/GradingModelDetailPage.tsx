@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { notifyDataChanged } from "~/shell/data";
 import { ApiError } from "~/shared/api/httpClient";

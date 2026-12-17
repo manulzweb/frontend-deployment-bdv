@@ -7,10 +7,10 @@ import { Link } from "react-router";
  * Phones: the illustration is a short hero and the form panel overlaps it with a rounded top.
  * From 900px: two columns — the illustration as a rounded card on the left, the form on the right.
  */
-export function AuthLayout({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+export function AuthLayout({ title, description, children, centered = false }: { centered?: boolean; title: string; description?: string; children: ReactNode }) {
   return (
-    <main className="access">
-      <section className="access-hero" aria-label="Beca de tu Vida">
+    <main className={centered ? "access access-centered" : "access"}>
+      {!centered && <section className="access-hero" aria-label="Beca de tu Vida">
         <picture>
           <source media="(max-width: 700px)" srcSet="/imgs/magdalena-small.webp" />
           <img src="/imgs/magdalena.webp" alt="" width={1536} height={1024} fetchPriority="high" decoding="async" />
@@ -19,7 +19,7 @@ export function AuthLayout({ title, description, children }: { title: string; de
           <GraduationCap aria-hidden strokeWidth={1.9} />
           Beca de tu Vida
         </p>
-      </section>
+      </section>}
 
       <div className="access-panel">
         <div className="access-content">

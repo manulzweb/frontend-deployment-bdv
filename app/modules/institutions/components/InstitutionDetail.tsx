@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { BookOpen, ChevronLeft } from "lucide-react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { ApiError } from "~/shared/api/httpClient";
 import { StatusBadge } from "~/shared/components/StatusBadge";

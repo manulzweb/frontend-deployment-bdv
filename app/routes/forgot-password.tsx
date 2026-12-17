@@ -1,4 +1,4 @@
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { requestPasswordReset } from "../features/auth/auth";
 import { forgotPasswordFormSchema } from "../features/auth/schemas";

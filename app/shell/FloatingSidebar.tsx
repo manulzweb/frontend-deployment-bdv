@@ -4,7 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { spring } from "~/shared/motion";
-import { AccountMenu } from "./AccountMenu";
+import { LogOut } from "lucide-react";
+import { AccountMenu, useLogout } from "./AccountMenu";
 import { visibleSections, type NavItem } from "./navigation";
 
 export const isActive = (item: NavItem, pathname: string) =>
@@ -27,6 +28,7 @@ export function Brand({ collapsed = false }: { collapsed?: boolean }) {
 
 /** macOS-style floating translucent sidebar; collapses to an icon rail (⌘/Ctrl + B). */
 export function FloatingSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const { logout, busy } = useLogout();
   const usuario = useUsuario();
   const { pathname } = useLocation();
   const [closed, setClosed] = useState<string[]>([]);
@@ -88,8 +90,9 @@ export function FloatingSidebar({ collapsed, onToggle }: { collapsed: boolean; o
           </div>
         ))}
       </nav>
-      <div className="flex h-[76px] shrink-0 items-center justify-center border-t border-line p-2">
-        <AccountMenu compact={collapsed} />
+      <div className={`flex ${collapsed ? "flex-col" : ""} min-h-[76px] shrink-0 items-center justify-center border-t border-line p-2`}>
+        <AccountMenu sidebar compact={collapsed} />
+        <button type="button" title="Cerrar sesión" aria-label="Cerrar sesión" disabled={busy} onClick={logout} className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-primary-soft"><LogOut size={18} /></button>
       </div>
     </aside>
   );

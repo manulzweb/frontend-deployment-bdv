@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Shield, SlidersHorizontal, UserRound } from "lucide-react";
-import { toast } from "~/shared/ui/BecasToast";
+import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatusBadge } from "~/shared/components/StatusBadge";

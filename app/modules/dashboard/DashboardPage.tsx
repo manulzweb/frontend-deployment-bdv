@@ -1,13 +1,11 @@
 import { AnalyticsPanels } from "./AnalyticsPanels";
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectItemIndicator } from "@ui-sdk/react/select";
-import { ChevronDown, Check } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, GraduationCap, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { maskUuids } from "~/shared/api/httpClient";
-import { loadInstitutions, useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import { duration, easeOut, stagger } from "~/shared/motion";
 import { ChartCard, EmptyState, ErrorState, MetricCard, Skeleton } from "~/shared/ui/primitives";
@@ -15,16 +13,11 @@ import {
   currentPeriod, formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
   type Deadline, type PendingClosure,
 } from "~/shell/data";
-import { useScopeLabel } from "~/shell/AccountMenu";
-import { loadPrograms, loadDashboardAnalytics, type DashboardAnalytics, type DashboardFilters, type ProgramSummary } from "./dashboardService";
+import { loadDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const nf = new Intl.NumberFormat("es-CO");
 const PERIOD_STATUS = { OPEN: "Abierto", SCHEDULED: "Programado", CLOSED: "Cerrado" } as const;
-const SEX_OPTIONS = [
-  ["FEMALE", "Femenino"], ["MALE", "Masculino"], ["OTHER", "Otro"], ["NOT_REPORTED", "Sin informar"],
-] as const;
-
 type Async<T> = { data?: T; error?: string; loading: boolean };
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : "No se pudo cargar la información.");
 
@@ -116,70 +109,34 @@ function ListRowLink({ to, icon, title, detail, trailing }: { to: string; icon: 
 export function DashboardPage() {
   const usuario = useUsuario();
   const navigate = useNavigate();
-  const scope = useScopeLabel();
   const { nameOf } = useInstitutions();
   const iesId = usuario?.alcance.tipo === "IES" ? usuario.alcance.iesId : undefined;
   const can = (permission: string) => !!usuario?.permisos.some((value) => value === permission);
   const canApprove = can("periodo:cierre:aprobar");
 
   const periods = useBlock(useCallback((force: boolean) => loadPeriods(force), []));
-  const [filters, setFilters] = useState<DashboardFilters>(() => iesId ? { iesId } : {});
-  useEffect(() => { if (iesId) setFilters((current) => ({ ...current, iesId })); }, [iesId]);
-  const analytics = useBlock<DashboardAnalytics>(useCallback((force: boolean) => loadDashboardAnalytics(filters), [filters]));
-  const catalog = useBlock<ProgramSummary[]>(useCallback((force: boolean) => loadPrograms(force), []));
-  const institutions = useBlock(loadInstitutions, !iesId);
   const closures = useBlock<PendingClosure[]>(useCallback((force: boolean) => loadPendingClosures(force), []), canApprove);
 
   const period = periods.data ? currentPeriod(periods.data) : null;
+  const periodId = period?.id;
+  const analytics = useBlock<DashboardAnalytics>(useCallback(
+    () => loadDashboardAnalytics({ iesId, periodId }), [iesId, periodId],
+  ));
   const moderateRisk = analytics.data?.risk.byLevel.MODERATE ?? analytics.data?.risk.byLevel.MEDIUM ?? 0;
-  useEffect(() => {
-    if (period?.id) setFilters((current) => current.periodId ? current : { ...current, periodId: period.id });
-  }, [period?.id]);
   const deadlines = periods.data ? upcomingDeadlines(periods.data, 45) : [];
-  const today = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" }).format(new Date());
 
   const quickActions = [
     can("estudiantes:gestionar") && { to: "/beneficiarios?registrar=1", icon: <UserPlus size={18} aria-hidden />, title: "Registrar beneficiario", detail: "Alta individual con validación inmediata" },
     can("estudiantes:gestionar") && { to: "/beneficiarios/cargar-excel", icon: <FileSpreadsheet size={18} aria-hidden />, title: "Cargar desde Excel", detail: "Valida antes de importar" },
-    can("modelo:configurar") && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear modelo de calificación", detail: "Desde una plantilla o desde cero" },
+    can("modelo:configurar") && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear plantilla", detail: "Desde una plantilla o desde cero" },
     can("periodo:cierre:solicitar") && !canApprove && period && { to: `/periods?id=${encodeURIComponent(period.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${period.code}` },
   ].filter((action) => !!action);
 
   return (
     <div className="dashboard-view">
-      <header className="dashboard-heading">
-        <div className="min-w-0">
-          <p className="dashboard-eyebrow">{today}</p>
-          <h1>Seguimiento del programa</h1>
-          <p className="dashboard-subtitle">{scope}</p>
-        </div>
-      </header>
-
-      <div className="dashboard-filters" role="group" aria-label="Filtros de análisis">
-        <DashboardFilter label="Periodo" value={filters.periodId} all="Todos"
-          options={(periods.data ?? []).map(p => ({ value: p.id, label: p.code }))}
-          onChange={periodId => setFilters(f => ({ ...f, periodId }))} />
-        <DashboardFilter label="Institución" value={filters.iesId} all="Todas las IES" disabled={!!iesId}
-          options={iesId ? [{ value: iesId, label: nameOf(iesId) }] :
-            (institutions.data ?? []).map(i => ({ value: i.id, label: i.name }))}
-          onChange={id => setFilters(f => ({ ...f, iesId: id, programId: undefined }))} />
-        <DashboardFilter label="Programa" value={filters.programId} all="Todos"
-          options={(catalog.data ?? []).filter(p => !filters.iesId || p.iesId === filters.iesId)
-            .map(p => ({ value: p.id, label: p.name }))}
-          onChange={programId => setFilters(f => ({ ...f, programId }))} />
-        <DashboardFilter label="Convocatoria" value={filters.cohortYear?.toString()} all="Todas"
-          options={Array.from({ length: 12 }, (_, index) => {
-            const year = String(new Date().getFullYear() - index);
-            return { value: year, label: year };
-          })}
-          onChange={year => setFilters(f => ({ ...f, cohortYear: year ? Number(year) : undefined }))} />
-        <DashboardFilter label="Sexo" value={filters.sex} all="Todos"
-          options={SEX_OPTIONS.map(([value, label]) => ({ value, label }))}
-          onChange={sex => setFilters(f => ({ ...f, sex: sex as DashboardFilters["sex"] }))} />
-      </div>
-
-      {analytics.error ? <ErrorState message="No se pudieron cargar los indicadores con los filtros seleccionados." onRetry={analytics.retry} /> : analytics.loading ? <section role="status" aria-label="Cargando indicadores" className="dashboard-kpis">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-40 rounded-xl" />)}</section> : <><section className="dashboard-kpis" aria-label="Indicadores del programa">
-        <DashboardKpi icon={Users} title="Estudiantes activos" value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · ${filters.cohortYear ? `Convocatoria ${filters.cohortYear}` : "Todas las convocatorias"}`} tone="green" loading={analytics.loading} onClick={() => navigate("/beneficiarios")} />
+      <h1 className="sr-only">Inicio</h1>
+      {analytics.error ? <ErrorState message="No se pudieron cargar los indicadores del programa." onRetry={analytics.retry} /> : analytics.loading ? <section role="status" aria-label="Cargando indicadores" className="dashboard-kpis">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-40 rounded-xl" />)}</section> : <><section className="dashboard-kpis" aria-label="Indicadores del programa">
+        <DashboardKpi icon={Users} title="Estudiantes activos" value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={() => navigate("/beneficiarios")} />
         <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
         <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
         <DashboardKpi icon={ShieldCheck} title="Planes de condonación" value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} />
@@ -197,36 +154,6 @@ export function DashboardPage() {
       </div>
       {quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}
     </div>
-  );
-}
-
-function DashboardFilter({ label, value, all, options, disabled, onChange }: {
-  label: string;
-  value?: string;
-  all: string;
-  options: { value: string; label: string }[];
-  disabled?: boolean;
-  onChange: (value?: string) => void;
-}) {
-  const items = [{ value: "__all__", label: all }, ...options];
-  const selected = items.find(item => item.value === value) ?? items[0];
-  return (
-    <Select items={items} disabled={disabled} value={selected.value}
-      onValueChange={next => onChange(next === "__all__" ? undefined : next ?? undefined)}>
-      <SelectTrigger className="dashboard-filter-pill" aria-label={label + ", " + selected.label}>
-        <small>{label}</small>
-        <span title={selected.label}>{selected.label}</span>
-        <ChevronDown size={16} aria-hidden />
-      </SelectTrigger>
-      <SelectContent className="dashboard-options" align="start" sideOffset={6} alignItemWithTrigger={false}>
-        {items.map(item => (
-          <SelectItem className="dashboard-option" key={item.value} value={item.value}>
-            {item.label}
-            <SelectItemIndicator><Check size={16} aria-hidden /></SelectItemIndicator>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
