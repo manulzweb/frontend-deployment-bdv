@@ -1,87 +1,119 @@
-# Welcome to React Router!
+# Beca de tu Vida — Frontend
 
-A modern, production-ready template for building full-stack React applications using React Router.
+Web admin panel for **Beca de tu Vida** (BDV), the scholarship program of the Secretaría Distrital de Educación de Barranquilla.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Purpose
 
-## Features
+The platform tracks the program's beneficiaries across the participating universities (IES). It replaces a rigid, single-university grade sheet with a grading model that is configurable per IES and per program. Operators record real grades, and the Secretaría can compare results across institutions.
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
+This repository is the frontend only: an internal, Spanish-only panel behind a login. It talks to a separate NestJS backend through its REST API (`/api/v1`). Its users are:
 
-## Getting Started
+- **Secretaría staff** (Administrador, Supervisor), the main users. They configure institutions, programs, grading models and academic periods, review beneficiaries' progress, and check the audit log (bitácora).
+- **Operador IES**, one per university. They register beneficiaries (one by one or by Excel import), record each period's follow-up and close the period for their institution.
 
-### Installation
+The main flows are:
 
-Install the dependencies:
+- Institutions, academic programs and grading models.
+- Academic periods: opening, closing requests and approvals per IES.
+- Students and beneficiaries, including the Excel import (template in `public/beneficiarios-plantilla.xlsx`).
+- Users and the audit log.
 
-```bash
-npm install
-```
+See `PRODUCT.md` for product principles, brand rules and accessibility requirements.
 
-### Development
+## Stack
 
-Start the development server with HMR:
+React Router 8 (framework mode, SSR), React 19, Vite 8, TypeScript, Tailwind CSS 4, Redux Toolkit, Zod, Formik + Yup and Vitest.
 
-```bash
-npm run dev
-```
+## Configuration
 
-Your application will be available at `http://localhost:5173`.
-
-## Building for Production
-
-Create a production build:
+Copy the example environment file and adjust it:
 
 ```bash
-npm run build
+cp .env.example .env
 ```
 
-## Deployment
+| Variable | Description |
+|---|---|
+| `VITE_API_URL` | Backend URL **as the browser sees it** (root, e.g. `http://localhost:3000`, or the API base `http://localhost:3000/api/v1`). Never a Docker container name. |
+| `PORT` | Host port of the production container (default `3001`). |
 
-### Docker Deployment
+The backend must list the frontend origin (`http://localhost:5173` in development, `http://localhost:<PORT>` in production) in its `TRUSTED_ORIGINS` and `CORS_ORIGINS`.
 
-To build and run using Docker:
+## Running with Docker
+
+There are two Compose files: one for production and one for development. Both read the variables from `.env`.
+
+### Production (`docker-compose.yml`)
+
+Builds the optimized bundle and serves it with the React Router server.
 
 ```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+docker compose up --build        # add -d to run it in the background
 ```
 
-The containerized application can be deployed to any platform that supports Docker, including:
+The app is available at `http://localhost:<PORT>` (default `http://localhost:3001`).
 
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
+- `VITE_API_URL` is passed as a build argument because Vite embeds it at build time. After changing it, rebuild with `--build`.
+- Stop it with `docker compose down`.
 
-### DIY Deployment
+### Development (`docker-compose.dev.yml`)
 
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
+Runs the Vite dev server inside the container with hot reload, using Compose watch.
 
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
+```bash
+sudo docker compose -f docker-compose.dev.yml up --build --watch
 ```
 
-## Styling
+If `up` fails with `network ... not found`, a leftover `frontend-dev` container points to a deleted network. Remove it and start again:
 
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
+```bash
+sudo docker rm -f frontend-dev
+sudo docker compose -f docker-compose.dev.yml up --build --watch
+```
 
----
+The app is available at `http://localhost:5173`.
 
-Built with ❤️ using React Router.
+- Changes in `app/` and `public/` are synced into the container, and Vite reloads them instantly.
+- Changes in `package.json`, `package-lock.json`, `vite.config.ts`, `react-router.config.ts` or `tsconfig.json` rebuild the image automatically.
+- Without `--watch`, the container starts but your changes are not synced.
+- Stop it with `docker compose -f docker-compose.dev.yml down`. Always pass the same `-f` you used for `up`: a plain `docker compose down` targets the production file and leaves the dev container behind.
+
+Both setups use different ports (production on `PORT`, development on `5173`), so they can run at the same time. They also use different Compose project names (`bdv-frontend` for production, taken from the folder name, and `bdv-frontend-dev` for development, set with `name:` in `docker-compose.dev.yml`), so each one has its own network and stopping one does not affect the other.
+
+#### Stopping the development environment
+
+Stop it with the same file you used to start it:
+
+```bash
+sudo docker compose -f docker-compose.dev.yml down -v
+```
+
+`-v` also removes the project's volumes. Without `-f docker-compose.dev.yml`, Compose uses the production file and leaves the `frontend-dev` container behind.
+
+## Running without Docker
+
+Requires Node.js and npm (the Docker images use Node 24).
+
+```bash
+npm ci                 # install dependencies (`npm install` is blocked on purpose)
+npm run dev            # dev server at http://localhost:5173
+```
+
+If `VITE_API_URL` is empty, the dev server proxies `/api` to `http://localhost:3000`.
+
+Other scripts:
+
+```bash
+npm run build          # production build into build/client and build/server
+npm run start          # serve the production build (port 3000)
+npm run typecheck      # generate route types and run tsc
+npm test               # run the unit tests once
+npm run test:watch     # run the unit tests in watch mode
+```
+
+## Contributing
+
+- Branches: `feat/hu-XX-<slug>` off `develop`, merged back into `develop` through a pull request. `main` is the release branch.
+- Commit messages must follow `[US-<number>] <type>: <description>`, where `<type>` is one of `feat`, `fix`, `test`, `refactor`, `docs` or `chore` (e.g. `[US-002] feat: add programs table`). A Git hook rejects other formats.
+- The pre-commit hook runs `npm run typecheck`, so a type error blocks the commit.
+- Code and documentation are written in English; everything the user sees (UI text, messages, URLs) is in Spanish.
