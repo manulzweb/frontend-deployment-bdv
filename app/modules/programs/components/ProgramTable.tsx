@@ -8,7 +8,7 @@ import type { Program } from "../types/program.types";
 export function BeneficiariesLink({ program }: { program: Program }) {
   const params = new URLSearchParams({ iesId: program.iesId, programId: program.id });
   return <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-secondary hover:underline tnum"
-    to={`/estudiantes?${params}`} aria-label={`Ver beneficiarios de ${program.name}`}>
+    to={`/beneficiarios?${params}`} aria-label={`Ver beneficiarios de ${program.name}`}>
     {program.beneficiaryCount.toLocaleString("es-CO")} {program.beneficiaryCount === 1 ? "beneficiario" : "beneficiarios"}
   </Link>;
 }

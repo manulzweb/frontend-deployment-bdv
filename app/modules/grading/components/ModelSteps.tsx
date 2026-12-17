@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button, SegmentedControl } from "~/shared/ui/primitives";
 import { duration, easeOut } from "~/shared/motion";
 import {
-  componentLimits, parseNumber, rowKey, usesWeights,
+  componentLimits, MAX_RULES_PER_TYPE, parseNumber, rowKey, SCALE_MAX, usesWeights,
   type ModelFormValues, type PromotionRow, type RiskRow,
 } from "../schemas/modelForm";
 import {
@@ -81,11 +81,10 @@ export function ParametersStep({ values, update, errorOf, touch, lockedIdentity 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Field label="Mínimo" error={errorOf("scaleMin")}>
             {({ id, describedBy, invalid }) => (
-              <NumberInput id={id} value={values.scaleMin} invalid={invalid} aria-describedby={describedBy}
-                onChange={(event) => update({ scaleMin: event.target.value })} onBlur={() => touch("scaleMin")} />
+              <NumberInput id={id} value={values.scaleMin} readOnly invalid={invalid} aria-describedby={describedBy} />
             )}
           </Field>
-          <Field label="Máximo" error={errorOf("scaleMax")}>
+          <Field label="Máximo" error={errorOf("scaleMax")} hint={`Mayor que 0 y hasta ${SCALE_MAX}.`}>
             {({ id, describedBy, invalid }) => (
               <NumberInput id={id} value={values.scaleMax} invalid={invalid} aria-describedby={describedBy}
                 onChange={(event) => update({ scaleMax: event.target.value })} onBlur={() => touch("scaleMax")} />
@@ -110,17 +109,11 @@ export function ParametersStep({ values, update, errorOf, touch, lockedIdentity 
             )}
           </Field>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nota mínima aprobatoria" error={errorOf("passingGrade")} hint="Valor dentro de la escala.">
+        <div className="grid gap-4">
+          <Field label="Nota mínima aprobatoria" error={errorOf("passingGrade")} hint="Una nota estimada inferior marca riesgo académico.">
             {({ id, describedBy, invalid }) => (
               <NumberInput id={id} value={values.passingGrade} invalid={invalid} aria-describedby={describedBy}
                 onChange={(event) => update({ passingGrade: event.target.value })} onBlur={() => touch("passingGrade")} />
-            )}
-          </Field>
-          <Field label="Umbral de riesgo (opcional)" error={errorOf("riskThreshold")} hint="Una nota estimada por debajo marca al estudiante en riesgo.">
-            {({ id, describedBy, invalid }) => (
-              <NumberInput id={id} value={values.riskThreshold} invalid={invalid} aria-describedby={describedBy}
-                onChange={(event) => update({ riskThreshold: event.target.value })} onBlur={() => touch("riskThreshold")} />
             )}
           </Field>
         </div>
@@ -129,7 +122,7 @@ export function ParametersStep({ values, update, errorOf, touch, lockedIdentity 
   );
 }
 
-export function GradesStep({ values, update, errorOf, touch }: StepProps) {
+export function GradesStep({ values, update, errorOf, touch, trackingRef }: StepProps & { trackingRef?: Ref<HTMLHeadingElement> }) {
   const weighted = usesWeights(values);
   const limits = componentLimits(values);
   const cutoffs = values.modelType === "CUTOFFS";
@@ -238,7 +231,7 @@ export function GradesStep({ values, update, errorOf, touch }: StepProps) {
         )}
       </Block>
 
-      <Block title="Seguimiento adicional" description="Activa solo lo que la IES reporta; cada opción pide su propio dato en la ficha.">
+      <Block headingRef={trackingRef} title="Seguimiento adicional" description="Activa solo lo que la IES reporta; cada opción pide su propio dato en la ficha.">
         <div className="list-group px-4">
           <div className="py-2">
             <Toggle checked={values.tracksAttendance} onChange={(tracksAttendance) => update({ tracksAttendance })}
@@ -246,7 +239,7 @@ export function GradesStep({ values, update, errorOf, touch }: StepProps) {
             <AnimatePresence initial={false}>
               {values.tracksAttendance && (
                 <motion.div key="att" {...reveal} className="pt-2 pb-2">
-                  <Field label="Asistencia mínima (opcional)" error={errorOf("minAttendancePct")}>
+                  <Field label="Asistencia mínima" error={errorOf("minAttendancePct")}>
                     {({ id, describedBy, invalid }) => (
                       <NumberInput id={id} suffix="%" value={values.minAttendancePct} invalid={invalid} aria-describedby={describedBy}
                         onChange={(event) => update({ minAttendancePct: event.target.value })} onBlur={() => touch("minAttendancePct")} />
@@ -268,7 +261,7 @@ export function GradesStep({ values, update, errorOf, touch }: StepProps) {
             <AnimatePresence initial={false}>
               {values.englishMode !== "NOT_APPLICABLE" && (
                 <motion.div key="eng" {...reveal}>
-                  <Field label="Nota aprobatoria de inglés (opcional)" error={errorOf("englishPassingGrade")} hint="Dentro de la escala del modelo.">
+                  <Field label="Nota aprobatoria de inglés" error={errorOf("englishPassingGrade")} hint="Dentro de la escala del modelo.">
                     {({ id, describedBy, invalid }) => (
                       <NumberInput id={id} value={values.englishPassingGrade} invalid={invalid} aria-describedby={describedBy}
                         onChange={(event) => update({ englishPassingGrade: event.target.value })} onBlur={() => touch("englishPassingGrade")} />
@@ -288,7 +281,7 @@ export function GradesStep({ values, update, errorOf, touch }: StepProps) {
             <AnimatePresence initial={false}>
               {values.tracksFailedSubjects && (
                 <motion.div key="failed" {...reveal} className="pt-2 pb-2">
-                  <Field label="Máximo permitido (opcional)" error={errorOf("maxFailedSubjects")}>
+                  <Field label="Máximo permitido" error={errorOf("maxFailedSubjects")}>
                     {({ id, describedBy, invalid }) => (
                       <NumberInput id={id} inputMode="numeric" value={values.maxFailedSubjects} invalid={invalid} aria-describedby={describedBy}
                         onChange={(event) => update({ maxFailedSubjects: event.target.value })} onBlur={() => touch("maxFailedSubjects")} />
@@ -357,19 +350,20 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
 
   return (
     <div className="grid gap-8">
-      <Block title="Reglas de promoción"
+      <Block title={`Reglas de promoción (máximo ${MAX_RULES_PER_TYPE})`}
         description="Condiciones para pasar al siguiente semestre. Una regla bloqueante que no se cumple impide la promoción; una informativa pide decisión del operador."
         action={(
-          <Button variant="secondary" disabled={values.promotionRules.length >= 20}
+          <Button variant="secondary" disabled={values.promotionRules.length >= MAX_RULES_PER_TYPE}
             onClick={() => update((current) => ({ promotionRules: [...current.promotionRules, { key: rowKey(), indicator: "", operator: ">=", value: "", blocking: true }] }))}>
             <Plus size={18} aria-hidden />Agregar regla
           </Button>
         )}>
+        {errorOf("promotionRules") && <p role="alert" className="field-error">{errorOf("promotionRules")}</p>}
         {values.promotionRules.length === 0 ? (
           <div className="rounded-[18px] bg-surface-2 px-4 py-5 text-[15px] text-muted">
             <p>Aún no hay reglas de promoción.</p>
             {suggestions.length > 0 && (
-              <Button variant="ghost" className="mt-2 -ml-3" onClick={() => update({ promotionRules: suggestions })}>
+              <Button variant="ghost" className="mt-2 -ml-3" onClick={() => update({ promotionRules: suggestions.slice(0, MAX_RULES_PER_TYPE) })}>
                 <Sparkles size={18} aria-hidden />Partir de los parámetros del modelo ({suggestions.length})
               </Button>
             )}
@@ -413,23 +407,24 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
         )}
       </Block>
 
-      <Block title="Reglas de riesgo"
+      <Block title={`Reglas de riesgo (máximo ${MAX_RULES_PER_TYPE})`}
         description="Umbrales por indicador que llevan al semáforo. Cuando varias reglas de una dimensión se cumplen, gana el nivel más alto."
         action={(
-          <Button variant="secondary" disabled={values.riskRules.length >= 50}
+          <Button variant="secondary" disabled={values.riskRules.length >= MAX_RULES_PER_TYPE}
             onClick={() => update((current) => ({
               riskRules: [...current.riskRules, { key: rowKey(), dimension: "ACADEMIC", indicator: "", operator: "<", value: "", level: "HIGH", weight: "" }],
             }))}>
             <Plus size={18} aria-hidden />Agregar regla
           </Button>
         )}>
+        {errorOf("riskRules") && <p role="alert" className="field-error">{errorOf("riskRules")}</p>}
         {values.riskRules.length === 0 ? (
           <div className="rounded-[18px] bg-surface-2 px-4 py-5 text-[15px] text-muted">
-            <p>Aún no hay reglas de riesgo. Sin reglas, el riesgo se evalúa con el umbral global.</p>
-            {values.riskThreshold.trim() && (
+            <p>Aún no hay reglas de riesgo. Se marca riesgo cuando la nota es inferior a la aprobatoria.</p>
+            {values.passingGrade.trim() && (
               <Button variant="ghost" className="mt-2 -ml-3"
-                onClick={() => update({ riskRules: [{ key: rowKey(), dimension: "ACADEMIC", indicator: "estimatedGrade", operator: "<", value: values.riskThreshold, level: "HIGH", weight: "" }] })}>
-                <Sparkles size={18} aria-hidden />Usar el umbral de riesgo del modelo
+                onClick={() => update({ riskRules: [{ key: rowKey(), dimension: "ACADEMIC", indicator: "estimatedGrade", operator: "<", value: values.passingGrade, level: "HIGH", weight: "" }] })}>
+                <Sparkles size={18} aria-hidden />Usar la nota mínima aprobatoria
               </Button>
             )}
           </div>

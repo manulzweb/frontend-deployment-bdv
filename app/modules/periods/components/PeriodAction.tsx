@@ -37,12 +37,12 @@ export function PeriodAction({ period, action, cancel, saved }: {
     reason: required ? reason.required("Escribe el motivo.") : reason,
     ...(type === "reopen" && {
       newDeadline: Yup.string().required("Indica el nuevo plazo.")
-        .test("future", "El plazo debe ser hoy o después, y posterior al inicio del periodo.",
-          v => !v || (v >= day(new Date().toISOString()) && v > day(period.startDate))),
+        .test("future", "El plazo debe ser posterior al fin del periodo y no estar en el pasado.",
+          function (v) { return !v || (v >= day(new Date().toISOString()) && v > this.parent.endDate); }),
       endDate: Yup.string().required("Indica la fecha de fin.")
-        .test("range", "El fin debe cubrir el plazo de notas y todas las ventanas.", function (v) {
-          return !v || (v >= (this.parent.newDeadline || "") &&
-            [...period.gradeCutoffWindows, ...period.selfReportWindows].every(w => v >= day(w.endDate)));
+        .test("range", "El fin debe ser posterior al inicio y cubrir todas las ventanas.", function (v) {
+          return !v || (v > day(period.startDate) &&
+            period.selfReportWindows.every(w => v >= day(w.endDate)));
         }),
     }),
   });

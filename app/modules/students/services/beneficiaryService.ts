@@ -4,7 +4,7 @@ import { MAX_PAGE_LIMIT, parsePage } from "~/shared/api/pagination";
 import type { Student } from "../types/student.types";
 
 /** Body of `POST /beneficiaries`. */
-export type Registration = Pick<Student, "fullName" | "documentNumber" | "email" | "phone" | "originSchool" | "iesId" | "programId" | "currentSemester" | "admissionDate" | "cohortYear">;
+export type Registration = Pick<Student, "fullName" | "documentNumber" | "email" | "phone" | "originSchool" | "iesId" | "programId" | "currentSemester" | "admissionDate" | "cohortYear"> & { sex: NonNullable<Student["sex"]> };
 
 const programSchema = z.object({
   id: z.string().min(1),

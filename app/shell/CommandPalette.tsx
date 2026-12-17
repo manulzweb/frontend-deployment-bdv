@@ -24,7 +24,7 @@ async function searchRecords(query: string, { signal }: { signal: AbortSignal },
   if (iesId) params.set("iesId", iesId);
   type Page<T> = { data?: T[] };
   const [students, programs, institutions] = await Promise.all([
-    httpClient.get<Page<{ id: string; fullName: string; documentNumber: string }>>(`/beneficiaries?${params}`, { signal }).catch(() => ({ data: [] })),
+    httpClient.get<Page<{ id: string; fullName: string; documentNumber: string; status: string }>>(`/beneficiaries?${params}`, { signal }).catch(() => ({ data: [] })),
     httpClient.get<Page<{ id: string; iesId: string; name: string; ies?: { name: string } }>>(`/programs?${params}`, { signal }).catch(() => ({ data: [] })),
     loadInstitutions().catch(() => []),
   ]);
@@ -32,7 +32,7 @@ async function searchRecords(query: string, { signal }: { signal: AbortSignal },
   return [
     ...(students.data ?? []).map((student) => ({
       value: `student:${student.id}`, kind: "student" as const, label: student.fullName, detail: `Doc. ${student.documentNumber}`,
-      to: `/estudiantes?q=${encodeURIComponent(student.documentNumber)}&ver=${encodeURIComponent(student.id)}`,
+      to: `/${student.status === "ACTIVE" ? "beneficiarios" : "estudiantes"}?q=${encodeURIComponent(student.documentNumber)}&ver=${encodeURIComponent(student.id)}`,
       keywords: [student.documentNumber, term],
     })),
     ...institutions.filter((ies) => (!iesId || ies.id === iesId) && ies.name.toLocaleLowerCase("es").includes(needle)).slice(0, 5).map((ies) => ({
@@ -55,7 +55,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   const can = (permission: string) => !!usuario?.permisos.some((value) => value === permission);
 
   const actions = [
-    can("estudiantes:gestionar") && { value: "action:new-beneficiary", label: "Registrar beneficiario", icon: Plus, to: "/beneficiarios", keywords: ["nuevo", "crear"] },
+    can("estudiantes:gestionar") && { value: "action:new-beneficiary", label: "Registrar beneficiario", icon: Plus, to: "/beneficiarios?registrar=1", keywords: ["nuevo", "crear"] },
     can("estudiantes:gestionar") && { value: "action:import", label: "Cargar beneficiarios desde Excel", icon: FileSpreadsheet, to: "/beneficiarios/cargar-excel", keywords: ["importar", "plantilla"] },
     can("modelo:configurar") && { value: "action:new-model", label: "Crear modelo de calificación", icon: Plus, to: "/modelos?nuevo=1", keywords: ["nuevo", "plantilla"] },
     can("periodo:cierre:aprobar") && { value: "action:closures", label: "Revisar solicitudes de cierre", icon: CalendarClock, to: "/periods?pendientes=1", keywords: ["aprobar", "rechazar"] },

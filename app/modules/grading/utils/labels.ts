@@ -102,7 +102,7 @@ export const INDICATORS: ReadonlyArray<{ key: string; label: string }> = [
 ];
 
 export function indicatorLabel(key: string) {
-  return INDICATORS.find((item) => item.key === key)?.label ?? key;
+  return INDICATORS.find((item) => item.key === key)?.label ?? "Indicador personalizado";
 }
 
 const numberFormats = new Map<number, Intl.NumberFormat>();

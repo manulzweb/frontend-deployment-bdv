@@ -13,12 +13,26 @@ export type StudentStatus =
   | "GRADUATED"
   | "CONDONED";
 
+export type BeneficiarySex = "FEMALE" | "MALE" | "OTHER" | "NOT_REPORTED";
+
+/** Traffic-light levels of section 8.2; `none` = "Sin información". */
+export type RiskLevel = "minimal" | "low" | "moderate" | "high" | "none";
+
+export interface StudentRiskProfile {
+  overall: RiskLevel;
+  academic: RiskLevel;
+  wellbeing: RiskLevel;
+  lifeProject: RiskLevel;
+  forgiveness: RiskLevel;
+}
+
 export interface Student {
   id: string;
   fullName: string;
   documentNumber: string;
   email: string;
   phone: string;
+  sex?: BeneficiarySex;
   originSchool: string;
   iesId: string;
   programId: string;
@@ -29,11 +43,13 @@ export interface Student {
   status: StudentStatus;
   createdAt: string;
   updatedAt: string;
+  risk?: StudentRiskProfile;
+
 }
 
 /** Body of `PATCH /beneficiaries/:id` (only the fields that changed). */
 export type StudentUpdatePayload = Partial<
-  Pick<Student, "fullName" | "email" | "phone" | "originSchool" | "admissionDate">
+  Pick<Student, "fullName" | "email" | "phone" | "sex" | "originSchool" | "admissionDate">
 >;
 
 /** Body of `PATCH /beneficiaries/:id/status`. */
@@ -56,12 +72,19 @@ export interface StudentListResponse {
 }
 
 /** Query parameters of `GET /beneficiaries`. */
+export const SORT_FIELDS = { institution: "Institución", program: "Programa", semester: "Semestre", cohortYear: "Convocatoria" } as const;
+export type SortField = keyof typeof SORT_FIELDS;
+
 export interface StudentQuery {
+  inactiveOnly?: "true";
+  sortBy?: SortField;
+  direction?: "asc" | "desc";
   search?: string;
   iesId?: string;
   programId?: string;
   status?: StudentStatus;
   cohortYear?: number;
+  sex?: BeneficiarySex;
   page?: number;
   limit?: number;
 }

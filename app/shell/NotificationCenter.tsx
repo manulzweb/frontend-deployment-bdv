@@ -129,15 +129,15 @@ export function NotificationCenter() {
         </AnimatePresence>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={10} className="notification-panel popover-surface">
-        <header className="flex items-center justify-between gap-2 px-4 pt-4 pb-2">
-          <h2 className="text-[20px]">Notificaciones</h2>
+        <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
+          <h2 className="text-base">Notificaciones</h2>
           <div className="flex items-center">
             <button type="button" onClick={() => void reload()} aria-label="Actualizar notificaciones"
               className="grid size-10 place-items-center rounded-full text-muted hover:bg-primary-soft hover:text-ink">
               <RefreshCw size={17} aria-hidden className={state === "loading" ? "animate-spin" : ""} />
             </button>
             <button type="button" onClick={markAllRead} disabled={!unread}
-              className="flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-secondary disabled:text-faint">
+              className="flex min-h-10 items-center gap-1 whitespace-normal rounded-full px-1 text-xs font-semibold text-secondary disabled:text-faint">
               <CheckCheck size={17} aria-hidden /> Marcar todas
             </button>
           </div>

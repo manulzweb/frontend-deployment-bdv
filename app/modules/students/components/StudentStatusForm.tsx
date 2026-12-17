@@ -72,6 +72,7 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
         <Form noValidate className="grid gap-4">
           <fieldset>
             <legend className="section-label">Nuevo estado</legend>
+            <p className="mb-3 text-sm text-muted">Al guardar, la ficha pasará a Estudiantes para consulta. Desde la aplicación no podrás reactivar al beneficiario.</p>
             <div className="list-group">
               {allowed.map((option) => {
                 const selected = values.status === option;
@@ -91,7 +92,7 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
           <FormField name="effectiveDate" label="Fecha efectiva" type="date" />
           <ReasonField />
           {status && <FormToast message={status} onClose={() => setStatus(undefined)} />}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Cambiar estado"}</Button>
           </div>

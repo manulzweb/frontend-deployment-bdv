@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Pencil } from "lucide-react";
 import { StatusDot } from "~/shared/ui/primitives";
 import type { ModelType, VersionContent } from "../types/grading.types";
 import {
@@ -16,9 +17,24 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type EditTarget = "parameters" | "grades" | "tracking" | "rules";
+const segmentColors = ["bg-primary", "bg-primary/90", "bg-primary/80", "bg-primary/75"];
+
 /** Read-only configuration of a version (published versions are immutable). */
-export function VersionDetails({ content, modelType }: { content: VersionContent; modelType: ModelType }) {
+export function VersionDetails({ content, modelType, review = false, onEdit }: {
+  onEdit?: (target: EditTarget) => void; review?: boolean; content: VersionContent; modelType: ModelType;
+}) {
+  const heading = (title: string, step: EditTarget) => (
+    <div className="flex items-baseline justify-between gap-2">
+      <h3 className="section-label">{title}</h3>
+      {onEdit && <button type="button" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-secondary hover:underline"
+        aria-label={`Editar ${title}`} onClick={() => onEdit(step)}>
+        <Pencil size={14} aria-hidden />Editar
+      </button>}
+    </div>
+  );
   const weighted = content.components.some((component) => component.weightPct !== null);
+  const total = content.components.reduce((sum, item) => sum + (item.weightPct ?? 0), 0);
   const calc = modelType === "CUTOFFS" && content.cutoffConfig
     ? GRADE_TYPE_LABEL[content.cutoffConfig.gradeType]
     : content.singleGradeConfig
@@ -28,21 +44,21 @@ export function VersionDetails({ content, modelType }: { content: VersionContent
       : "—";
 
   return (
-    <div className="grid gap-6">
+    <div className={review ? "model-review" : "grid gap-6"}>
       <div>
-        <h3 className="section-label">Parámetros académicos</h3>
+        {heading("Parámetros académicos", "parameters")}
         <div className="list-group">
           <Row label="Tipo">{MODEL_TYPE_LABEL[modelType]}</Row>
           <Row label="Escala"><span className="tnum">{formatNumber(content.scaleMin)} a {formatNumber(content.scaleMax)}</span></Row>
           <Row label="Decimales"><span className="tnum">{content.decimals}</span></Row>
           <Row label="Nota aprobatoria"><span className="tnum">{formatNumber(content.passingGrade)}</span></Row>
-          <Row label="Umbral de riesgo"><span className="tnum">{content.riskThreshold === null ? "Sin umbral" : formatNumber(content.riskThreshold)}</span></Row>
+          <Row label="Riesgo académico"><span className="tnum">Por debajo de {formatNumber(content.passingGrade)}</span></Row>
           <Row label="Periodicidad">{PERIODICITY_LABEL[content.periodicity]}</Row>
         </div>
       </div>
 
       <div>
-        <h3 className="section-label">{modelType === "CUTOFFS" ? "Cortes" : "Notas"} · {calc}</h3>
+        {heading((modelType === "CUTOFFS" ? "Cortes" : "Notas") + " · " + calc, "grades")}
         <div className="list-group">
           {content.components.map((component, index) => (
             <div key={`${component.name}-${index}`} className="list-row justify-between">
@@ -53,6 +69,21 @@ export function VersionDetails({ content, modelType }: { content: VersionContent
               {weighted && <span className="tnum text-[15px] font-semibold text-ink">{formatNumber(component.weightPct)} %</span>}
             </div>
           ))}
+          {review && weighted && (
+            <div className="flex flex-wrap items-center gap-3 py-3 text-sm font-semibold">
+              <div className="tnum flex h-6 min-w-24 flex-1 overflow-hidden rounded-md text-xs text-on-primary" aria-hidden>
+                {content.components.map(({ weightPct }, index) => weightPct !== null && weightPct > 0 && (
+                  <span key={index} className={`@container grid min-w-0 place-items-center border-surface not-last:border-r ${segmentColors[index % segmentColors.length]}`}
+                    style={{ flex: `${weightPct} 1 0%` }}>
+                    <span className={`hidden whitespace-nowrap ${Number.isInteger(weightPct) ? "@min-[3rem]:block" : "@min-[4.25rem]:block"}`}>
+                      {formatNumber(weightPct)} %
+                    </span>
+                  </span>
+                ))}
+              </div>
+              <span className={Math.abs(total - 100) < 0.001 ? "text-secondary" : "text-danger"}>Total {formatNumber(total)} %</span>
+            </div>
+          )}
           {modelType === "CUTOFFS" && content.cutoffConfig && (
             <>
               <Row label="Cortes sin nota">{MISSING_POLICY_LABEL[content.cutoffConfig.missingCutoffPolicy]}</Row>
@@ -65,7 +96,7 @@ export function VersionDetails({ content, modelType }: { content: VersionContent
       </div>
 
       <div>
-        <h3 className="section-label">Seguimiento</h3>
+        {heading("Seguimiento", "tracking")}
         <div className="list-group">
           <Row label="Asistencia">
             {content.tracksAttendance
@@ -86,7 +117,7 @@ export function VersionDetails({ content, modelType }: { content: VersionContent
       </div>
 
       <div>
-        <h3 className="section-label">Reglas de promoción</h3>
+        {heading("Reglas de promoción", "rules")}
         {content.promotionRules.length ? (
           <div className="list-group">
             {content.promotionRules.map((rule, index) => (
@@ -100,7 +131,7 @@ export function VersionDetails({ content, modelType }: { content: VersionContent
       </div>
 
       <div>
-        <h3 className="section-label">Reglas de riesgo</h3>
+        {heading("Reglas de riesgo", "rules")}
         {content.riskRules.length ? (
           <div className="list-group">
             {content.riskRules.map((rule, index) => (

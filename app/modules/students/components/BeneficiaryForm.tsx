@@ -21,6 +21,7 @@ interface RegistrationValues {
   documentNumber: string;
   email: string;
   phone: string;
+  sex: "FEMALE" | "MALE" | "OTHER" | "NOT_REPORTED";
   originSchool: string;
   currentSemester: number | "";
   admissionDate: string;
@@ -29,11 +30,12 @@ interface RegistrationValues {
 
 const emptyPerson = {
   fullName: "", documentNumber: "", email: "", phone: "", originSchool: "",
+  sex: "NOT_REPORTED" as const,
   currentSemester: 1 as number | "", admissionDate: "",
 };
 
 function SelectField({ name, label, hint, disabled, children, onChange }: {
-  name: "iesId" | "programId"; label: string; hint?: string; disabled?: boolean; children: ReactNode;
+  name: "iesId" | "programId" | "sex"; label: string; hint?: string; disabled?: boolean; children: ReactNode;
   onChange?: (value: string) => void;
 }) {
   const [field, meta, helpers] = useField<string>(name);
@@ -128,6 +130,7 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
           documentNumber: values.documentNumber.trim(),
           email: values.email.trim(),
           phone: values.phone.trim(),
+          sex: values.sex,
           originSchool: values.originSchool.trim(),
           iesId: values.iesId,
           programId: values.programId,
@@ -161,6 +164,10 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
                       <FormField name="fullName" label="Nombre completo" autoComplete="off" maxLength={150} className="sm:col-span-2" />
                       <FormField name="documentNumber" label="Número de documento" inputMode="numeric" autoComplete="off" maxLength={30} />
                       <FormField name="phone" label="Teléfono" type="tel" inputMode="tel" maxLength={16} hint="Entre 7 y 15 dígitos; puede iniciar con +." />
+                      <SelectField name="sex" label="Sexo">
+                        <option value="FEMALE">Femenino</option><option value="MALE">Masculino</option>
+                        <option value="OTHER">Otro</option><option value="NOT_REPORTED">Sin informar</option>
+                      </SelectField>
                       <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="off" maxLength={254} className="sm:col-span-2" />
                       <FormField name="originSchool" label="Colegio de procedencia" maxLength={200} className="sm:col-span-2" />
                     </div>

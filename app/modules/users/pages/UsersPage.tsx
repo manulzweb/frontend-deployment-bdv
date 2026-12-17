@@ -8,10 +8,10 @@ import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Avatar, Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { UserFormModal } from "../components/UserFormModal";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "../constants/userLabels";
-import { USER_ROLES, type User, type UserPage, type UserRole, type UserStatus } from "../schemas/userSchemas";
+import { type User, type UserPage, type UserRole, type UserStatus } from "../schemas/userSchemas";
 import { userService } from "../services/userService";
 
-const ROLE_ORDER: UserRole[] = ["ADMIN", "SUPERVISOR", "IES_OPERATOR", "STUDENT"];
+const ROLE_ORDER: UserRole[] = ["ADMIN", "SUPERVISOR", "IES_OPERATOR"];
 
 function statusTone(status: UserStatus): "success" | "neutral" {
   return status === "ACTIVE" ? "success" : "neutral";
@@ -49,6 +49,7 @@ export function UsersPage() {
       const data = await userService.list({
         page,
         limit: 20,
+        staffOnly: "true",
         search: debouncedSearch || undefined,
         role: role || undefined,
         status: status || undefined,
@@ -70,7 +71,7 @@ export function UsersPage() {
     return () => { signal.cancelled = true; };
   }, [load]);
 
-  const rows = result?.data ?? [];
+  const rows = useMemo(() => result?.data.filter(user => ROLE_ORDER.includes(user.role)) ?? [], [result]);
   const groups = useMemo(() => {
     const map = new Map<UserRole, User[]>();
     for (const user of rows) {
@@ -142,12 +143,13 @@ export function UsersPage() {
       />
 
       <Surface className="p-4 sm:p-5">
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_200px_180px_220px]">
-          <div className="flex items-center gap-2">
+        <div className="grid min-w-0 grid-cols-1 items-end gap-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_200px_180px_220px]">
+          <div className="flex min-w-0 items-center gap-2">
             <SearchField
               className="flex-1"
               label="Buscar usuarios"
               placeholder="Buscar por nombre o correo…"
+              maxLength={150}
               value={search}
               onChange={(value) => { setSearch(value); setPage(1); }}
             />
@@ -158,11 +160,11 @@ export function UsersPage() {
           </div>
           {/* Phones show the selects on demand; on wide screens they join the row. */}
           <div id="user-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-3 lg:contents`}>
-          <label className="grid gap-1.5">
+          <label className="grid min-w-0 gap-1.5">
             <span className="field-label mb-0">Rol</span>
             <select className="input" value={role} onChange={(e) => { setRole(e.target.value as UserRole | ""); setPage(1); }}>
               <option value="">Todos los roles</option>
-              {USER_ROLES.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
+              {ROLE_ORDER.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
             </select>
           </label>
           <label className="grid gap-1.5">
@@ -194,7 +196,7 @@ export function UsersPage() {
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
 
-      <Surface className="overflow-hidden p-0">
+      <Surface className="@container overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <p className="text-[15px] font-semibold text-ink">Cuentas</p>
@@ -213,14 +215,13 @@ export function UsersPage() {
           />
         ) : (
           <>
-            <div className="grid gap-4 p-4 lg:hidden">
+            <div className="grid gap-4 p-4 @min-[920px]:hidden">
               {groups.map((group) => (
                 <section key={group.role} className="grid gap-2">
                   <p className="section-label px-1">{ROLE_LABELS[group.role]}</p>
                   <div className="list-group">
                     {group.items.map((user) => {
                       const self = user.id === me?.id;
-                      const student = user.role === "STUDENT";
                       return (
                         <div key={user.id} className="flex items-start gap-3 px-4 py-3">
                           <Avatar name={user.name} size={40} />
@@ -234,17 +235,11 @@ export function UsersPage() {
                             </div>
                             <p className="mt-1 text-[13px] text-muted">{user.iesId ? nameOf(user.iesId) : "Sin institución asociada"}</p>
                             <div className="mt-2 flex flex-wrap gap-2">
-                              {student ? (
-                                <span className="text-[12px] text-muted">Se gestiona con su beneficiario.</span>
-                              ) : (
-                                <>
-                                  <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
-                                  {!self && (
-                                    <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
-                                      {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
-                                    </button>
-                                  )}
-                                </>
+                              <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
+                              {!self && (
+                                <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
+                                  {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
+                                </button>
                               )}
                             </div>
                           </div>
@@ -256,7 +251,7 @@ export function UsersPage() {
               ))}
             </div>
 
-            <div className="hidden overflow-x-auto lg:block">
+            <div className="hidden overflow-x-auto @min-[920px]:block">
               <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
@@ -270,7 +265,6 @@ export function UsersPage() {
                 <tbody>
                   {rows.map((user) => {
                     const self = user.id === me?.id;
-                    const student = user.role === "STUDENT";
                     return (
                       <tr key={user.id} className="border-t border-line align-middle text-ink">
                         <td className="px-5 py-3">
@@ -286,18 +280,14 @@ export function UsersPage() {
                         <td className="px-5 py-3 text-[14px] text-muted">{user.iesId ? nameOf(user.iesId) : "—"}</td>
                         <td className="px-5 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                         <td className="px-5 py-3 text-right">
-                          {student ? (
-                            <span className="text-[12px] text-muted">Se gestiona con su beneficiario</span>
-                          ) : (
-                            <div className="flex justify-end gap-1">
-                              <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
-                              {!self && (
-                                <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
-                                  {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
-                                </button>
-                              )}
-                            </div>
-                          )}
+                          <div className="flex justify-end gap-1">
+                            <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
+                            {!self && (
+                              <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
+                                {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );

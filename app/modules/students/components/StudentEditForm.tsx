@@ -1,5 +1,5 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
-import { Form, Formik } from "formik";
+import { Field, Form, Formik } from "formik";
 import { FormToast, toast } from "~/shared/ui/BecasToast";
 import { Button } from "~/shared/ui/primitives";
 import { studentEditSchema } from "../schemas/beneficiarySchema";
@@ -23,6 +23,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
     fullName: student.fullName,
     email: student.email,
     phone: student.phone,
+    sex: student.sex ?? "NOT_REPORTED",
     originSchool: student.originSchool,
     admissionDate: student.admissionDate,
   };
@@ -37,6 +38,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
           const value = values[key].trim();
           if (value !== initialValues[key]) payload[key] = value;
         }
+        if (values.sex !== initialValues.sex) payload.sex = values.sex;
         if (Object.keys(payload).length === 0) { onCancel(); return; }
         helpers.setStatus(undefined);
         onBusyChange(true);
@@ -60,6 +62,12 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
             <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="email" maxLength={254} />
             <FormField name="phone" label="Teléfono" type="tel" inputMode="tel" autoComplete="tel" maxLength={16}
               hint="Entre 7 y 15 dígitos; puede iniciar con +." />
+            <label className="grid gap-1.5 text-sm font-semibold text-ink" htmlFor="edit-sex">Sexo
+              <Field as="select" id="edit-sex" name="sex" className="input">
+                <option value="FEMALE">Femenino</option><option value="MALE">Masculino</option>
+                <option value="OTHER">Otro</option><option value="NOT_REPORTED">Sin informar</option>
+              </Field>
+            </label>
             <FormField name="originSchool" label="Colegio de procedencia" maxLength={200} />
             <FormField name="admissionDate" label="Fecha de ingreso" type="date" />
           </div>

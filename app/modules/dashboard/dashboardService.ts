@@ -8,13 +8,36 @@ import { getProgramStats, type ProgramStats } from "./programStatsService";
 export const BENEFICIARY_STATUSES = [
   { value: "ACTIVE", label: "Activos", tone: "--chart-2" },
   { value: "DEFERRED", label: "Aplazados", tone: "--chart-4" },
-  { value: "SUSPENDED", label: "Suspendidos", tone: "--chart-5" },
-  { value: "BENEFIT_LOST", label: "Perdieron beneficio", tone: "--chart-1" },
+  { value: "SUSPENDED", label: "Congelados", tone: "--chart-5" },
   { value: "WITHDRAWN", label: "Retirados", tone: "--chart-6" },
-  { value: "GRADUATED", label: "Egresados", tone: "--chart-3" },
-  { value: "CONDONED", label: "Condonados", tone: "--chart-7" },
+  { value: "GRADUATED", label: "Condonados", tone: "--chart-3" },
 ] as const;
 export type BeneficiaryStatus = (typeof BENEFICIARY_STATUSES)[number]["value"];
+
+export interface DashboardFilters {
+  periodId?: string;
+  iesId?: string;
+  programId?: string;
+  cohortYear?: number;
+  sex?: "FEMALE" | "MALE" | "OTHER" | "NOT_REPORTED";
+}
+
+const dashboardAnalyticsSchema = z.object({
+  beneficiaries: z.object({ total: z.number(), active: z.number(), byStatus: z.record(z.string(), z.number()) }),
+  tracking: z.object({ total: z.number(), closed: z.number(), pending: z.number(), completionPct: z.number(), normalizedGrade: z.number().nullable(), attendancePct: z.number().nullable(), passed: z.number(), atRisk: z.number(), failed: z.number() }),
+  risk: z.object({ high: z.number(), withoutData: z.number(), byLevel: z.record(z.string(), z.number()), byDimension: z.record(z.string(), z.record(z.string(), z.number())) }),
+  plans: z.object({ total: z.number(), inProgress: z.number(), pendingReview: z.number() }),
+  byInstitution: z.array(z.object({ iesId: z.string(), name: z.string(), beneficiaries: z.number(), highRisk: z.number(), pendingTracking: z.number() })),
+});
+export type DashboardAnalytics = z.infer<typeof dashboardAnalyticsSchema>;
+
+/** Aggregates only stored beneficiary/tracking/risk/plan values; the API applies the user's data scope. */
+export async function loadDashboardAnalytics(filters: DashboardFilters = {}, signal?: AbortSignal): Promise<DashboardAnalytics> {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== "") params.set(key, String(value));
+  const body = await httpClient.get<unknown>(`/dashboard/analytics${params.size ? `?${params}` : ""}`, { signal });
+  return dashboardAnalyticsSchema.parse(body);
+}
 
 const metaOnly = z.object({ meta: z.object({ total: z.number().int() }) });
 

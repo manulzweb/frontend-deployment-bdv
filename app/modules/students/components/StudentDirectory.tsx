@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SORT_FIELDS, type SortField } from "../types/student.types";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Avatar } from "~/shared/ui/primitives";
 import type { Pagination, Student } from "../types/student.types";
 import { formatNumber, groupLetter } from "../utils/format";
@@ -12,23 +13,32 @@ interface DirectoryProps {
 }
 
 /**
- * Phones: Contacts-style list grouped by initial. The page is ordered alphabetically on screen;
- * each row shows the essentials and opens the full file (progressive disclosure).
+ * Keep the API order when sorting by a field and show its value on each row.
+ * Otherwise group students alphabetically by initial.
  */
-export function StudentList({ students, institutionName, onOpen }: DirectoryProps) {
-  const sorted = [...students].sort((a, b) => a.fullName.localeCompare(b.fullName, "es", { sensitivity: "base" }));
+export function StudentList({ students, institutionName, programName, onOpen, sortBy }: DirectoryProps & { sortBy?: SortField }) {
+  const ordered = Boolean(sortBy);
+  const sortDetail = (student: Student) => {
+    switch (sortBy) {
+      case "program": return programName(student.programId);
+      case "semester": return `Semestre ${student.currentSemester}.º`;
+      case "cohortYear": return `Convocatoria ${student.cohortYear}`;
+      default: return null;
+    }
+  };
+  const sorted = ordered ? students : [...students].sort((a, b) => a.fullName.localeCompare(b.fullName, "es", { sensitivity: "base" }));
   const groups: Array<{ letter: string; items: Student[] }> = [];
   for (const student of sorted) {
-    const letter = groupLetter(student.fullName);
+    const letter = ordered ? "" : groupLetter(student.fullName);
     const last = groups[groups.length - 1];
     if (last?.letter === letter) last.items.push(student);
     else groups.push({ letter, items: [student] });
   }
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 grid-cols-1 gap-5">
       {groups.map((group) => (
-        <section key={group.letter} aria-label={`Letra ${group.letter}`}>
-          <h2 className="section-label">{group.letter}</h2>
+        <section key={group.letter} className="min-w-0" aria-label={ordered ? "Resultados ordenados" : `Letra ${group.letter}`}>
+          {!ordered && <h2 className="section-label">{group.letter}</h2>}
           <ul className="list-group">
             {group.items.map((student) => (
               <li key={student.id}>
@@ -38,6 +48,9 @@ export function StudentList({ students, institutionName, onOpen }: DirectoryProp
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16px] font-semibold text-ink">{student.fullName}</span>
                     <span className="mt-0.5 block truncate text-[14px] text-muted">{institutionName(student.iesId)}</span>
+                    {sortBy && sortBy !== "institution" && (
+                      <span className="block truncate text-sm text-muted">{sortDetail(student)}</span>
+                    )}
                     <span className="mt-1 block"><StudentStatusBadge status={student.status} /></span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
@@ -52,26 +65,35 @@ export function StudentList({ students, institutionName, onOpen }: DirectoryProp
 }
 
 /** Desktop: semantic table with comfortable density; the name opens the file. */
-export function StudentTable({ students, institutionName, programName, onOpen }: DirectoryProps) {
+export function StudentTable({ students, institutionName, programName, onOpen, sortBy, direction, onSort }: DirectoryProps & {
+  sortBy?: SortField; direction: "asc" | "desc"; onSort: (field: SortField) => void;
+}) {
   return (
-    <div className="surface overflow-hidden">
-      <table className="w-full table-fixed text-left">
+    <div className="surface min-w-0 overflow-x-auto">
+      <table className="w-full min-w-[910px] table-fixed text-left">
         <caption className="sr-only">Estudiantes beneficiarios</caption>
         <thead>
           <tr className="border-b border-line text-[13px] font-semibold text-muted">
-            <th scope="col" className="w-[27%] px-5 py-3">Estudiante</th>
-            <th scope="col" className="w-[20%] px-3 py-3">Institución</th>
-            <th scope="col" className="w-[19%] px-3 py-3">Programa</th>
-            <th scope="col" className="w-[8%] px-3 py-3 text-right">Semestre</th>
-            <th scope="col" className="w-[10%] px-3 py-3 text-right">Convocatoria</th>
-            <th scope="col" className="w-[16%] px-5 py-3">Estado</th>
+            <th scope="col" className="w-[24%] px-4 py-3">Estudiante</th>
+            {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
+              const selected = sortBy === field;
+              const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
+              const numeric = field === "semester" || field === "cohortYear";
+              return <th key={field} scope="col" className={`px-3 py-1 ${numeric ? "text-right" : ""}`}
+                aria-sort={selected ? direction === "asc" ? "ascending" : "descending" : "none"}>
+                <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink" onClick={() => onSort(field)}>
+                  {SORT_FIELDS[field]}<Icon size={14} className={selected ? "text-secondary" : ""} aria-hidden />
+                </button>
+              </th>;
+            })}
+            <th scope="col" className="w-[18%] px-3 py-3">Estado</th>
           </tr>
         </thead>
         <tbody>
           {students.map((student) => (
             <tr key={student.id} onClick={() => onOpen(student)}
               className="cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2">
-              <th scope="row" className="px-5 py-3 font-normal">
+              <th scope="row" className="px-4 py-3 font-normal">
                 <button type="button" data-student-row={student.id}
                   onClick={(event) => { event.stopPropagation(); onOpen(student); }}
                   className="flex w-full min-w-0 items-center gap-3 rounded-[12px] text-left">
@@ -86,7 +108,7 @@ export function StudentTable({ students, institutionName, programName, onOpen }:
               <td className="truncate px-3 py-3 text-[15px] text-ink">{programName(student.programId)}</td>
               <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
               <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
-              <td className="px-5 py-3"><StudentStatusBadge status={student.status} /></td>
+              <td className="px-3 py-3 [&>span]:whitespace-normal"><StudentStatusBadge status={student.status} /></td>
             </tr>
           ))}
         </tbody>
@@ -103,7 +125,7 @@ export function Pager({ pagination, shown, onPage, disabled }: {
   const from = total === 0 ? 0 : (page - 1) * limit + 1;
   const to = from + Math.max(shown - 1, 0);
   return (
-    <nav aria-label="Paginación" className="flex items-center justify-between gap-3">
+    <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-3">
       <p className="tnum text-[14px] text-muted" aria-live="polite">
         {formatNumber(from)}–{formatNumber(to)} de {formatNumber(total)}
       </p>

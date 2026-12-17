@@ -23,6 +23,7 @@ describe("respuestas de /users", () => {
   it("la consulta aplica valores por defecto y límites", () => {
     expect(userQuerySchema.parse({})).toEqual({ page: 1, limit: 20 });
     expect(userQuerySchema.safeParse({ limit: 500 }).success).toBe(false);
+    expect(userQuerySchema.parse({ staffOnly: "true" }).staffOnly).toBe("true");
   });
 });
 

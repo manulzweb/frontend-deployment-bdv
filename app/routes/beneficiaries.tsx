@@ -1,7 +1,8 @@
 import { BeneficiariesPage } from "~/modules/students/pages/BeneficiariesPage";
 
-export function meta() {
-  return [{ title: "Registrar beneficiario | BDV" }];
+export function meta({ location }: { location: { search: string } }) {
+  const registering = new URLSearchParams(location.search).get("registrar") === "1";
+  return [{ title: registering ? "Registrar beneficiario | BDV" : "Beneficiarios | BDV" }];
 }
 
 export default function BeneficiariesRoute() {

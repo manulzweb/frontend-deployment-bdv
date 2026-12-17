@@ -40,6 +40,16 @@ describe("studentService.getAll (GET /api/v1/beneficiaries)", () => {
     expect(result.pagination).toEqual({ page: 2, limit: 1, total: 1202, totalPages: 1202 });
   });
 
+  it("envía la exclusión de activos y la ordenación junto a la página solicitada", async () => {
+    const urls = backend([{ data: [{ ...beneficiario, status: "SUSPENDED" }], meta: { page: 2, limit: 1, total: 2, totalPages: 2, hasNext: false, hasPrev: true } }]);
+    vi.resetModules();
+    const { studentService } = await import("./studentService");
+    const result = await studentService.getAll({ inactiveOnly: "true", sortBy: "semester", direction: "desc", page: 2, limit: 1 });
+    const params = new URL(urls[0], API).searchParams;
+    expect(Object.fromEntries(params)).toEqual({ inactiveOnly: "true", sortBy: "semester", direction: "desc", page: "2", limit: "1" });
+    expect(result.data[0].status).toBe("SUSPENDED");
+  });
+
   it("rechaza una respuesta sin meta", async () => {
     backend([{ data: [beneficiario], pagination: { page: 1 } }]);
     vi.resetModules();

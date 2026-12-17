@@ -83,7 +83,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
       <PopoverTrigger aria-label={`Cuenta de ${usuario.nombre}`}
         className={compact ? "grid size-11 place-items-center rounded-full border-0 bg-transparent font-normal p-0 transition-colors hover:bg-primary-soft" :
           "flex h-auto w-full min-w-0 items-center justify-start gap-3 rounded-[18px] border-0 bg-transparent font-normal p-2 text-left whitespace-normal transition-colors hover:bg-primary-soft"}>
-        <Avatar name={usuario.nombre} size={compact ? 34 : 38} />
+        <Avatar name={usuario.nombre} size={38} />
         {!compact && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[15px] font-semibold">{usuario.nombre}</span>

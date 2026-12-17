@@ -25,7 +25,6 @@ export interface ModelFormValues {
   scaleMax: string;
   decimals: number;
   passingGrade: string;
-  riskThreshold: string;
   periodicity: Periodicity;
   tracksAttendance: boolean;
   minAttendancePct: string;
@@ -46,6 +45,8 @@ export interface ModelFormValues {
 
 export const CUTOFF_LIMITS = { min: 1, max: 6 } as const;
 export const AVERAGE_LIMITS = { min: 2, max: 5 } as const;
+export const MAX_RULES_PER_TYPE = 5;
+export const SCALE_MAX = 10;
 
 /** Parses "3,5" or "3.5"; empty → null, invalid → NaN. */
 export function parseNumber(text: string): number | null {
@@ -84,7 +85,6 @@ export function emptyModelForm(): ModelFormValues {
     scaleMax: "5",
     decimals: 1,
     passingGrade: "3",
-    riskThreshold: "",
     periodicity: "SEMIANNUAL",
     tracksAttendance: false,
     minAttendancePct: "",
@@ -114,11 +114,10 @@ export function formFromContent(content: VersionContent, header: { code: string;
     code: header.code,
     name: header.name,
     modelType: header.modelType,
-    scaleMin: toText(content.scaleMin),
+    scaleMin: "0",
     scaleMax: toText(content.scaleMax),
     decimals: content.decimals,
     passingGrade: toText(content.passingGrade),
-    riskThreshold: toText(content.riskThreshold),
     periodicity: content.periodicity,
     tracksAttendance: content.tracksAttendance,
     minAttendancePct: toText(content.minAttendancePct),
@@ -155,11 +154,11 @@ export function toContent(values: ModelFormValues): VersionContent {
   const weighted = usesWeights(values);
   const english = values.englishMode !== "NOT_APPLICABLE";
   return {
-    scaleMin: num(values.scaleMin) ?? 0,
+    scaleMin: 0,
     scaleMax: num(values.scaleMax) ?? 0,
     decimals: values.decimals,
     passingGrade: num(values.passingGrade) ?? 0,
-    riskThreshold: num(values.riskThreshold),
+    riskThreshold: num(values.passingGrade),
     periodicity: values.periodicity,
     tracksAttendance: values.tracksAttendance,
     minAttendancePct: values.tracksAttendance ? num(values.minAttendancePct) : null,
@@ -197,7 +196,6 @@ export function toCreatePayload(values: ModelFormValues): CreateModelPayload {
   return { code: values.code.trim(), name: values.name.trim(), modelType: values.modelType, ...toContent(values) };
 }
 
-const SCALE_MAX = 999.99;
 const RULE_LIMIT = 99999.99;
 
 /**
@@ -215,8 +213,8 @@ export const modelFormSchema = z.custom<ModelFormValues>().superRefine((values, 
   const title = values.name.trim();
   if (!title) issue(["name"], "Escribe un nombre.");
   else if (title.length > 200) issue(["name"], "Máximo 200 caracteres.");
-  if (values.promotionRules.length > 20) issue(["promotionRules"], "Máximo 20 reglas de promoción.");
-  if (values.riskRules.length > 50) issue(["riskRules"], "Máximo 50 reglas de riesgo.");
+  if (values.promotionRules.length > MAX_RULES_PER_TYPE) issue(["promotionRules"], `Máximo ${MAX_RULES_PER_TYPE} reglas de promoción.`);
+  if (values.riskRules.length > MAX_RULES_PER_TYPE) issue(["riskRules"], `Máximo ${MAX_RULES_PER_TYPE} reglas de riesgo.`);
 
   /** Validates a number field; returns it when valid. */
   const field = (path: string, text: string, opts: { required?: boolean; min: number; max: number; integer?: boolean; label?: string }) => {
@@ -231,14 +229,18 @@ export const modelFormSchema = z.custom<ModelFormValues>().superRefine((values, 
       issue([path], `Debe estar entre ${String(opts.min).replace(".", ",")} y ${String(opts.max).replace(".", ",")}.`);
       return null;
     }
+    // Match the API's decimal precision, allowing for binary rounding of hundredths.
+    if (Math.abs(value * 100 - Math.round(value * 100)) >= 1e-6) {
+      issue([path], "Usa como máximo dos decimales.");
+      return null;
+    }
     return value;
   };
 
   if (!Number.isInteger(values.decimals) || values.decimals < 0 || values.decimals > 2) issue(["decimals"], "Elige entre 0 y 2 decimales.");
-  const min = field("scaleMin", values.scaleMin, { required: true, min: 0, max: SCALE_MAX });
-  const max = field("scaleMax", values.scaleMax, { required: true, min: 0, max: SCALE_MAX });
+  const min = field("scaleMin", values.scaleMin, { required: true, min: 0, max: 0 });
+  const max = field("scaleMax", values.scaleMax, { required: true, min: 0.01, max: SCALE_MAX });
   const scaleOk = min !== null && max !== null && min < max;
-  if (min !== null && max !== null && min >= max) issue(["scaleMax"], "El máximo debe ser mayor que el mínimo.");
 
   const inScale = (path: string, text: string, required: boolean) => {
     const value = field(path, text, { required, min: 0, max: SCALE_MAX });
@@ -247,10 +249,9 @@ export const modelFormSchema = z.custom<ModelFormValues>().superRefine((values, 
     }
   };
   inScale("passingGrade", values.passingGrade, true);
-  inScale("riskThreshold", values.riskThreshold, false);
-  if (values.englishMode !== "NOT_APPLICABLE") inScale("englishPassingGrade", values.englishPassingGrade, false);
-  if (values.tracksAttendance) field("minAttendancePct", values.minAttendancePct, { min: 0, max: 100 });
-  if (values.tracksFailedSubjects) field("maxFailedSubjects", values.maxFailedSubjects, { min: 0, max: 99, integer: true });
+  if (values.englishMode !== "NOT_APPLICABLE") inScale("englishPassingGrade", values.englishPassingGrade, true);
+  if (values.tracksAttendance) field("minAttendancePct", values.minAttendancePct, { required: true, min: 0, max: 100 });
+  if (values.tracksFailedSubjects) field("maxFailedSubjects", values.maxFailedSubjects, { required: true, min: 0, max: 99, integer: true });
 
   const limits = componentLimits(values);
   const noun = values.modelType === "CUTOFFS" ? "cortes" : "notas";
@@ -267,7 +268,7 @@ export const modelFormSchema = z.custom<ModelFormValues>().superRefine((values, 
     else if (name.length > 100) issue(["components", index, "name"], "Máximo 100 caracteres.");
     else if (seen.has(name.toLowerCase())) issue(["components", index, "name"], "Ya hay otro con este nombre.");
     seen.add(name.toLowerCase());
-    if (weighted) field(`components.${index}.weightPct`, row.weightPct, { min: 0, max: 100 });
+    if (weighted) field(`components.${index}.weightPct`, row.weightPct, { min: 0.01, max: 100 });
   });
 
   values.promotionRules.forEach((rule, index) => {
@@ -312,7 +313,7 @@ export function publishIssues(values: ModelFormValues): string[] {
 
 /** Fields shown in each editable step, used to decide which errors block "Continuar". */
 export const STEP_FIELDS = {
-  parameters: ["code", "name", "scaleMin", "scaleMax", "decimals", "passingGrade", "riskThreshold"],
+  parameters: ["code", "name", "scaleMin", "scaleMax", "decimals", "passingGrade"],
   grades: ["components", "minAttendancePct", "englishPassingGrade", "maxFailedSubjects"],
   rules: ["promotionRules", "riskRules"],
 } as const;

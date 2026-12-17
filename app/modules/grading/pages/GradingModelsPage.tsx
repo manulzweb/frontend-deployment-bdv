@@ -97,7 +97,7 @@ export function GradingModelsPage() {
                     <Link to={`/modelos/${encodeURIComponent(model.id)}`} className="list-row press py-3">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[16px] font-semibold text-ink">{model.name}</span>
-                        <span className="mt-0.5 block text-[14px] text-muted">{model.code} · {MODEL_TYPE_LABEL[model.modelType]}</span>
+                        <span className="mt-0.5 block text-[14px] text-muted">{MODEL_TYPE_LABEL[model.modelType]}</span>
                         {latest && (
                           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
                             Versión {latest.version}<StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} />
@@ -129,7 +129,7 @@ export function GradingModelsPage() {
                       <th scope="row" className="px-5 py-3 font-normal">
                         <Link to={`/modelos/${encodeURIComponent(model.id)}`} className="block min-h-11 py-1 hover:underline">
                           <span className="block text-[16px] font-semibold text-ink">{model.name}</span>
-                          <span className="block text-[14px] text-muted">{model.code}</span>
+                          <span className="block text-[14px] text-muted">{MODEL_TYPE_LABEL[model.modelType]}</span>
                         </Link>
                       </th>
                       <td className="px-5 py-3 text-[15px]">{MODEL_TYPE_LABEL[model.modelType]}</td>

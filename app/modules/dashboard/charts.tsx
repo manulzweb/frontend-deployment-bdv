@@ -61,6 +61,7 @@ export function DistributionDoughnut({ segments, total, centerLabel, onSelect }:
       legend: { display: false },
       tooltip: {
         ...tooltipBase(chart),
+        backgroundColor: chart.surface,
         callbacks: {
           label: (item: TooltipItem<"doughnut">) => {
             const value = Number(item.raw);
@@ -80,7 +81,7 @@ export function DistributionDoughnut({ segments, total, centerLabel, onSelect }:
   };
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[220px]">
-      <Doughnut data={data} options={options}
+      <Doughnut className="relative z-10" data={data} options={options}
         aria-label={`${centerLabel}: ${visible.map((segment) => `${segment.label} ${nf.format(segment.value)}`).join(", ")}`} role="img" />
       <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
         <span className="tnum text-[34px] leading-none font-bold">{nf.format(total)}</span>
@@ -88,6 +89,35 @@ export function DistributionDoughnut({ segments, total, centerLabel, onSelect }:
       </div>
     </div>
   );
+}
+
+/** Fit Chart.js labels to the canvas, including names containing long unbroken words. */
+function wrapLabel(ctx: CanvasRenderingContext2D, text: string, width: number, font: string, maxLines = Infinity) {
+  ctx.save();
+  ctx.font = font;
+  const lines: string[] = [];
+  let remaining = text.trim();
+  while (remaining) {
+    if (ctx.measureText(remaining).width <= width) {
+      lines.push(remaining);
+      break;
+    }
+    const last = lines.length + 1 === maxLines;
+    const chars = Array.from(remaining);
+    let count = 1;
+    while (count < chars.length && ctx.measureText(chars.slice(0, count + 1).join("") + (last ? "…" : "")).width <= width) count++;
+    const part = chars.slice(0, count).join("");
+    if (last) {
+      lines.push(part.trimEnd() + "…");
+      break;
+    }
+    const split = part.lastIndexOf(" ");
+    const line = split > 0 && remaining[part.length] !== " " ? part.slice(0, split) : part;
+    lines.push(line.trimEnd());
+    remaining = remaining.slice(line.length).trimStart();
+  }
+  ctx.restore();
+  return lines;
 }
 
 /** Rounded horizontal stacked bars (active / inactive programs per IES). Clicking a bar opens that IES. */
@@ -110,12 +140,27 @@ export function ProgramsByIesBars({ rows, onSelect }: {
       x: { stacked: true, beginAtZero: true, grid: { color: chart.grid }, border: { display: false }, ticks: { color: chart.muted, font: chart.font, precision: 0 } },
       y: {
         stacked: true, grid: { display: false }, border: { display: false },
-        ticks: { color: chart.ink, font: { ...chart.font, size: 13 }, callback(value) { const label = String(this.getLabelForValue(Number(value))); return label.length > 26 ? `${label.slice(0, 25)}…` : label; } },
+        ticks: {
+          color: chart.ink, font: { ...chart.font, size: 13 },
+          callback(value) {
+            const label = this.getLabelForValue(Number(value));
+            return wrapLabel(this.chart.ctx, label, Math.min(185, this.chart.width * 0.44), `13px ${chart.font.family}`, 2);
+          },
+        },
       },
     },
     plugins: {
       legend: { position: "bottom", align: "start", labels: { color: chart.muted, font: chart.font, usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 16 } },
-      tooltip: { ...tooltipBase(chart), callbacks: { label: (item) => ` ${item.dataset.label}: ${nf.format(Number(item.raw))}` } },
+      tooltip: {
+        ...tooltipBase(chart), backgroundColor: chart.surface,
+        callbacks: {
+          title(items) {
+            const { ctx, width } = this.chart;
+            return wrapLabel(ctx, items[0]?.label ?? "", width - 44, `700 14px ${chart.font.family}`);
+          },
+          label: (item) => ` ${item.dataset.label}: ${nf.format(Number(item.raw))}`,
+        },
+      },
     },
     onHover: (event, elements) => {
       const target = event.native?.target as HTMLElement | undefined;

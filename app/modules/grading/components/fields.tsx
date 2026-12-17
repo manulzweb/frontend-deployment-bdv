@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode, type Ref } from "react";
 import { motion } from "motion/react";
 import { spring } from "~/shared/motion";
 
@@ -49,10 +49,10 @@ export function Toggle({ checked, onChange, label, description, disabled }: {
       <button type="button" role="switch" aria-checked={checked} disabled={disabled}
         aria-labelledby={`${id}-label`} aria-describedby={description ? `${id}-desc` : undefined}
         onClick={() => onChange(!checked)}
-        className={cx("relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-200 disabled:opacity-45",
+        className={cx("relative inline-flex h-7 w-14 shrink-0 items-center rounded-full p-1 transition-colors duration-200 disabled:opacity-45",
           checked ? "bg-accent" : "bg-[color-mix(in_srgb,var(--ink)_16%,transparent)]")}>
         <motion.span aria-hidden layout transition={spring}
-          className={cx("block size-[27px] rounded-full bg-surface dark:bg-ink shadow-[0_2px_6px_rgb(0_0_0/.18)]", checked && "ml-auto")} />
+          className={cx("block size-5 rounded-full bg-surface dark:bg-ink shadow-[0_2px_6px_rgb(0_0_0/.18)]", checked && "ml-auto")} />
       </button>
     </div>
   );
@@ -67,14 +67,15 @@ export function Select({ invalid, className, children, ...props }: ComponentProp
 }
 
 /** Group with a quiet heading, used to separate blocks inside one surface. */
-export function Block({ title, description, action, children }: {
+export function Block({ title, description, action, children, headingRef }: {
+  headingRef?: Ref<HTMLHeadingElement>;
   title: string; description?: ReactNode; action?: ReactNode; children: ReactNode;
 }) {
   return (
     <section className="grid gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[17px] font-bold text-ink">{title}</h3>
+          <h3 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="scroll-mt-28 text-[17px] font-bold text-ink">{title}</h3>
           {description && <p className="mt-1 text-[14px] text-muted">{description}</p>}
         </div>
         {action}

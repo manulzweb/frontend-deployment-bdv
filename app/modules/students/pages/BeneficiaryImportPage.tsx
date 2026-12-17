@@ -27,7 +27,7 @@ const STEPS = ["Archivo", "Validación", "Importación"] as const;
 /** Column names of the template, as the user sees them in Excel. */
 const COLUMN_LABELS: Record<string, string> = {
   fullName: "Nombre completo", documentNumber: "Número de documento", email: "Correo electrónico",
-  phone: "Teléfono", originSchool: "Colegio de procedencia", iesId: "Institución (IES)",
+  phone: "Teléfono", sex: "Sexo (FEMALE, MALE, OTHER, NOT_REPORTED)", originSchool: "Colegio de procedencia", iesId: "Institución (IES)",
   programId: "Programa académico", currentSemester: "Semestre", admissionDate: "Fecha de ingreso",
   cohortYear: "Convocatoria",
 };
@@ -117,7 +117,7 @@ export function BeneficiaryImportPage() {
         <PageHeader title="Cargar Excel" />
         <Surface>
           <EmptyState title="No tienes permiso para importar beneficiarios"
-            action={<Link to="/estudiantes" className="btn btn-secondary">Ir al directorio</Link>} />
+            action={<Link to="/beneficiarios" className="btn btn-secondary">Ver beneficiarios</Link>} />
         </Surface>
       </div>
     );
@@ -126,7 +126,7 @@ export function BeneficiaryImportPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow={<Link to="/beneficiarios" className="hover:text-ink">Beneficiarios</Link>}
+        eyebrow={<Link to="/beneficiarios" className="inline-flex min-h-11 items-center hover:text-ink">Beneficiarios</Link>}
         title="Cargar Excel"
         subtitle="Primero validamos el archivo sin guardar nada; después confirmas la importación."
       />
@@ -211,7 +211,7 @@ export function BeneficiaryImportPage() {
               {phase.report.rejectedRows > 0 && <RejectedRows rows={phase.report.rejected} />}
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 <Button variant="secondary" onClick={restart}><FileSpreadsheet size={18} aria-hidden />Cargar otro archivo</Button>
-                <Link to="/estudiantes" className="btn btn-primary">Ver estudiantes</Link>
+                <Link to="/beneficiarios" className="btn btn-primary">Ver beneficiarios</Link>
               </div>
             </>
           )}
@@ -248,6 +248,7 @@ function SelectStep({ dragging, setDragging, onPick, onDrop }: {
         <a className="btn btn-secondary" href="/beneficiarios-plantilla.xlsx" download>
           <Download size={18} aria-hidden />Descargar plantilla
         </a>
+        <p className="text-[13px] text-muted sm:col-span-2">La columna sex acepta FEMALE, MALE, OTHER o NOT_REPORTED. Si la omites, se guardará como «Sin informar».</p>
         {import.meta.env.DEV && (
           <a className="text-[14px] font-semibold text-secondary underline sm:col-span-2" href="/beneficiarios-prueba.xlsx" download>
             Descargar archivo de prueba (solo desarrollo)

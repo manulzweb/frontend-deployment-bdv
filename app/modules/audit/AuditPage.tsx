@@ -231,7 +231,7 @@ export function AuditPage() {
 
       {error && <ErrorState message={error} onRetry={load} />}
 
-      <Surface className="overflow-hidden p-0">
+      <Surface className="@container overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <p className="text-[15px] font-semibold text-ink">Registros</p>
@@ -258,7 +258,7 @@ export function AuditPage() {
           />
         ) : (
           <>
-            <div className="grid gap-2 p-3 lg:hidden">
+            <div className="grid gap-2 p-3 @min-[920px]:hidden">
               {rows.map((entry) => (
                 <button key={entry.id} type="button" onClick={() => setSelected(entry)} className="flex w-full items-start gap-3 rounded-[16px] border border-line bg-surface px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
@@ -277,7 +277,7 @@ export function AuditPage() {
               ))}
             </div>
 
-            <div className="hidden overflow-x-auto lg:block">
+            <div className="hidden overflow-x-auto @min-[920px]:block">
               <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>

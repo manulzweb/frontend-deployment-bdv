@@ -19,6 +19,8 @@ const iesOf = (periodId: string, iesId: string) =>
 
 const windowSchema = z.object({
   name: z.string().optional(),
+  modelId: z.string().optional(),
+  iesId: z.string().optional(),
   cutoffOrder: z.number().int().optional(),
   startDate: z.string(),
   endDate: z.string(),

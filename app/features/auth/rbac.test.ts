@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meAdmin, meEstudiante, meOperador } from "./__fixtures__/me";
+import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
 import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeNavegar, puedeVerIes } from "./rbac";
 import { usuarioSchema } from "./schemas";
 
@@ -61,4 +61,12 @@ it("bloquea enlaces directos a programas y modelos de otra IES para el operador"
     expect(puedeNavegar(operador, "/instituciones/otra/" + vista)).toBe(false);
     expect(puedeNavegar(operador, "/instituciones/ies-1/" + vista)).toBe(true);
   }
+});
+
+it("permite al supervisor consultar sin importar ni gestionar", () => {
+  const supervisor = usuarioSchema.parse(meSupervisor);
+  expect(puedeNavegar(supervisor, "/estudiantes")).toBe(true);
+  expect(puedeNavegar(supervisor, "/beneficiarios")).toBe(true);
+  expect(puedeNavegar(supervisor, "/beneficiarios/cargar-excel")).toBe(false);
+  expect(supervisor.permisos).not.toContain("estudiantes:gestionar");
 });

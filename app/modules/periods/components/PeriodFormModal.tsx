@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FieldArray, Form, Formik, useField } from "formik";
+import { useCalendarOptions } from "../utils/useCalendarOptions";
+import { useFormikContext, FieldArray, Form, Formik, useField } from "formik";
 import { Plus } from "lucide-react";
 import { toast } from "~/shared/ui/BecasToast";
 import { ApiError, sanitizeApiMessage } from "~/shared/api/httpClient";
@@ -24,7 +25,7 @@ function Input({ name, label, limit }: { name: string; label: string; limit?: nu
 
 function windows(values: DateWindow[] = []) {
   return values.map(original => ({
-    original, name: sanitizeApiMessage(original.name ?? ""), cutoffOrder: original.cutoffOrder,
+    original, modelId: original.modelId, iesId: original.iesId, name: sanitizeApiMessage(original.name ?? ""), cutoffOrder: original.cutoffOrder,
     startDate: day(original.startDate), endDate: day(original.endDate),
   }));
 }
@@ -37,6 +38,7 @@ function serialize(w: DateWindowFormValues) {
   const name = w.name === sanitizeApiMessage(w.original?.name ?? "") ? w.original?.name : w.name.trim();
   return {
     ...(name && { name }),
+    ...(w.modelId && { modelId: w.modelId, iesId: w.iesId || undefined }),
     ...(w.cutoffOrder && { cutoffOrder: w.cutoffOrder }),
     startDate: preserve(w.startDate, w.original?.startDate),
     endDate: preserve(w.endDate, w.original?.endDate),
@@ -47,8 +49,15 @@ function Windows({ name, items }: {
   name: "gradeCutoffWindows" | "selfReportWindows"; items: DateWindowFormValues[];
 }) {
   const grades = name === "gradeCutoffWindows";
+  const { models, institutions, failed } = useCalendarOptions(grades);
+  const { setFieldValue, errors } = useFormikContext<PeriodFormValues>();
   const title = grades ? "Cortes" : "Autorreportes";
   return <div className="[&_fieldset]:min-w-0 [&_button]:whitespace-normal"><FormSection title={title} description="Cada ventana debe quedar dentro del periodo.">
+    {grades && <>
+      <p className="text-sm text-muted">Define las fechas por modelo. Para cambiar solo un corte de una universidad, agrega otro con el mismo modelo y número y selecciona la institución.</p>
+      {failed && <p role="alert" className="field-error">No se pudieron cargar todos los modelos o instituciones.</p>}
+      {typeof errors.gradeCutoffWindows === "string" && <p role="alert" className="field-error">{errors.gradeCutoffWindows}</p>}
+    </>}
     <FieldArray name={name}>{({ push, remove }) => <>
       {items.map((item, i) => {
         const prefix = `${name}.${i}`;
@@ -58,6 +67,31 @@ function Windows({ name, items }: {
             <strong>{label}</strong>
             <Button variant="ghost" className="text-danger" aria-label={`Quitar ${label}`} onClick={() => remove(i)}>Quitar</Button>
           </div>
+          {grades && <>
+            <label className="grid gap-1">Modelo de calificación
+              <select className="input" value={item.modelId ?? ""} onChange={event => {
+                void setFieldValue(prefix, { ...item, modelId: event.target.value || undefined, iesId: undefined });
+              }}>
+                <option value="">Calendario común del semestre</option>
+                {item.modelId && !models.some(m => m.id === item.modelId) && <option value={item.modelId}>Modelo guardado</option>}
+                {models.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name}</option>)}
+              </select>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
+              <label className="grid gap-1">N.º de corte
+                <input className="input" type="number" min={1} step={1} value={item.cutoffOrder ?? i + 1}
+                  onChange={event => void setFieldValue(prefix + ".cutoffOrder", Number(event.target.value))} />
+              </label>
+              <label className="grid min-w-0 gap-1">Institución
+                <select className="input" disabled={!item.modelId} value={item.iesId ?? ""}
+                  onChange={event => void setFieldValue(prefix + ".iesId", event.target.value || undefined)}>
+                  <option value="">Todas las instituciones</option>
+                  {item.iesId && !institutions.some(ies => ies.id === item.iesId) && <option value={item.iesId}>Institución guardada</option>}
+                  {institutions.map(ies => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
+                </select>
+              </label>
+            </div>
+          </>}
           <Input name={prefix + ".name"} label="Nombre (opcional)" limit={150} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Input name={prefix + ".startDate"} label="Inicio" />
@@ -66,7 +100,7 @@ function Windows({ name, items }: {
         </fieldset>;
       })}
       <Button variant="secondary" onClick={() => push({ name: "", startDate: "", endDate: "",
-        ...(grades && { cutoffOrder: Math.max(0, ...items.map((w, i) => w.cutoffOrder ?? i + 1)) + 1 }),
+        ...(grades && { modelId: items.at(-1)?.modelId, cutoffOrder: Math.max(0, ...items.filter(w => w.modelId === items.at(-1)?.modelId).map((w, i) => w.cutoffOrder ?? i + 1)) + 1 }),
       })}><Plus size={16} aria-hidden />{grades ? "Agregar corte" : "Agregar autorreporte"}</Button>
     </>}</FieldArray>
   </FormSection></div>;
@@ -81,7 +115,7 @@ export function PeriodFormModal({ period, cancel, saved }: {
   const initialValues: PeriodFormValues = {
     code: period?.code ?? "", reason: "", startDate: day(period?.startDate),
     endDate: day(period?.endDate), gradeDeadline: day(period?.gradeDeadline),
-    gradeCutoffWindows: windows(period?.gradeCutoffWindows), selfReportWindows: windows(period?.selfReportWindows),
+    gradeCutoffWindows: [], selfReportWindows: windows(period?.selfReportWindows),
   };
 
   return <Formik initialValues={initialValues} validationSchema={closed ? periodValidationSchema.pick(["code", "reason"]) : periodValidationSchema}
@@ -93,7 +127,6 @@ export function PeriodFormModal({ period, cancel, saved }: {
           startDate: preserve(values.startDate, period?.startDate),
           endDate: preserve(values.endDate, period?.endDate),
           gradeDeadline: preserve(values.gradeDeadline, period?.gradeDeadline),
-          gradeCutoffWindows: values.gradeCutoffWindows.map(serialize),
           selfReportWindows: values.selfReportWindows.map(serialize),
         };
         setBusy(true);
@@ -125,7 +158,7 @@ export function PeriodFormModal({ period, cancel, saved }: {
               <Input name="endDate" label="Fecha de fin" />
             </div>
             <Input name="gradeDeadline" label="Plazo para registrar notas" />
-            <Windows name="gradeCutoffWindows" items={values.gradeCutoffWindows} />
+            <p className="text-sm text-muted">Las notas de todos los cortes se registran dentro del plazo general indicado arriba.</p>
             <Windows name="selfReportWindows" items={values.selfReportWindows} />
             </>}
             {period && <Input name="reason" label="Motivo del cambio (opcional)" limit={500} />}

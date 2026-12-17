@@ -102,7 +102,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
       {model ? (
         <PageHeader title={model.name}
-          subtitle={`${model.code} · ${MODEL_TYPE_LABEL[model.modelType]}`}
+          subtitle={MODEL_TYPE_LABEL[model.modelType]}
           actions={canConfigure && version ? (
             isDraft ? (
               <>

@@ -42,7 +42,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   const required: Record<string, Permiso> = {
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
-    "/beneficiarios": "estudiantes:gestionar",
+    "/beneficiarios": usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
     "/beneficiarios/cargar-excel": "estudiantes:gestionar",
   };
   for (const [path, permission] of Object.entries(required)) {

@@ -218,13 +218,13 @@ export function initialsOf(name: string) {
 
 /** Initial-based avatar with a stable hue per name (Contacts). */
 export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
-  const hues = ["#142334", "#279b48", "#3f7cac", "#1b8c8c", "#6f5aa8", "#b5485f", "#8a6a1f"];
+  const hues = ["var(--tone-forest)", "var(--tone-blue)", "var(--tone-teal)", "var(--tone-indigo)", "var(--tone-amber)"];
   let hash = 0;
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0;
   const color = hues[Math.abs(hash) % hues.length];
   return (
     <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-bold text-white"
-      style={{ width: size, height: size, fontSize: size * 0.38, background: `linear-gradient(180deg, color-mix(in srgb, ${color} 78%, white), ${color})` }}>
+      style={{ width: size, height: size, fontSize: size * 0.38, color, background: `color-mix(in srgb, ${color} 12%, var(--surface))`, border: `1px solid color-mix(in srgb, ${color} 25%, var(--surface))` }}>
       {initialsOf(name)}
     </span>
   );

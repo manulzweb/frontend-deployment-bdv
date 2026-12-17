@@ -12,7 +12,7 @@ const STATUS_TEXT: Record<SimulationStatus, { label: string; tone: "success" | "
   APPROVED: { label: "Aprobado", tone: "success" },
   FAILED: { label: "Reprobado", tone: "danger" },
   AT_RISK: { label: "En riesgo", tone: "warning" },
-  ON_TRACK: { label: "Sobre el umbral de riesgo", tone: "info" },
+  ON_TRACK: { label: "En la nota aprobatoria o por encima", tone: "info" },
 };
 
 const PROMOTION_TEXT = {
@@ -115,7 +115,7 @@ export function SimulatorPanel({ content, modelType }: { content: VersionContent
           )}
         </div>
 
-        <section aria-live="polite" aria-label="Resultado del simulador" className="grid gap-4 rounded-[22px] bg-surface-2 p-5">
+        <section aria-live="polite" aria-label="Resultado del simulador" className="grid gap-4 rounded-[22px] bg-surface-2 p-5 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
           <p className="text-[13px] font-semibold tracking-[.02em] text-muted uppercase">
             {result.kind === "final" ? "Nota final estimada" : result.kind === "estimate" ? "Nota estimada con datos parciales" : "Sin datos"}
           </p>

@@ -1,14 +1,11 @@
 import type { Institution } from "~/modules/institutions/types/institution.types";
-import { BottomSheet } from "~/shared/ui/Sheet";
-import { STUDENT_STATUS_BADGES, STUDENT_STATUSES } from "../constants/status";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
+import { SlidersHorizontal } from "lucide-react";
 import type { Program } from "../services/beneficiaryService";
 import type { StudentDirectoryFilters } from "../types/student.types";
 import { plural } from "../utils/format";
 
-/**
- * Directory filters in an accessible sheet. Every change applies at once (the list behind
- * updates), so the footer only offers to clear them or to see the results.
- */
+
 export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onClear, institutions, showInstitution,
   programs, programsLoading, programScopeReady, total }: {
   open: boolean;
@@ -25,21 +22,18 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
   programScopeReady: boolean;
   total: number | null;
 }) {
-  const active = [filters.iesId, filters.programId, filters.status, filters.cohortYear].filter(Boolean).length;
-  const cohortInvalid = filters.cohortYear !== "" && !/^\d{4}$/.test(filters.cohortYear);
+  const active = [filters.iesId, filters.programId, filters.cohortYear].filter(Boolean).length;
+  const cohortInvalid = filters.cohortYear !== "" && (!/^\d{4}$/.test(filters.cohortYear) || Number(filters.cohortYear) < 1900);
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="Filtros"
-      description="Los resultados se actualizan mientras eliges."
-      footer={
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:justify-end">
-          <button type="button" className="btn btn-secondary" disabled={active === 0} onClick={onClear}>Limpiar filtros</button>
-          <button type="button" className="btn btn-primary" onClick={() => onOpenChange(false)}>
-            {total === null ? "Ver resultados" : `Ver ${plural(total, "resultado")}`}
-          </button>
-        </div>
-      }>
-      <div className="grid gap-5">
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger className="btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
+        <SlidersHorizontal size={18} aria-hidden />Filtros{active > 0 ? " (" + active + ")" : ""}
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"
+        className="popover-surface grid max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] gap-4 overflow-y-auto p-4!">
+      <h2 className="text-lg">Filtros</h2>
+      <div className="grid gap-4">
         {showInstitution && (
           <div>
             <label htmlFor="filter-ies" className="field-label">Institución (IES)</label>
@@ -54,7 +48,7 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
           <label htmlFor="filter-program" className="field-label">Programa académico</label>
           <select id="filter-program" className="input" value={filters.programId}
             disabled={!programScopeReady || programsLoading}
-            aria-describedby="filter-program-hint"
+            aria-describedby={programScopeReady ? undefined : "filter-program-hint"}
             onChange={(event) => onChange({ programId: event.target.value })}>
             <option value="">{programsLoading ? "Cargando programas…" : "Todos los programas"}</option>
             {programs.map((program) => <option key={program.id} value={program.id}>{program.name}</option>)}
@@ -62,22 +56,21 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
           {!programScopeReady && <p id="filter-program-hint" className="field-hint">Elige primero una institución.</p>}
         </div>
         <div>
-          <label htmlFor="filter-status" className="field-label">Estado</label>
-          <select id="filter-status" className="input" value={filters.status}
-            onChange={(event) => onChange({ status: event.target.value as StudentDirectoryFilters["status"] })}>
-            <option value="">Todos los estados</option>
-            {STUDENT_STATUSES.map((status) => <option key={status} value={status}>{STUDENT_STATUS_BADGES[status].label}</option>)}
-          </select>
-        </div>
-        <div>
           <label htmlFor="filter-cohort" className="field-label">Convocatoria (año)</label>
           <input id="filter-cohort" className="input tnum" inputMode="numeric" maxLength={4} placeholder="Ej. 2025"
             value={filters.cohortYear} aria-invalid={cohortInvalid}
             aria-describedby={cohortInvalid ? "filter-cohort-error" : undefined}
             onChange={(event) => onChange({ cohortYear: event.target.value.replace(/\D/g, "").slice(0, 4) })} />
-          {cohortInvalid && <p id="filter-cohort-error" className="field-error">Escribe el año con cuatro cifras.</p>}
+          {cohortInvalid && <p id="filter-cohort-error" className="field-error">Escribe un año entre 1900 y 9999.</p>}
         </div>
       </div>
-    </BottomSheet>
+      <div className="flex flex-wrap justify-between gap-2">
+        <button type="button" className="btn btn-ghost" disabled={!active} onClick={onClear}>Limpiar</button>
+        <button type="button" className="btn btn-primary" disabled={cohortInvalid} onClick={() => onOpenChange(false)}>
+          {total === null ? "Ver resultados" : "Ver " + plural(total, "resultado")}
+        </button>
+      </div>
+      </PopoverContent>
+    </Popover>
   );
 }

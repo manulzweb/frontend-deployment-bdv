@@ -213,7 +213,7 @@ export function simulate(content: VersionContent, modelType: ModelType, input: S
     const failedOk = content.maxFailedSubjects === null || failed === null || failed <= content.maxFailedSubjects;
     status = grade >= content.passingGrade && failedOk ? "APPROVED" : "FAILED";
   } else if (grade !== null) {
-    status = content.riskThreshold !== null && grade < content.riskThreshold ? "AT_RISK" : "ON_TRACK";
+    status = grade < content.passingGrade ? "AT_RISK" : "ON_TRACK";
   }
 
   const indicators: Record<string, number | null> = {

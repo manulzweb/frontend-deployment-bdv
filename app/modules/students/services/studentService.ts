@@ -12,6 +12,7 @@ const studentSchema = z.object({
   documentNumber: z.string(),
   email: z.string(),
   phone: z.string(),
+  sex: z.enum(["FEMALE", "MALE", "OTHER", "NOT_REPORTED"]).optional(),
   originSchool: z.string(),
   iesId: z.string(),
   programId: z.string(),

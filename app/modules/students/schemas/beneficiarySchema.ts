@@ -19,6 +19,7 @@ export const personalFields = {
     .matches(EMAIL_PATTERN, "Escribe un correo válido, por ejemplo nombre@correo.com."),
   phone: Yup.string().trim().required("Escribe el teléfono.")
     .matches(PHONE_PATTERN, "Usa entre 7 y 15 dígitos, sin espacios; puede iniciar con +."),
+  sex: Yup.string().oneOf(["FEMALE", "MALE", "OTHER", "NOT_REPORTED"], "Selecciona una opción válida.").required("Selecciona el sexo."),
   originSchool: Yup.string().trim().required("Escribe el colegio de procedencia.").max(200, "Máximo 200 caracteres."),
   admissionDate: Yup.string().required("Selecciona la fecha de ingreso.")
     .test("calendar-day", "Selecciona una fecha válida.", isCalendarDay),

@@ -69,6 +69,7 @@ export function ModelWizard(props: WizardProps) {
   const [templateKey, setTemplateKey] = useState<string | null>(null);
   const allowNav = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
+  const pendingTracking = useRef(false);
 
   const step = steps[index];
   const errors = useMemo(() => ({ ...validateModelForm(values), ...serverFieldErrors }), [values, serverFieldErrors]);
@@ -84,9 +85,18 @@ export function ModelWizard(props: WizardProps) {
   const touch = (path: string) => setTouched((current) => (current.has(path) ? current : new Set(current).add(path)));
   const errorOf = (path: string) => (attempted.has(step) || touched.has(path) ? errors[path] : undefined);
 
-  const goTo = (next: number) => {
+  const goTo = (next: number, tracking = false) => {
+    pendingTracking.current = tracking;
     setIndex(next);
-    requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" }));
+    if (!tracking) requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: "start" }));
+  };
+
+  // AnimatePresence mounts the destination only after the outgoing step has exited.
+  const focusTracking = (heading: HTMLHeadingElement | null) => {
+    if (!heading || !pendingTracking.current) return;
+    pendingTracking.current = false;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: "start" });
   };
 
   const focusFirstInvalid = () => requestAnimationFrame(() => {
@@ -208,7 +218,7 @@ export function ModelWizard(props: WizardProps) {
             {step === "parameters" && (
               <ParametersStep values={values} update={update} errorOf={errorOf} touch={touch} lockedIdentity={props.mode === "edit" || Boolean(created)} />
             )}
-            {step === "grades" && <GradesStep values={values} update={update} errorOf={errorOf} touch={touch} />}
+            {step === "grades" && <GradesStep values={values} update={update} errorOf={errorOf} touch={touch} trackingRef={focusTracking} />}
             {step === "rules" && <RulesStep values={values} update={update} errorOf={errorOf} touch={touch} />}
             {step === "simulator" && <SimulatorPanel key={content.components.length} content={content} modelType={values.modelType} />}
             {step === "review" && (
@@ -226,11 +236,13 @@ export function ModelWizard(props: WizardProps) {
                 {problems.length > 0 && (
                   <FormToast message={problems.length === 1 ? problems[0] : <ul className="list-disc pl-5">{problems.map((item) => <li key={item}>{item}</li>)}</ul>} onClose={() => setProblems([])} />
                 )}
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <p className="text-[20px] font-bold text-ink">{values.name || "Sin nombre"}</p>
-                  <p className="text-[15px] text-muted">{values.code} · {MODEL_TYPE_LABEL[values.modelType]}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas p-4 [overflow-wrap:anywhere]">
+                  <p className="font-display text-lg font-bold text-ink">{values.name || "Sin nombre"}</p>
+                  <p className="rounded-md bg-primary-soft px-2 py-1 text-sm text-ink">{MODEL_TYPE_LABEL[values.modelType]}</p>
                 </div>
-                <VersionDetails content={content} modelType={values.modelType} />
+                <VersionDetails review content={content} modelType={values.modelType}
+                  onEdit={created?.published ? undefined : (target) =>
+                    goTo(steps.indexOf(target === "tracking" ? "grades" : target), target === "tracking")} />
               </div>
             )}
             {step === "assign" && created && (
@@ -330,7 +342,7 @@ function TemplatePicker({ selected, onPick }: { selected: string | null; onPick:
       <div className="list-group">
         {templates === null && !error
           ? Array.from({ length: 4 }, (_, i) => <div key={i} className="list-row"><Skeleton className="size-10" /><Skeleton className="h-5 flex-1" /></div>)
-          : templates?.map((template) => option(template.key, `${template.key} · ${template.title}`, template.description,
+          : templates?.map((template) => option(template.key, template.title, template.description,
             <LayoutTemplate size={20} aria-hidden />, () => onPick(template)))}
         {option("", "Empezar desde cero", "Configura cada parámetro tú mismo.", <FilePlus2 size={20} aria-hidden />, () => onPick(null))}
       </div>

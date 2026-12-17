@@ -49,3 +49,26 @@ export function groupLetter(fullName: string): string {
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
 }
+
+export function getInitials(fullName: string): string {
+  const words = fullName.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const first = words[0][0];
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return `${first}${last}`.toUpperCase();
+}
+
+/** Whole calendar days from the given ISO date to today in the browser. */
+export function daysSince(value: string, now = new Date()): number | null {
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const start = Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.floor((today - start) / 86_400_000));
+}
+
+export function formatDaysAgo(days: number): string {
+  if (days === 0) return "Hoy";
+  if (days === 1) return "Hace 1 día";
+  return `Hace ${formatNumber(days)} días`;
+}

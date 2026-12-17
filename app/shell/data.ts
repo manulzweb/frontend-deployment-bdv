@@ -1,3 +1,4 @@
+import { displayWindowName } from "~/modules/periods/utils/date";
 import { periodService } from "~/modules/periods/services/periodService";
 import type { AcademicPeriod, PeriodIesConfig } from "~/modules/periods/types/period.types";
 import { onSesionCambia } from "~/features/auth/auth";
@@ -95,7 +96,7 @@ export function upcomingDeadlines(periods: AcademicPeriod[], withinDays = 45): D
     }));
     period.selfReportWindows.forEach((window, index) => items.push({
       id: `${period.id}:self:${index}`, kind: "selfReport", period, date: window.endDate,
-      label: `${window.name || "Autorreporte"} · cierre · ${period.code}`,
+      label: `${window.name ? displayWindowName(window.name) : "Autorreporte"} · cierre · ${period.code}`,
     }));
     items.push({ id: `${period.id}:end`, kind: "end", label: `Fin del periodo ${period.code}`, date: period.endDate, period });
   }

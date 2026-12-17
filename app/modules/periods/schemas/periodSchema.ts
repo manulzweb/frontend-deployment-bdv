@@ -51,15 +51,13 @@ export const periodValidationSchema = Yup.object({
   gradeDeadline: Yup.string()
     .required("La fecha límite de notas es obligatoria")
     .test(
-      "deadline-not-before-start",
-      "El plazo debe ser posterior al inicio y no superar el fin del periodo",
+      "deadline-after-end",
+      "El plazo debe ser posterior al fin del periodo",
       function (value) {
-        const { startDate } = this.parent as { startDate?: string };
-        if (!value || !startDate) return true;
-        return value > startDate && (!this.parent.endDate || value <= this.parent.endDate);
+        const { endDate } = this.parent;
+        return !value || !endDate || value > endDate;
       },
     ),
-  gradeCutoffWindows: Yup.array().of(dateWindowSchema),
   selfReportWindows: Yup.array().of(dateWindowSchema),
 });
 

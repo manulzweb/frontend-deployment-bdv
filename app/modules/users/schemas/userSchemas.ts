@@ -50,6 +50,7 @@ export type IesOption = z.infer<typeof iesOptionSchema>;
 export const iesPageSchema = z.object({ data: z.array(iesOptionSchema) });
 
 export const userQuerySchema = z.object({
+  staffOnly: z.literal("true").optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(20),
   role: userRoleSchema.optional(),

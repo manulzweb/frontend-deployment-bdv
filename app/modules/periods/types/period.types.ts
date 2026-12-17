@@ -5,6 +5,8 @@ export type PeriodStatus = "SCHEDULED" | "OPEN" | "CLOSED";
 export interface DateWindow {
   name?: string;
   /** Order of the grade cut-off the window belongs to (cut-off windows only). */
+  modelId?: string;
+  iesId?: string;
   cutoffOrder?: number;
   startDate: string;
   endDate: string;
@@ -25,6 +27,8 @@ export interface AcademicPeriod {
 
 /** A window in the form; dates are `YYYY-MM-DD`. */
 export interface DateWindowFormValues {
+  modelId?: string;
+  iesId?: string;
   cutoffOrder?: number;
   original?: DateWindow;
   name: string;
@@ -38,7 +42,7 @@ export interface PeriodFormValues {
   startDate: string;
   endDate: string;
   gradeDeadline: string;
-  gradeCutoffWindows: DateWindowFormValues[];
+  gradeCutoffWindows?: DateWindowFormValues[];
   selfReportWindows: DateWindowFormValues[];
 }
 
@@ -48,7 +52,7 @@ export interface PeriodPayload {
   startDate: string;
   endDate: string;
   gradeDeadline: string;
-  gradeCutoffWindows: DateWindow[];
+  gradeCutoffWindows?: DateWindow[];
   selfReportWindows: DateWindow[];
 }
 

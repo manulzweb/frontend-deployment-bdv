@@ -1,3 +1,4 @@
+import { useCalendarOptions } from "../utils/useCalendarOptions";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus } from "lucide-react";
@@ -15,7 +16,7 @@ import { PeriodStatusBadge } from "../components/PeriodStatusBadge";
 import { PeriodTable } from "../components/PeriodTable";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
-import { formatDisplayDate as date } from "../utils/date";
+import { displayWindowName, formatDisplayDate as date } from "../utils/date";
 
 function Detail({ period, close, saved }: {
   period: AcademicPeriod; close: () => void; saved: () => void;
@@ -53,15 +54,13 @@ function Detail({ period, close, saved }: {
               <dt className="text-muted">{label}</dt><dd>{date(value)}</dd>
             </div>)}
         </dl>
-        {(["gradeCutoffWindows", "selfReportWindows"] as const).map(key =>
-          <section key={key} className="grid gap-2 border-t border-line pt-4">
-            <h3 className="font-semibold">{key === "gradeCutoffWindows" ? "Cortes" : "Autorreportes"}</h3>
-            {!period[key].length && <p className="text-sm text-muted">Sin ventanas configuradas</p>}
-            {period[key].map((w, i) => <div key={i} className="grid gap-1">
-              <span className="break-words">{key === "gradeCutoffWindows" ? `Corte ${w.cutoffOrder ?? i + 1}` : `Ventana ${i + 1}`}{w.name && ` · ${sanitizeApiMessage(w.name)}`}</span>
-              <span className="tnum text-sm text-muted">{date(w.startDate)} – {date(w.endDate)}</span>
-            </div>)}
-          </section>)}
+        {period.selfReportWindows.length > 0 && <section className="grid gap-2 border-t border-line pt-4">
+          <h3 className="font-semibold">Autorreportes</h3>
+          {period.selfReportWindows.map((w, i) => <div key={i} className="grid gap-1">
+            <span className="break-words">Ventana {i + 1}{w.name && ` · ${sanitizeApiMessage(displayWindowName(w.name))}`}</span>
+            <span className="tnum text-sm text-muted">{date(w.startDate)} – {date(w.endDate)}</span>
+          </div>)}
+        </section>}
         <div className="grid gap-2">
           {(global || user?.alcance.tipo === "IES") &&
             <Button variant="secondary" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}

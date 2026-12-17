@@ -57,7 +57,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
         </div>
 
         <button type="button" onClick={onSearch} aria-keyshortcuts="Control+K Meta+K"
-          className="hidden h-11 w-[min(360px,32vw)] items-center gap-2.5 rounded-full bg-primary-soft px-4 text-left text-[15px] text-faint transition-colors hover:text-muted lg:flex">
+          className="institutional-search hidden h-11 w-[min(360px,32vw)] items-center gap-2.5 rounded-full bg-primary-soft px-4 text-left text-[15px] text-faint transition-colors hover:text-muted lg:flex">
           <Search size={17} aria-hidden />
           <span className="flex-1 truncate">Buscar en Beca de tu Vida</span>
           <kbd className="rounded-[7px] bg-surface px-1.5 py-0.5 text-[12px] text-muted shadow-[0_0_0_.5px_var(--line)]">Ctrl K</kbd>

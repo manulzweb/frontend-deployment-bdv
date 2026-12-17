@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { SearchX, SlidersHorizontal, UserPlus, Users } from "lucide-react";
+import { SearchX, FileSpreadsheet, UserPlus, Users } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { EmptyState, ErrorState, PageHeader, SearchField, Skeleton } from "~/shared/ui/primitives";
 import { StudentDetailDrawer } from "../components/StudentDetailDrawer";
 import { Pager, StudentList, StudentTable } from "../components/StudentDirectory";
 import { StudentFiltersSheet } from "../components/StudentFiltersSheet";
-import { isStudentStatus, STUDENT_STATUS_BADGES, STUDENTS_PAGE_SIZE } from "../constants/status";
-import { useIsDesktop } from "../hooks/useMediaQuery";
+import { isStudentStatus, STUDENT_STATUSES, STUDENT_STATUS_BADGES, STUDENTS_PAGE_SIZE } from "../constants/status";
 import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
+import { SORT_FIELDS, type SortField } from "../types/student.types";
 import type { Student, StudentDirectoryFilters, StudentListResponse } from "../types/student.types";
 import { errorText } from "../utils/errors";
 import { plural } from "../utils/format";
@@ -21,7 +21,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  * URL contract shared with the dashboard and the command palette:
  * `q` search · `status` · `iesId` · `programId` · `cohortYear` · `page` · `ver` (open file).
  */
-type ParamKey = "q" | "status" | "iesId" | "programId" | "cohortYear" | "page" | "ver";
+type ParamKey = "sortBy" | "direction" | "q" | "status" | "iesId" | "programId" | "cohortYear" | "page" | "ver";
 
 function readFilters(params: URLSearchParams): StudentDirectoryFilters {
   const status = params.get("status");
@@ -34,16 +34,29 @@ function readFilters(params: URLSearchParams): StudentDirectoryFilters {
   };
 }
 
-export function StudentsPage() {
+export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolean } = {}) {
   const usuario = useUsuario();
   const isGlobal = usuario?.alcance.tipo === "GLOBAL";
   const scopeIesId = usuario && usuario.alcance.tipo !== "GLOBAL" ? usuario.alcance.iesId ?? "" : "";
   const canManage = usuario?.permisos.includes("estudiantes:gestionar") ?? false;
-  const isDesktop = useIsDesktop();
+  const directory = useRef<HTMLDivElement>(null);
+  const [tableFits, setTableFits] = useState(false);
+  useEffect(() => {
+    if (!directory.current) return;
+    const observer = new ResizeObserver(([entry]) => setTableFits(entry.contentRect.width >= 912));
+    observer.observe(directory.current);
+    return () => observer.disconnect();
+  }, []);
 
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const filters = readFilters(params);
+  if (beneficiaries || filters.status === "ACTIVE") filters.status = "";
+  const sortBy = (Object.keys(SORT_FIELDS) as SortField[]).find(key => key === params.get("sortBy"));
+  const direction = params.get("direction") === "desc" ? "desc" : "asc";
+  const sort = (field: SortField) => update({
+    sortBy: field, direction: sortBy === field && direction === "asc" ? "desc" : "asc", page: null,
+  });
   const pageParam = Number(params.get("page"));
   const page = Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1;
   const verId = params.get("ver");
@@ -82,7 +95,7 @@ export function StudentsPage() {
   const programIesId = isGlobal ? filters.iesId : scopeIesId;
   const programScopeReady = !isGlobal || Boolean(filters.iesId);
   const { programs, programName, loading: programsLoading } =
-    usePrograms(programIesId, Boolean(usuario) && (isDesktop || filtersOpen || Boolean(filters.programId)));
+    usePrograms(programIesId, Boolean(usuario) && (tableFits || sortBy === "program" || filtersOpen || Boolean(filters.programId)));
 
   const [result, setResult] = useState<StudentListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,7 +111,9 @@ export function StudentsPage() {
       search: q || undefined,
       iesId: (isGlobal ? filters.iesId : scopeIesId) || undefined,
       programId: filters.programId || undefined,
-      status: filters.status || undefined,
+      status: beneficiaries ? "ACTIVE" : filters.status || undefined,
+      inactiveOnly: beneficiaries ? undefined : "true",
+      sortBy, direction: sortBy ? direction : undefined,
       cohortYear,
       page,
       limit: STUDENTS_PAGE_SIZE,
@@ -120,7 +135,7 @@ export function StudentsPage() {
       },
     );
     return () => controller.abort();
-  }, [q, isGlobal, scopeIesId, filters.iesId, filters.programId, filters.status, cohortYear, page, revision, update]);
+  }, [beneficiaries, sortBy, direction, q, isGlobal, scopeIesId, filters.iesId, filters.programId, filters.status, cohortYear, page, revision, update]);
 
   // File panel driven by `?ver=`; the last id stays mounted while the panel animates out.
   const [shownId, setShownId] = useState<string | null>(verId);
@@ -140,9 +155,16 @@ export function StudentsPage() {
     });
   };
   const handleUpdated = (updated: Student) => {
+    const leftDirectory = beneficiaries && updated.status !== "ACTIVE";
+    if (leftDirectory) closeStudent();
     setResult((current) => current && {
       ...current,
-      data: current.data.map((student) => (student.id === updated.id ? updated : student)),
+      data: leftDirectory
+        ? current.data.filter(student => student.id !== updated.id)
+        : current.data.map(student => student.id === updated.id ? updated : student),
+      pagination: leftDirectory
+        ? { ...current.pagination, total: Math.max(0, current.pagination.total - 1) }
+        : current.pagination,
     });
     setRevision((value) => value + 1);
   };
@@ -165,31 +187,43 @@ export function StudentsPage() {
   const initialRow = students.find((student) => student.id === shownId);
 
   return (
-    <div className="grid gap-5">
+    <div ref={directory} className="grid min-w-0 grid-cols-1 gap-5 pb-16">
       <PageHeader
-        title="Estudiantes"
-        subtitle={total === null ? "Directorio de beneficiarios del programa." : `${plural(total, "beneficiario")} ${activeFilters || q ? "con estos criterios" : "en tu alcance"}.`}
-        actions={canManage && (
-          <Link to="/beneficiarios" className="btn btn-primary"><UserPlus size={18} aria-hidden />Registrar</Link>
+        title={beneficiaries ? "Beneficiarios" : "Estudiantes"}
+        subtitle={total === null ? (beneficiaries ? "Beneficiarios activos" : "Estudiantes inactivos") : `${plural(total, beneficiaries ? "beneficiario activo" : "estudiante inactivo", beneficiaries ? "beneficiarios activos" : "estudiantes inactivos")} ${activeFilters || q ? "con estos criterios" : "en tu alcance"}.`}
+        actions={beneficiaries && canManage && (
+          <>
+          <Link to="/beneficiarios/cargar-excel" className="btn btn-secondary"><FileSpreadsheet size={18} aria-hidden />Cargar Excel</Link>
+          <Link to="/beneficiarios?registrar=1" className="btn btn-primary"><UserPlus size={18} aria-hidden />Registrar beneficiario</Link>
+          </>
         )}
       />
 
       <div className="grid gap-3">
-        <div className="flex items-center gap-2">
+        <div className={beneficiaries ? "grid min-w-0" : "grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]"}>
           <SearchField className="flex-1" label="Buscar por nombre o documento" placeholder="Nombre o documento"
             value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
-          <button type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog"
-            aria-label={activeFilters ? `Filtros, ${activeFilters} activos` : "Filtros"}
-            className="btn btn-secondary relative shrink-0 px-3.5">
-            <SlidersHorizontal size={18} aria-hidden />
-            <span className="hidden sm:inline">Filtros</span>
-            {activeFilters > 0 && (
-              <span aria-hidden className="tnum grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[12px] leading-5 font-bold text-white">
-                {activeFilters}
-              </span>
-            )}
-          </button>
+          {!beneficiaries && (
+            <select className="input" aria-label="Estado del estudiante" value={filters.status}
+              onChange={(event) => update({ status: event.target.value || null, page: null })}>
+              <option value="">Todos los estados</option>
+              {STUDENT_STATUSES.filter((status) => status !== "ACTIVE").map((status) =>
+                <option key={status} value={status}>{STUDENT_STATUS_BADGES[status].label}</option>)}
+            </select>
+          )}
         </div>
+        {!tableFits && (
+          <div className="flex items-center gap-2">
+            <select className="input min-w-0 flex-1" aria-label="Ordenar por" value={sortBy ?? ""}
+              onChange={e => update({ sortBy: e.target.value, direction: null, page: null })}>
+              <option value="">Nombre</option>
+              {Object.entries(SORT_FIELDS).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+            </select>
+            {sortBy && <button className="btn btn-secondary" aria-label={direction === "asc" ? "Cambiar a orden descendente" : "Cambiar a orden ascendente"} type="button" onClick={() => sort(sortBy)}>
+              {direction === "asc" ? "Ascendente" : "Descendente"}
+            </button>}
+          </div>
+        )}
         {(summary || q) && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[14px] text-muted">
             {summary && <span className="min-w-0">{summary}</span>}
@@ -218,18 +252,18 @@ export function StudentsPage() {
               description="Ningún estudiante coincide con la búsqueda o los filtros."
               action={<button type="button" className="btn btn-secondary" onClick={clearAll}>Limpiar filtros</button>} />
           ) : (
-            <EmptyState icon={<Users size={26} aria-hidden />} title="Aún no hay estudiantes"
-              description="Cuando se registren beneficiarios aparecerán aquí."
-              action={canManage && <Link to="/beneficiarios" className="btn btn-primary">Registrar beneficiario</Link>} />
+            <EmptyState icon={<Users size={26} aria-hidden />} title={beneficiaries ? "Aún no hay beneficiarios activos" : "Aún no hay estudiantes inactivos"}
+              description={beneficiaries ? "Aquí aparecerán los beneficiarios activos." : "Aquí aparecerán los estudiantes inactivos."}
+              action={beneficiaries && canManage && <Link to="/beneficiarios?registrar=1" className="btn btn-primary">Registrar beneficiario</Link>} />
           )}
         </div>
       )}
 
       {result && students.length > 0 && (
-        <div className={`grid gap-4 transition-opacity duration-200 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-          {isDesktop
-            ? <StudentTable students={students} institutionName={nameOf} programName={programName} onOpen={openStudent} />
-            : <StudentList students={students} institutionName={nameOf} programName={programName} onOpen={openStudent} />}
+        <div className={`grid min-w-0 grid-cols-1 gap-4 transition-opacity duration-200 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+          {tableFits
+            ? <StudentTable sortBy={sortBy} direction={direction} onSort={sort} students={students} institutionName={nameOf} programName={programName} onOpen={openStudent} />
+            : <StudentList sortBy={sortBy} students={students} institutionName={nameOf} programName={programName} onOpen={openStudent} />}
           {result.pagination.totalPages > 1 && (
             <Pager pagination={result.pagination} shown={students.length} disabled={loading}
               onPage={(next) => { update({ page: next > 1 ? String(next) : null }); window.scrollTo({ top: 0 }); }} />
@@ -242,13 +276,13 @@ export function StudentsPage() {
         onOpenChange={setFiltersOpen}
         filters={filters}
         onChange={(patch) => update({ ...patch, page: null })}
-        onClear={() => update({ iesId: null, programId: null, status: null, cohortYear: null, page: null })}
+        onClear={() => update({ iesId: null, programId: null, cohortYear: null, page: null })}
         institutions={sortedInstitutions}
         showInstitution={isGlobal}
         programs={programScopeReady ? programs : []}
         programsLoading={programScopeReady && programsLoading}
         programScopeReady={programScopeReady}
-        total={total}
+        total={loading || error ? null : total}
       />
 
       <StudentDetailDrawer
@@ -256,7 +290,7 @@ export function StudentsPage() {
         studentId={shownId}
         initial={initialRow}
         institutionName={nameOf}
-        canManage={canManage}
+        canManage={beneficiaries && canManage}
         onClose={closeStudent}
         onUpdated={handleUpdated}
       />
