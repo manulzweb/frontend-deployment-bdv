@@ -1,0 +1,54 @@
+
+perf /127.0.0.1:4175/login @ 1440px
+  WARN  host CPU load (before/after)               65/13 %        busy host: timing verdicts capped at WARN, rerun when idle
+  PASS  total transfer                             575.6 KiB      html 3K  css 23.3K  js 163.9K  font 52.9K  img 312.6K  other 19.8K
+  PASS  requests                                   26             25 by load
+  PASS  images bytes                               312.6 KiB      4 files
+  PASS  largest image                              265.6 KiB      imgs/magdalena.webp
+  WARN  JS parsed                                  485.1 KiB      15 files, 163.9K gz
+  PASS  CSS                                        23.3 KiB       1 files
+  PASS  font families                              1              volkswagen-serial
+  PASS  font files                                 2              52.9K
+  PASS  font bytes                                 52.9 KiB       
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  PASS  oversized images (natural > 2.2x shown)    0              
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 0              runs 3, 0..3, busy host, max 107ms
+  PASS  blocking time                              0 ms           runs 3, 0..97, busy host ms; at load 0ms
+  PASS  FCP (CPU, relative)                        216 ms         runs 3, 180..1080, busy host
+  PASS  LCP (CPU, relative)                        304 ms         runs 3, 264..1232, busy host, div.river
+  PASS  layout shift                               0.001          runs 3, 0.001..0.001; at load 0.001
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                1 screens      DOM 68 nodes
+
+perf /127.0.0.1:4175/login @ 390px
+  WARN  host CPU load (before/after)               65/13 %        busy host: timing verdicts capped at WARN, rerun when idle
+  PASS  total transfer                             358.6 KiB      html 3K  css 23.3K  js 163.9K  font 52.9K  img 111.9K  other 3.7K
+  PASS  requests                                   25             24 by load
+  PASS  images bytes                               111.9 KiB      4 files
+  PASS  largest image                              64.8 KiB       imgs/magdalena-small.webp
+  WARN  JS parsed                                  485.1 KiB      15 files, 163.9K gz
+  PASS  CSS                                        23.3 KiB       1 files
+  PASS  font families                              1              volkswagen-serial
+  PASS  font files                                 2              52.9K
+  PASS  font bytes                                 52.9 KiB       
+  PASS  images without width+height                0              
+  PASS  below-fold images not lazy                 0              
+  WARN  oversized images (natural > 2.2x shown)    1              sed-320.png 320px for 118
+  PASS  WebGL live at load                         0              
+  PASS  WebGL live at bottom                       0              
+  PASS  WebGL peak live                            0              0 contexts made in all
+  PASS  long tasks                                 0              runs 3, 0..0, busy host, max 0ms
+  PASS  blocking time                              0 ms           runs 3, 0..0, busy host ms; at load 0ms
+  PASS  FCP (CPU, relative)                        176 ms         runs 3, 168..212, busy host
+  PASS  LCP (CPU, relative)                        212 ms         runs 3, 180..240, busy host, div.river
+  PASS  layout shift                               0.000          runs 3, 0.000..0.000; at load 0.000
+  PASS  modules loaded, never mounted              0              
+  PASS  broken requests                            0              
+  PASS  page height                                1 screens      DOM 68 nodes
+
+SUMMARY /127.0.0.1:4175/login: 0 FAIL, 5 WARN  -> WARN

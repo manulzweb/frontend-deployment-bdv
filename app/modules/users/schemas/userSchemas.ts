@@ -50,6 +50,7 @@ export type IesOption = z.infer<typeof iesOptionSchema>;
 export const iesPageSchema = z.object({ data: z.array(iesOptionSchema) });
 
 export const userQuerySchema = z.object({
+  staffOnly: z.literal("true").optional(),
   page: z.number().int().min(1).default(1),
   limit: z.number().int().min(1).max(100).default(20),
   role: userRoleSchema.optional(),
@@ -72,7 +73,7 @@ function scopeIssue(role: AssignableRole, iesId: string): string | null {
 }
 
 export const createUserFormSchema = z.object({
-  email: z.string().trim().toLowerCase().max(254).pipe(z.email("Ingresa un correo válido.")),
+  email: z.string().trim().toLowerCase().max(254, "Máximo 254 caracteres.").pipe(z.email("Ingresa un correo válido.")),
   name: nameSchema,
   role: assignableRoleSchema,
   iesId: iesIdSchema,

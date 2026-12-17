@@ -1,10 +1,10 @@
-import { GradingModelPage } from "~/modules/grading-models/pages/GradingModelPage";
+import { InstitutionGradingModelPage } from "~/modules/grading/pages/InstitutionGradingModelPage";
 import type { Route } from "./+types/institution-grading-model";
 
 export function meta() {
-  return [{ title: "Modelo de calificación | BDV" }];
+  return [{ title: "Modelo de calificación | Beca de tu Vida" }];
 }
 
 export default function InstitutionGradingModel({ params }: Route.ComponentProps) {
-  return <GradingModelPage institutionId={params.id} />;
+  return <InstitutionGradingModelPage key={params.id} iesId={params.id} />;
 }

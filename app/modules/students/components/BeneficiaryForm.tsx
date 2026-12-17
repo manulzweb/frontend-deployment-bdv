@@ -1,325 +1,196 @@
-import { useState, type FormEvent } from "react";
+import { useSingleSubmission } from "~/shared/useSingleSubmission";
+import { toast } from "sonner";
+import { Form, Formik, useField, useFormikContext, type FormikHelpers } from "formik";
+import { AnimatePresence, motion } from "motion/react";
+import { useMemo, type ReactNode } from "react";
+import { ValidationError } from "yup";
 import type { Institution } from "~/modules/institutions/types/institution.types";
-import type { Program } from "~/modules/programs/types/program.types";
-import { ApiError } from "~/shared/api/httpClient";
-import { Modal } from "~/shared/components/Modal";
-import { positiveNumericInputProps } from "~/shared/utils/numericInput";
-import {
-  beneficiaryService,
-  type Registration,
-} from "../services/beneficiaryService";
+import { duration, easeOut } from "~/shared/motion";
+import { Button, FormSection } from "~/shared/ui/primitives";
+import { loadPrograms, usePrograms } from "../hooks/usePrograms";
+import { registrationSchema } from "../schemas/beneficiarySchema";
+import { beneficiaryService, type Registration } from "../services/beneficiaryService";
+import type { Student } from "../types/student.types";
+import { errorText, fieldConflict } from "../utils/errors";
+import { FormField } from "./FormField";
 
-export const primaryButton =
-  "rounded-control bg-primary px-5 py-3 text-sm font-bold text-on-primary disabled:opacity-50 cursor-pointer";
-export const secondaryButton =
-  "rounded-control border border-line bg-surface px-5 py-3 text-sm font-bold text-ink disabled:opacity-50 cursor-pointer";
-const control =
-  "mt-1 block h-11 w-full rounded-control border border-line bg-surface px-3 disabled:opacity-50";
+interface RegistrationValues {
+  iesId: string;
+  programId: string;
+  fullName: string;
+  documentNumber: string;
+  email: string;
+  phone: string;
+  sex: "FEMALE" | "MALE" | "OTHER" | "NOT_REPORTED";
+  originSchool: string;
+  currentSemester: number | "";
+  admissionDate: string;
+  cohortYear: number | "";
+}
 
-const personalFields = [
-  {
-    name: "fullName",
-    label: "Nombre completo",
-    placeholder: "Ej. Mariana Reyes",
-    maxLength: 150,
-  },
-  {
-    name: "documentNumber",
-    label: "Número de documento",
-    placeholder: "Ej. 1000123456",
-    maxLength: 30,
-  },
-  {
-    name: "email",
-    label: "Correo electrónico",
-    placeholder: "Ej. estudiante@correo.com",
-    type: "email",
-    maxLength: 254,
-  },
-  {
-    name: "phone",
-    label: "Teléfono",
-    placeholder: "Ej. 3001234567",
-    type: "tel",
-    pattern: "[+]?[0-9]{7,15}",
-  },
-  {
-    name: "originSchool",
-    label: "Colegio de procedencia",
-    placeholder: "Escribe el nombre del colegio",
-    maxLength: 200,
-  },
-] as const;
+const emptyPerson = {
+  fullName: "", documentNumber: "", email: "", phone: "", originSchool: "",
+  sex: "NOT_REPORTED" as const,
+  currentSemester: 1 as number | "", admissionDate: "",
+};
 
-type Field = keyof Registration;
-type Errors = Partial<Record<Field, string>>;
-
-export function BeneficiaryForm({
-  institutions,
-  programs,
-  onClose,
-  onSaved,
-}: {
-  institutions: Institution[];
-  programs: Program[];
-  onClose: () => void;
-  onSaved: () => void;
+function SelectField({ name, label, hint, disabled, children, onChange }: {
+  name: "iesId" | "programId" | "sex"; label: string; hint?: string; disabled?: boolean; children: ReactNode;
+  onChange?: (value: string) => void;
 }) {
-  const [iesId, setIesId] = useState("");
-  const [programId, setProgramId] = useState("");
-  const [errors, setErrors] = useState<Errors>({});
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-  const options = programs.filter(
-    (item) => item.iesId === iesId && item.active,
+  const [field, meta, helpers] = useField<string>(name);
+  const invalid = Boolean(meta.touched && meta.error);
+  return (
+    <div>
+      <label htmlFor={name} className="field-label">{label}</label>
+      <select {...field} id={name} className="input" disabled={disabled}
+        aria-invalid={invalid} aria-describedby={invalid ? `${name}-error` : hint ? `${name}-hint` : undefined}
+        onChange={(event) => { void helpers.setValue(event.target.value); onChange?.(event.target.value); }}>
+        {children}
+      </select>
+      {invalid ? <p id={`${name}-error`} className="field-error">{meta.error}</p>
+        : hint && <p id={`${name}-hint`} className="field-hint">{hint}</p>}
+    </div>
   );
-  const program = options.find((item) => item.id === programId);
+}
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const read = (field: Field) => String(form.get(field) ?? "").trim();
-    const data: Registration = {
-      fullName: read("fullName"),
-      documentNumber: read("documentNumber"),
-      email: read("email"),
-      phone: read("phone"),
-      originSchool: read("originSchool"),
-      iesId,
-      programId,
-      currentSemester: Number(read("currentSemester")),
-      admissionDate: read("admissionDate"),
-      cohortYear: Number(read("cohortYear")),
-    };
-    const nextErrors: Errors = {};
-    for (const field of personalFields) {
-      if (!data[field.name]) nextErrors[field.name] = "Completa este campo.";
-    }
-    if (!/^\d+$/.test(read("currentSemester")) || data.currentSemester < 1) {
-      nextErrors.currentSemester = "Ingresa un número entero válido mayor o igual a 1.";
-    }
-    if (!/^\d{4}$/.test(read("cohortYear")) || data.cohortYear < 1900 || data.cohortYear > 9999) {
-      nextErrors.cohortYear = "Ingresa un año válido de 4 dígitos.";
-    }
-    if (!iesId) nextErrors.iesId = "Selecciona una institución.";
-    if (!program)
-      nextErrors.programId = "Selecciona un programa de la institución.";
-    setErrors(nextErrors);
-    setError("");
-    if (Object.keys(nextErrors).length) return;
-    setPending(true);
-    try {
-      await beneficiaryService.create(data);
-      onSaved();
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "No se pudo registrar el beneficiario.";
-      if (
-        error instanceof ApiError &&
-        error.status === 409 &&
-        /document/i.test(message)
-      ) {
-        setErrors({ documentNumber: "El documento ya está registrado." });
-      } else if (
-        error instanceof ApiError &&
-        error.status === 409 &&
-        /email|e-mail/i.test(message)
-      ) {
-        setErrors({ email: "El correo ya está registrado." });
-      } else if (error instanceof ApiError && /semester/i.test(message)) {
-        setErrors({ currentSemester: message });
-      } else {
-        setError(message);
-      }
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const fieldError = (field: Field) =>
-    errors[field] && (
-      <span
-        id={field + "-error"}
-        role="alert"
-        className="mt-1 block text-danger-ink"
-      >
-        {errors[field]}
-      </span>
-    );
-  const accessibility = (field: Field) => ({
-    "aria-invalid": Boolean(errors[field]),
-    "aria-describedby": errors[field] ? field + "-error" : undefined,
-  });
+/** Institution → program: the program list depends on the IES (`GET /programs?iesId=`). */
+function PlacementSection({ institutions, scopeIesId, institutionName }: {
+  institutions: Institution[]; scopeIesId: string | null; institutionName: (id: string) => string;
+}) {
+  const { values, setFieldValue, setFieldTouched } = useFormikContext<RegistrationValues>();
+  const { programs, loading, error } = usePrograms(values.iesId, Boolean(values.iesId));
+  const active = programs.filter((program) => program.active);
 
   return (
-    <Modal
-      isOpen
-      title="Nuevo beneficiario"
-      description="Registra los datos personales y académicos del estudiante."
-      onClose={() => {
-        if (!pending) onClose();
-      }}
-      wide
-    >
-      <form onSubmit={submit} className="space-y-5">
-        <fieldset
-          disabled={pending}
-          className="grid gap-x-5 gap-y-3 sm:grid-cols-2"
-        >
-          <legend className="mb-3 font-display text-xl font-semibold">
-            Datos personales
-          </legend>
-          {personalFields.map(({ name, label, placeholder, ...props }) => (
-            <label
-              key={name}
-              className={
-                "text-sm " + (name === "originSchool" ? "sm:col-span-2" : "")
-              }
-            >
-              {label}
-              <input
-                {...props}
-                {...accessibility(name)}
-                name={name}
-                placeholder={placeholder}
-                required
-                className={control}
-              />
-              {fieldError(name)}
-            </label>
-          ))}
-        </fieldset>
-        <div className="border-t border-line" />
-        <fieldset disabled={pending} className="space-y-3">
-          <legend className="mb-3 font-display text-xl font-semibold">
-            Datos académicos
-          </legend>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5">
-            <label className="text-sm">
-              Institución de educación superior
-              <select
-                {...accessibility("iesId")}
-                value={iesId}
-                required
-                className={control}
-                onChange={(event) => {
-                  setIesId(event.target.value);
-                  setProgramId("");
-                  setErrors((previous) => ({
-                    ...previous,
-                    iesId: undefined,
-                    programId: undefined,
-                    currentSemester: undefined,
-                  }));
-                }}
-              >
-                <option value="">Selecciona una institución</option>
-                {institutions.map((ies) => (
-                  <option key={ies.id} value={ies.id}>
-                    {ies.name}
-                  </option>
-                ))}
-              </select>
-              {fieldError("iesId")}
-            </label>
-            <label className="text-sm">
-              Programa académico
-              <select
-                {...accessibility("programId")}
-                value={programId}
-                required
-                disabled={!iesId || !options.length}
-                className={control}
-                onChange={(event) => setProgramId(event.target.value)}
-              >
-                <option value="">
-                  {!iesId
-                    ? "Selecciona primero una institución"
-                    : options.length
-                      ? "Selecciona un programa"
-                      : "Sin programas activos"}
-                </option>
-                {options.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              {fieldError("programId")}
-            </label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3 sm:gap-x-5">
-            <label className="text-sm">
-              Semestre actual
-              <input
-                {...accessibility("currentSemester")}
-                name="currentSemester"
-                type="number"
-                min={1}
-                max={program?.durationSemesters}
-                step={1}
-                {...positiveNumericInputProps({ allowDecimal: false })}
-                placeholder="Ej. 1"
-                required
-                className={control}
-              />
-              {fieldError("currentSemester")}
-            </label>
-            <label className="text-sm">
-              Fecha de ingreso
-              <input
-                {...accessibility("admissionDate")}
-                name="admissionDate"
-                type="date"
-                required
-                className={control}
-              />
-              {fieldError("admissionDate")}
-            </label>
-            <label className="text-sm">
-              Año de convocatoria
-              <input
-                {...accessibility("cohortYear")}
-                name="cohortYear"
-                type="number"
-                min={1900}
-                max={9999}
-                step={1}
-                {...positiveNumericInputProps({ allowDecimal: false })}
-                placeholder="Ej. 2026"
-                required
-                className={control}
-              />
-              {fieldError("cohortYear")}
-            </label>
-          </div>
-        </fieldset>
-        <p className="text-sm text-muted">Todos los campos son obligatorios.</p>
-        {error && (
-          <p role="alert" className="text-sm text-danger-ink">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-3 border-t border-line pt-5">
-          <button
-            type="button"
-            className={secondaryButton}
-            onClick={onClose}
-            disabled={pending}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className={primaryButton}
-            disabled={pending || !program}
-          >
-            {pending ? "Registrando…" : "Registrar beneficiario"}
-          </button>
+    <FormSection title="Institución y programa" description="Define dónde estudia el beneficiario.">
+      {scopeIesId ? (
+        <div>
+          <p className="field-label">Institución (IES)</p>
+          <p className="text-[16px] text-ink">{institutionName(scopeIesId)}</p>
         </div>
-      </form>
-    </Modal>
+      ) : (
+        <SelectField name="iesId" label="Institución (IES)"
+          onChange={() => { void setFieldValue("programId", ""); void setFieldTouched("programId", false, false); }}>
+          <option value="">Selecciona una institución</option>
+          {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
+        </SelectField>
+      )}
+      <SelectField name="programId" label="Programa académico" disabled={!values.iesId || loading || active.length === 0}
+        hint={error || (!values.iesId ? "Elige primero la institución." : !loading && active.length === 0 ? "Esta institución no tiene programas activos." : undefined)}>
+        <option value="">{loading ? "Cargando programas…" : "Selecciona un programa"}</option>
+        {active.map((program) => <option key={program.id} value={program.id}>{program.name}</option>)}
+      </SelectField>
+    </FormSection>
+  );
+}
+
+/**
+ * Registration of one beneficiary (`POST /beneficiaries`), disclosed step by step:
+ * placement first, then the person and their admission. Inline validation mirrors the contract.
+ */
+export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onSaved }: {
+  institutions: Institution[];
+  /** IES of an operator with IES scope: fixed, not chosen. */
+  scopeIesId: string | null;
+  institutionName: (id: string) => string;
+  onSaved: (student: Student) => void;
+}) {
+  const submitOnce = useSingleSubmission();
+  const initialValues: RegistrationValues = useMemo(() => ({
+    iesId: scopeIesId ?? "",
+    programId: "",
+    ...emptyPerson,
+    cohortYear: new Date().getFullYear(),
+  }), [scopeIesId]);
+
+  return (
+    <Formik<RegistrationValues>
+      initialValues={initialValues}
+      enableReinitialize
+      validate={async (values) => {
+        // The semester limit is the chosen program's duration (cached catalog, no extra request).
+        const programs = values.iesId ? await loadPrograms(values.iesId).catch(() => []) : [];
+        const maxSemester = programs.find((program) => program.id === values.programId)?.durationSemesters;
+        try {
+          await registrationSchema(maxSemester).validate(values, { abortEarly: false });
+          return {};
+        } catch (error) {
+          const errors: Record<string, string> = {};
+          if (error instanceof ValidationError) {
+            for (const issue of error.inner) if (issue.path && !errors[issue.path]) errors[issue.path] = issue.message;
+          }
+          return errors;
+        }
+      }}
+      onSubmit={(values, helpers: FormikHelpers<RegistrationValues>) => submitOnce(async () => {
+        const data: Registration = {
+          fullName: values.fullName.trim(),
+          documentNumber: values.documentNumber.trim(),
+          email: values.email.trim(),
+          phone: values.phone.trim(),
+          sex: values.sex,
+          originSchool: values.originSchool.trim(),
+          iesId: values.iesId,
+          programId: values.programId,
+          currentSemester: Number(values.currentSemester),
+          admissionDate: values.admissionDate,
+          cohortYear: Number(values.cohortYear),
+        };
+        try {
+          const created = await beneficiaryService.create(data);
+          // Keep the placement and cohort: consecutive registrations usually share them.
+          helpers.resetForm({ values: { ...values, ...emptyPerson } });
+          onSaved(created);
+        } catch (error) {
+          const conflict = fieldConflict(error);
+          if (conflict) helpers.setFieldError(conflict.field, conflict.message);
+          else toast.error(errorText(error, "No se pudo registrar el beneficiario."));
+        }
+      })}
+    >
+      {({ values, isSubmitting }) => (
+        <Form noValidate className="grid max-w-[760px] gap-5">
+          <fieldset disabled={isSubmitting} className="contents">
+            <PlacementSection institutions={institutions} scopeIesId={scopeIesId} institutionName={institutionName} />
+            <AnimatePresence initial={false}>
+              {values.programId && (
+                <motion.div key="person" className="grid gap-5"
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  transition={{ duration: duration.medium, ease: easeOut }}>
+                  <FormSection title="Datos personales">
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <FormField name="fullName" label="Nombre completo" autoComplete="off" maxLength={150} className="sm:col-span-2" />
+                      <FormField name="documentNumber" label="Número de documento" inputMode="numeric" autoComplete="off" maxLength={30} />
+                      <FormField name="phone" label="Teléfono" type="tel" inputMode="tel" maxLength={16} hint="Entre 7 y 15 dígitos; puede iniciar con +." />
+                      <SelectField name="sex" label="Sexo">
+                        <option value="FEMALE">Femenino</option><option value="MALE">Masculino</option>
+                        <option value="OTHER">Otro</option><option value="NOT_REPORTED">Sin informar</option>
+                      </SelectField>
+                      <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="off" maxLength={254} className="sm:col-span-2" />
+                      <FormField name="originSchool" label="Colegio de procedencia" maxLength={200} className="sm:col-span-2" />
+                    </div>
+                  </FormSection>
+                  <FormSection title="Ingreso al programa">
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <FormField name="currentSemester" label="Semestre actual" type="number" inputMode="numeric" min={1} />
+                      <FormField name="admissionDate" label="Fecha de ingreso" type="date" />
+                      <FormField name="cohortYear" label="Convocatoria" type="number" inputMode="numeric" min={1900} max={9999} hint="Año de la convocatoria." />
+                    </div>
+                  </FormSection>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </fieldset>
+          {values.programId && (
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
+                {isSubmitting ? "Registrando…" : "Registrar beneficiario"}
+              </Button>
+            </div>
+          )}
+        </Form>
+      )}
+    </Formik>
   );
 }

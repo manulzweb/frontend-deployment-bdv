@@ -1,6 +1,33 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { institutionService } from "../services/institutionService";
 import type { Institution } from "../types/institution.types";
+import { onSesionCambia } from "~/features/auth/auth";
+
+/**
+ * Shared catalog: every screen that needs IES names reuses one request instead of
+ * downloading every page again (bursts of these triggered the backend's 429 limit).
+ */
+const CACHE_TTL_MS = 60_000;
+let cache: { at: number; list: Institution[] } | null = null;
+let pending: Promise<Institution[]> | null = null;
+
+export function loadInstitutions(force = false): Promise<Institution[]> {
+  if (!force && cache && Date.now() - cache.at < CACHE_TTL_MS) return Promise.resolve(cache.list);
+  if (pending) return pending;
+  const request: Promise<Institution[]> = institutionService.getAll()
+    .then((list) => {
+      if (pending === request) cache = { at: Date.now(), list };
+      return list;
+    })
+    .finally(() => { if (pending === request) pending = null; });
+  pending = request;
+  return request;
+}
+
+/** Call after creating or editing an IES so the next read is fresh. */
+export function invalidateInstitutions() { cache = null; pending = null; }
+
+if (typeof window !== "undefined") onSesionCambia((usuario) => { if (!usuario) invalidateInstitutions(); });
 
 /**
  * IES visible to the user, and their names by id, so views never show a raw id.
@@ -17,7 +44,7 @@ export function useInstitutions(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    institutionService.getAll().then(
+    loadInstitutions().then(
       (list) => {
         if (!active) return;
         setInstitutions(list);

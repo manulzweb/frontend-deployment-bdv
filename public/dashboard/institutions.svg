@@ -1,7 +1,7 @@
 <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="14.5835" height="14.5833" viewBox="0 0 14.5835 14.5833" fill="none" xmlns="http://www.w3.org/2000/svg">
 <g id="university">
-<path id="Vector" d="M0.800066 4.91667L7.29173 0.8L13.7834 4.91667H0.800066Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#AEC7D7"/>
-<path id="Vector_2" d="M2.54173 4.91667V12.0417M7.29173 4.91667V12.0417M12.0417 4.91667V12.0417" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#AEC7D7"/>
-<path id="Vector_3" d="M1.59173 12.0417H12.9917M0.800066 13.7833H13.7834" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#AEC7D7"/>
+<path id="Vector" d="M0.800066 4.91667L7.29173 0.8L13.7834 4.91667H0.800066Z" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#001C33"/>
+<path id="Vector_2" d="M2.54173 4.91667V12.0417M7.29173 4.91667V12.0417M12.0417 4.91667V12.0417" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#001C33"/>
+<path id="Vector_3" d="M1.59173 12.0417H12.9917M0.800066 13.7833H13.7834" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#001C33"/>
 </g>
 </svg>

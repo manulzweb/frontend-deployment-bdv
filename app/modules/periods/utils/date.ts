@@ -28,3 +28,14 @@ export function formatDisplayDate(value?: string | null): string {
   const [year, month, dayOfMonth] = day.split("-");
   return `${dayOfMonth}/${month}/${year}`;
 }
+
+const monthLabels = new Map(Array.from({ length: 12 }, (_, month) => {
+  const date = new Date(2026, month, 15);
+  const label = date.toLocaleDateString("es-CO", { month: "long" });
+  return [date.toLocaleDateString("en-US", { month: "long" }).toLowerCase(), label[0].toUpperCase() + label.slice(1)] as const;
+}));
+
+/** Translate standalone month names only, preserving custom window titles. */
+export function displayWindowName(name: string): string {
+  return monthLabels.get(name.trim().toLowerCase()) ?? name;
+}

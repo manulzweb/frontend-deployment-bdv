@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { passwordChecks, passwordScore, validPassword, resetPassword } from "../features/auth/auth";
@@ -13,14 +14,17 @@ export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const score = passwordScore(password);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!token || !validPassword(password) || password !== confirmation) return;
-    setBusy(true); setError("");
-    try { await resetPassword(token, password); navigate("/login", { replace: true, state: { passwordReset: true } }); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudo cambiar la contraseña."); }
+    setBusy(true);
+    try {
+      await resetPassword(token, password);
+      toast.success("Contraseña actualizada", { description: "Inicia sesión con tu nueva contraseña." });
+      navigate("/login", { replace: true });
+    }
+    catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo cambiar la contraseña."); }
     finally { setBusy(false); }
   }
   return <AuthLayout title="Cambiar contraseña" description="Crea una contraseña segura para tu cuenta.">
@@ -38,7 +42,6 @@ export default function ResetPassword() {
       </ul>
       <PasswordField id="confirm-password" label="Confirmar contraseña" value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       {confirmation && password !== confirmation && <p className="form-error" role="alert">Las contraseñas no coinciden.</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
       <button className="submit-button" disabled={busy || !token || !validPassword(password) || password !== confirmation}>Cambiar contraseña</button>
       <BackToLogin />
     </form>

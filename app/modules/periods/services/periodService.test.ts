@@ -61,3 +61,20 @@ describe("periodService.getAll (GET /api/v1/academic-periods paginado)", () => {
     await expect((await loadService()).getAll()).rejects.toMatchObject({ message: expect.stringContaining("formato esperado") });
   });
 });
+
+it.each([undefined, "Terminó el registro de notas"])("solicita el cierre de la IES con motivo opcional", async reason => {
+  let body: unknown;
+  const requests: string[] = [];
+  globalThis.fetch = vi.fn(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/auth/refresh")) return json(200, { token: "t" });
+    if (url.endsWith("/csrf-token")) return json(200, { csrfToken: "token" });
+    requests.push(url);
+    expect(init?.method).toBe("POST");
+    body = JSON.parse(String(init?.body));
+    return json(200, { closed: false });
+  });
+  await (await loadService()).requestClosure("periodo", "ies", reason);
+  expect(requests).toEqual([API + "/academic-periods/periodo/ies/ies/request-closure"]);
+  expect(body).toEqual(reason ? { reason } : {});
+});

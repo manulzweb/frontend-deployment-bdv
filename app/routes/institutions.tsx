@@ -1,10 +1,20 @@
-import { iesDelUsuario } from "~/features/auth/rbac";
+﻿import { Navigate } from "react-router";
 import { useUsuario } from "~/features/auth/session";
 import { InstitutionsPage } from "~/modules/institutions/pages/InstitutionsPage";
+import { EmptyState } from "~/shared/ui/primitives";
+
+export function meta() {
+  return [{ title: "Instituciones | BDV" }];
+}
 
 export default function InstitutionsRoute() {
   const user = useUsuario();
-  // El alcance (no los permisos) decide la vista: alcance global ve el directorio completo.
-  const userRole = iesDelUsuario(user) ? "OPERADOR_IES" : "ADMIN";
-  return <InstitutionsPage userRole={userRole} userInstitutionId={iesDelUsuario(user)} />;
+  if (!user) return null;
+  if (user.alcance.tipo !== "GLOBAL") {
+    return user.alcance.iesId
+      ? <Navigate replace to={`/instituciones/${encodeURIComponent(user.alcance.iesId)}/programas`} />
+      : <EmptyState title="No tienes una institución asignada" />;
+  }
+  return <InstitutionsPage />;
 }
+

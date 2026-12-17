@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { meAdmin, meEstudiante, meOperador } from "./__fixtures__/me";
+import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
 import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeNavegar, puedeVerIes } from "./rbac";
 import { usuarioSchema } from "./schemas";
 
@@ -8,16 +8,9 @@ const operador = usuarioSchema.parse(meOperador);
 const estudiante = usuarioSchema.parse(meEstudiante);
 
 describe("menú sin permisos", () => {
-  it("muestra todas las secciones y cada una abre una ruta del panel", () => {
-    const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].map((item) => item.to);
-    expect(rutas).toEqual([
-      "/", "/admisiones", "/estudiantes", "/beneficiarios", "/seguimiento", "/plan-de-condonacion", "/reportes",
-      "/instituciones", "/periods", "/usuarios", "/bitacora", "/configuracion",
-    ]);
-  });
-
-  it("ya no incluye Entrevistas", () => {
-    expect(NAVEGACION.map((item) => item.label)).not.toContain("Entrevistas");
+  it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
+    const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 
@@ -26,10 +19,11 @@ describe("destino de retorno después del login", () => {
     "/", "/usuarios", "/periods", "/estudiantes", "/beneficiarios",
     "/bitacora", "/instituciones", "/instituciones/ies-1/programas",
     "/instituciones/ies-1/modelo", "/beneficiarios/cargar-excel",
-    "/admisiones", "/seguimiento", "/plan-de-condonacion", "/reportes", "/configuracion",
-  ])("acepta %s con sesión independientemente del rol", (ruta) => {
+  ])("evalúa %s según los permisos de la sesión", (ruta) => {
     for (const usuario of [admin, operador, estudiante]) {
-      expect(puedeNavegar(usuario, ruta)).toBe(true);
+      const restricted = (ruta === "/usuarios" || ruta === "/bitacora") && usuario !== admin;
+      const registration = ruta.startsWith("/beneficiarios") && usuario === estudiante;
+      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !registration);
     }
     expect(puedeNavegar(null, ruta)).toBe(false);
   });
@@ -60,4 +54,19 @@ describe("iniciales", () => {
     expect(iniciales("Daniela Pérez Gómez")).toBe("DP");
     expect(iniciales("  ")).toBe("?");
   });
+});
+
+it("bloquea enlaces directos a programas y modelos de otra IES para el operador", () => {
+  for (const vista of ["programas", "modelo"]) {
+    expect(puedeNavegar(operador, "/instituciones/otra/" + vista)).toBe(false);
+    expect(puedeNavegar(operador, "/instituciones/ies-1/" + vista)).toBe(true);
+  }
+});
+
+it("permite al supervisor consultar sin importar ni gestionar", () => {
+  const supervisor = usuarioSchema.parse(meSupervisor);
+  expect(puedeNavegar(supervisor, "/estudiantes")).toBe(true);
+  expect(puedeNavegar(supervisor, "/beneficiarios")).toBe(true);
+  expect(puedeNavegar(supervisor, "/beneficiarios/cargar-excel")).toBe(false);
+  expect(supervisor.permisos).not.toContain("estudiantes:gestionar");
 });

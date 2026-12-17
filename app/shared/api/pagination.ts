@@ -33,6 +33,7 @@ export async function fetchAllPages<T extends z.ZodTypeAny>(
   item: T,
   recurso: string,
   filters: Record<string, string | undefined> = {},
+  signal?: AbortSignal,
 ): Promise<z.output<T>[]> {
   const items: z.output<T>[] = [];
   for (let page = 1; ; page++) {
@@ -40,7 +41,7 @@ export async function fetchAllPages<T extends z.ZodTypeAny>(
     for (const [key, value] of Object.entries(filters)) {
       if (value?.trim()) params.append(key, value.trim());
     }
-    const { data, meta } = parsePage(item, await httpClient.get<unknown>(`${endpoint}?${params}`), recurso);
+    const { data, meta } = parsePage(item, await httpClient.get<unknown>(`${endpoint}?${params}`, { signal }), recurso);
     items.push(...data);
     if (!meta.hasNext) return items;
   }

@@ -13,7 +13,7 @@ export const rolSchema = z.enum(ROLES);
 export type Rol = z.infer<typeof rolSchema>;
 
 export const PERMISOS = [
-  "ies:configurar", "modelo:configurar", "estudiantes:gestionar",
+  "ies:configurar", "modelo:configurar", "estudiantes:consultar", "estudiantes:gestionar",
   "ficha:registrar", "ficha:revisar", "periodo:cierre:solicitar",
   "periodo:cierre:aprobar", "periodo:reabrir", "promocion:ejecutar",
   "promocion:aprobar-excepcion", "autorreporte:diligenciar",
@@ -28,6 +28,7 @@ export type Permiso = z.infer<typeof permisoSchema>;
 export const PERMISO_DESDE_INGLES: Record<string, Permiso> = {
   "ies:configure": "ies:configurar",
   "grading-model:configure": "modelo:configurar",
+  "students:view": "estudiantes:consultar",
   "students:manage": "estudiantes:gestionar",
   "tracking-record:create": "ficha:registrar",
   "tracking-record:review": "ficha:revisar",

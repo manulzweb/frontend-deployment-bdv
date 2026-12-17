@@ -1,16 +1,17 @@
+import { toast } from "sonner";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { login } from "../features/auth/auth";
 import { puedeNavegar } from "../features/auth/rbac";
 import { loginFormSchema } from "../features/auth/schemas";
-import { AuthLayout, PasswordField } from "../features/auth/components/auth-layout";
+import { AuthLayout, PasswordField, EmailField } from "../features/auth/components/auth-layout";
 
 export function meta() { return [{ title: "Iniciar sesión | Beca de tu Vida" }]; }
 
 export default function Login() {
   const navigate = useNavigate();
-  const state = useLocation().state as { passwordReset?: boolean; from?: string } | null;
-  const passwordReset = Boolean(state?.passwordReset);
+  const state = useLocation().state as { from?: string } | null;
   // Solo rutas internas del panel: evita redirecciones abiertas.
   const destino = state?.from?.startsWith("/") && !state.from.startsWith("//") ? state.from : "/";
   const [email, setEmail] = useState("");
@@ -26,24 +27,37 @@ export default function Login() {
     setLoading(true);
     try {
       const usuario = await login(form.data.email, form.data.password, form.data.rememberMe);
+      toast.success("Sesión iniciada");
       // Vuelve a la ruta pedida solo si este usuario puede verla; si no, al Inicio.
       navigate(puedeNavegar(usuario, destino) ? destino : "/", { replace: true });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "No fue posible iniciar sesión."); }
+    } catch (cause) { toast.error(cause instanceof Error ? cause.message : "No fue posible iniciar sesión."); }
     finally { setLoading(false); }
   }
 
-  return <AuthLayout title="Iniciar sesión" description="Ingresa tus datos para acceder a la plataforma.">
-      <form className="alternative-login-form" onSubmit={submit}>
-        <div className="alternative-fields">
-          <div className="login-input-wrap"><img src="/imgs/user.svg" alt="" /><input type="email" aria-label="Correo institucional" autoComplete="email" placeholder="Ingresa tu email" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
-          <PasswordField id="login-password" label="" value={password} onChange={setPassword} />
+  return (
+    <AuthLayout centered title="Iniciar sesión" description="Ingresa tus datos para acceder a la plataforma.">
+      <form className="login-form" onSubmit={submit} noValidate aria-busy={loading}>
+        <EmailField value={email} onChange={setEmail} />
+        <PasswordField id="login-password" label="Contraseña" value={password} onChange={setPassword} />
+
+        <div className="preferences">
+          <label className="remember">
+            <input type="checkbox" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} />
+            <span>Mantener sesión</span>
+          </label>
+          <Link to="/forgot-password" className="text-link">¿Olvidaste tu contraseña?</Link>
         </div>
-        <div className="alternative-recovery"><Link to="/forgot-password">¿Olvidaste tu contraseña?</Link></div>
-        <label className="remember-label"><input type="checkbox" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} /><span className="custom-checkbox"><img src="/imgs/check.svg" alt="" /></span><span>Mantener mi sesión iniciada</span></label>
-        {passwordReset && !error && <p className="form-success" role="status">Tu contraseña se cambió correctamente. Inicia sesión con la nueva contraseña.</p>}
+
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="submit-button" type="submit" disabled={loading}>Ingresar</button>
-        <p className="login-help">¿Necesitas ayuda? <Link to="/help">Contactar soporte</Link></p>
+
+        <button className="submit-button" type="submit" disabled={loading}>
+          {loading
+            ? <><LoaderCircle className="spin" size={19} aria-hidden />Ingresando…</>
+            : <>Ingresar<ArrowRight className="submit-arrow" size={19} aria-hidden /></>}
+        </button>
+
+        <p className="login-help">¿Necesitas ayuda? <Link to="/help" className="text-link">Ver ayuda</Link></p>
       </form>
-  </AuthLayout>;
+    </AuthLayout>
+  );
 }

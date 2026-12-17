@@ -19,14 +19,10 @@ export default [
         route(":id/programas", "routes/institution-programs.tsx"),
         route(":id/modelo", "routes/institution-grading-model.tsx"),
       ]),
+      route("modelos", "routes/grading-models.tsx"),
+      route("modelos/:id", "routes/grading-model-detail.tsx"),
       route("bitacora", "routes/audit.tsx"),
       route("periods", "routes/periods.tsx"),
-      // Módulos sin backend todavía: cada uno abre su página "En construcción".
-      route("admisiones", "routes/under-construction.tsx", { id: "admisiones" }),
-      route("seguimiento", "routes/under-construction.tsx", { id: "seguimiento" }),
-      route("plan-de-condonacion", "routes/under-construction.tsx", { id: "plan-de-condonacion" }),
-      route("reportes", "routes/under-construction.tsx", { id: "reportes" }),
-      route("configuracion", "routes/under-construction.tsx", { id: "configuracion" }),
     ]),
   ]),
 ] satisfies RouteConfig;

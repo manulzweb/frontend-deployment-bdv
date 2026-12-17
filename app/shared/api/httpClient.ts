@@ -15,6 +15,10 @@ export class ApiError extends Error {
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
+export function maskUuids(text: string): string {
+  return text.replace(new RegExp(UUID, "gi"), "[identificador]");
+}
+
 const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/is not ready to register beneficiaries/i, "La institución aún se está preparando para recibir beneficiarios. Intenta de nuevo en unos segundos."],
   [/^Program ".*" does not exist in IES/i, "El programa no pertenece a la institución seleccionada."],

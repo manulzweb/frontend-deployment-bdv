@@ -1,241 +1,177 @@
-import {
-  ErrorMessage,
-  Field,
-  FieldArray,
-  Form,
-  Formik,
-  type FormikHelpers,
-} from "formik";
-import { Plus, Trash2 } from "lucide-react";
-import { ApiError } from "~/shared/api/httpClient";
+import { useState } from "react";
+import { useCalendarOptions } from "../utils/useCalendarOptions";
+import { useFormikContext, FieldArray, Form, Formik, useField } from "formik";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { ApiError, sanitizeApiMessage } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
+import { Button, FormSection } from "~/shared/ui/primitives";
+import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { periodValidationSchema } from "../schemas/periodSchema";
 import { periodService } from "../services/periodService";
-import type {
-  AcademicPeriod,
-  DateWindow,
-  DateWindowFormValues,
-  PeriodFormValues,
-  PeriodPayload,
-} from "../types/period.types";
-import { toDateInputValue } from "../utils/date";
+import type { AcademicPeriod, DateWindow, DateWindowFormValues, PeriodFormValues } from "../types/period.types";
+import { toDateInputValue as day } from "../utils/date";
+import { periodError } from "./PeriodData";
 
-interface PeriodFormModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  period: AcademicPeriod | null;
+function Input({ name, label, limit }: { name: string; label: string; limit?: number }) {
+  const [field, meta] = useField<string>(name);
+  const error = meta.touched && meta.error;
+  return <label className="grid min-w-0 content-start gap-1">
+    <span className="field-label">{label}</span>
+    <input {...field} type={limit ? "text" : "date"} maxLength={limit} className="input min-w-0" aria-invalid={!!error} />
+    {error && <span role="alert" className="field-error">{error}</span>}
+  </label>;
 }
 
-const INPUT_CLASS =
-  "w-full rounded-control border border-line bg-canvas px-3.5 py-2 text-sm text-ink placeholder:text-muted focus:border-secondary focus:outline-none";
-
-const EMPTY_WINDOW: DateWindowFormValues = { name: "", startDate: "", endDate: "" };
-
-function DateField({ name, label }: { name: string; label: string }) {
-  return (
-    <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-ink">
-        {label}
-      </label>
-      <Field id={name} name={name} type="date" className={INPUT_CLASS} />
-      <ErrorMessage name={name} component="p" className="mt-1 text-xs text-danger-ink" />
-    </div>
-  );
+function windows(values: DateWindow[] = []) {
+  return values.map(original => ({
+    original, modelId: original.modelId, iesId: original.iesId, name: sanitizeApiMessage(original.name ?? ""), cutoffOrder: original.cutoffOrder,
+    startDate: day(original.startDate), endDate: day(original.endDate),
+  }));
 }
 
-function toWindowValues(windows: DateWindow[] | undefined): DateWindowFormValues[] {
-  return [...(windows ?? [])]
-    .sort((a, b) => (a.cutoffOrder ?? 0) - (b.cutoffOrder ?? 0))
-    .map((w) => ({
-      name: w.name ?? "",
-      startDate: toDateInputValue(w.startDate),
-      endDate: toDateInputValue(w.endDate),
-    }));
+function preserve(value: string, original?: string) {
+  return original && day(original) === value ? original : value;
 }
 
-function toPayload(values: PeriodFormValues): PeriodPayload {
-  const window = (w: DateWindowFormValues) => ({
-    ...(w.name.trim() ? { name: w.name.trim() } : {}),
-    startDate: w.startDate,
-    endDate: w.endDate,
-  });
+function serialize(w: DateWindowFormValues) {
+  const name = w.name === sanitizeApiMessage(w.original?.name ?? "") ? w.original?.name : w.name.trim();
   return {
-    code: values.code.trim(),
-    startDate: values.startDate,
-    endDate: values.endDate,
-    gradeDeadline: values.gradeDeadline,
-    // The order of the list is the order of the cut-offs.
-    gradeCutoffWindows: values.gradeCutoffWindows.map((w, i) => ({ ...window(w), cutoffOrder: i + 1 })),
-    selfReportWindows: values.selfReportWindows.map(window),
+    ...(name && { name }),
+    ...(w.modelId && { modelId: w.modelId, iesId: w.iesId || undefined }),
+    ...(w.cutoffOrder && { cutoffOrder: w.cutoffOrder }),
+    startDate: preserve(w.startDate, w.original?.startDate),
+    endDate: preserve(w.endDate, w.original?.endDate),
   };
 }
 
-interface WindowListProps {
-  name: "gradeCutoffWindows" | "selfReportWindows";
-  legend: string;
-  itemLabel: (index: number) => string;
-  windows: DateWindowFormValues[];
-}
-
-function WindowList({ name, legend, itemLabel, windows }: WindowListProps) {
-  return (
-    <fieldset className="space-y-3 rounded-control border border-line bg-primary-soft/20 p-3">
-      <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-muted">{legend}</legend>
-      <FieldArray name={name}>
-        {({ push, remove }) => (
-          <>
-            {windows.length === 0 && <p className="text-xs text-muted">Sin ventanas definidas.</p>}
-            {windows.map((_, index) => (
-              <div key={index} className="space-y-2 rounded-control border border-line bg-surface p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">{itemLabel(index)}</span>
-                  <button
-                    type="button"
-                    onClick={() => remove(index)}
-                    aria-label={`Quitar ${itemLabel(index).toLowerCase()}`}
-                    className="inline-flex items-center gap-1 text-xs text-danger-ink hover:underline"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Quitar
-                  </button>
-                </div>
-                <Field
-                  name={`${name}.${index}.name`}
-                  aria-label={`Nombre de ${itemLabel(index).toLowerCase()}`}
-                  placeholder="Nombre (opcional)"
-                  className={INPUT_CLASS}
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <DateField name={`${name}.${index}.startDate`} label="Inicio" />
-                  <DateField name={`${name}.${index}.endDate`} label="Fin" />
-                </div>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => push({ ...EMPTY_WINDOW })}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-success-ink hover:underline"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Agregar ventana
-            </button>
-          </>
-        )}
-      </FieldArray>
-    </fieldset>
-  );
-}
-
-export function PeriodFormModal({ isOpen, onClose, onSuccess, period }: PeriodFormModalProps) {
-  const isEditing = Boolean(period);
-
-  const initialValues: PeriodFormValues = {
-    code: period?.code ?? "",
-    startDate: toDateInputValue(period?.startDate),
-    endDate: toDateInputValue(period?.endDate),
-    gradeDeadline: toDateInputValue(period?.gradeDeadline),
-    gradeCutoffWindows: toWindowValues(period?.gradeCutoffWindows),
-    selfReportWindows: toWindowValues(period?.selfReportWindows),
-  };
-
-  const handleSubmit = async (
-    values: PeriodFormValues,
-    { setSubmitting, setFieldError, setStatus }: FormikHelpers<PeriodFormValues>,
-  ) => {
-    setStatus(null);
-    const payload = toPayload(values);
-
-    try {
-      if (isEditing && period) {
-        await periodService.update(period.id, payload);
-      } else {
-        await periodService.create(payload);
-      }
-      onSuccess();
-      onClose();
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setFieldError("code", "Ya existe un periodo académico registrado con este código");
-      } else if (error instanceof Error) {
-        setStatus(error.message);
-      } else {
-        setStatus("No se pudo guardar el periodo. Intenta nuevamente.");
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={isEditing ? "Editar periodo académico" : "Nuevo periodo académico"}
-    >
-      <Formik
-        initialValues={initialValues}
-        validationSchema={periodValidationSchema}
-        onSubmit={handleSubmit}
-        enableReinitialize
-      >
-        {({ isSubmitting, status, values }) => (
-          <Form className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
-            {status && (
-              <div className="rounded-control border border-risk-high/30 bg-risk-high/10 px-4 py-2.5 text-sm text-danger-ink">
-                {status}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink">
-                Código del periodo
+function Windows({ name, items }: {
+  name: "gradeCutoffWindows" | "selfReportWindows"; items: DateWindowFormValues[];
+}) {
+  const grades = name === "gradeCutoffWindows";
+  const { models, institutions, failed } = useCalendarOptions(grades);
+  const { setFieldValue, errors } = useFormikContext<PeriodFormValues>();
+  const title = grades ? "Cortes" : "Autorreportes";
+  return <div className="[&_fieldset]:min-w-0 [&_button]:whitespace-normal"><FormSection title={title} description="Cada ventana debe quedar dentro del periodo.">
+    {grades && <>
+      <p className="text-sm text-muted">Define las fechas por modelo. Para cambiar solo un corte de una universidad, agrega otro con el mismo modelo y número y selecciona la institución.</p>
+      {failed && <p role="alert" className="field-error">No se pudieron cargar todos los modelos o instituciones.</p>}
+      {typeof errors.gradeCutoffWindows === "string" && <p role="alert" className="field-error">{errors.gradeCutoffWindows}</p>}
+    </>}
+    <FieldArray name={name}>{({ push, remove }) => <>
+      {items.map((item, i) => {
+        const prefix = `${name}.${i}`;
+        const label = grades ? `Corte ${item.cutoffOrder ?? i + 1}` : `Autorreporte ${i + 1}`;
+        return <fieldset key={i} className="grid min-w-0 gap-3 border-t border-line py-3">
+          <div className="flex flex-wrap items-center justify-between">
+            <strong>{label}</strong>
+            <Button variant="ghost" className="text-danger" aria-label={`Quitar ${label}`} onClick={() => remove(i)}>Quitar</Button>
+          </div>
+          {grades && <>
+            <label className="grid gap-1">Modelo de calificación
+              <select className="input" value={item.modelId ?? ""} onChange={event => {
+                void setFieldValue(prefix, { ...item, modelId: event.target.value || undefined, iesId: undefined });
+              }}>
+                <option value="">Calendario común del semestre</option>
+                {item.modelId && !models.some(m => m.id === item.modelId) && <option value={item.modelId}>Modelo guardado</option>}
+                {models.map(m => <option key={m.id} value={m.id}>{m.code} · {m.name}</option>)}
+              </select>
+            </label>
+            <div className="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
+              <label className="grid gap-1">N.º de corte
+                <input className="input" type="number" min={1} step={1} value={item.cutoffOrder ?? i + 1}
+                  onChange={event => void setFieldValue(prefix + ".cutoffOrder", Number(event.target.value))} />
               </label>
-              <Field id="code" name="code" type="text" placeholder="Ej. 2027-01" className={INPUT_CLASS} />
-              <ErrorMessage name="code" component="p" className="mt-1 text-xs text-danger-ink" />
+              <label className="grid min-w-0 gap-1">Institución
+                <select className="input" disabled={!item.modelId} value={item.iesId ?? ""}
+                  onChange={event => void setFieldValue(prefix + ".iesId", event.target.value || undefined)}>
+                  <option value="">Todas las instituciones</option>
+                  {item.iesId && !institutions.some(ies => ies.id === item.iesId) && <option value={item.iesId}>Institución guardada</option>}
+                  {institutions.map(ies => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
+                </select>
+              </label>
             </div>
+          </>}
+          <Input name={prefix + ".name"} label="Nombre (opcional)" limit={150} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input name={prefix + ".startDate"} label="Inicio" />
+            <Input name={prefix + ".endDate"} label="Fin" />
+          </div>
+        </fieldset>;
+      })}
+      <Button variant="secondary" onClick={() => push({ name: "", startDate: "", endDate: "",
+        ...(grades && { modelId: items.at(-1)?.modelId, cutoffOrder: Math.max(0, ...items.filter(w => w.modelId === items.at(-1)?.modelId).map((w, i) => w.cutoffOrder ?? i + 1)) + 1 }),
+      })}><Plus size={16} aria-hidden />{grades ? "Agregar corte" : "Agregar autorreporte"}</Button>
+    </>}</FieldArray>
+  </FormSection></div>;
+}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <DateField name="startDate" label="Fecha de inicio" />
-              <DateField name="endDate" label="Fecha de fin" />
+export function PeriodFormModal({ period, cancel, saved }: {
+  period?: AcademicPeriod; cancel: () => void; saved: (period: AcademicPeriod) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const closed = period?.status === "CLOSED";
+  const initialValues: PeriodFormValues = {
+    code: period?.code ?? "", reason: "", startDate: day(period?.startDate),
+    endDate: day(period?.endDate), gradeDeadline: day(period?.gradeDeadline),
+    gradeCutoffWindows: [], selfReportWindows: windows(period?.selfReportWindows),
+  };
+
+  return <Formik initialValues={initialValues} validationSchema={closed ? periodValidationSchema.pick(["code", "reason"]) : periodValidationSchema}
+    onSubmit={(_, helpers) => { setConfirm(true); helpers.setSubmitting(false); }}>
+    {({ values, dirty, setFieldError, isSubmitting }) => {
+      async function save() {
+        const payload = {
+          code: values.code.trim(),
+          startDate: preserve(values.startDate, period?.startDate),
+          endDate: preserve(values.endDate, period?.endDate),
+          gradeDeadline: preserve(values.gradeDeadline, period?.gradeDeadline),
+          selfReportWindows: values.selfReportWindows.map(serialize),
+        };
+        setBusy(true);
+        try {
+          const result = period ? await periodService.update(period.id, {
+            ...(closed ? { code: payload.code } : payload),
+            ...(values.reason.trim() && { reason: values.reason.trim() }),
+          }) : await periodService.create(payload);
+          toast.success(period ? "Periodo actualizado" : "Periodo creado");
+          saved(result);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 409 && (!period || payload.code !== period.code)) {
+            setFieldError("code", "Revisa si el código ya está registrado.");
+            setConfirm(false);
+            return;
+          }
+          throw new Error(periodError(error));
+        } finally { setBusy(false); }
+      }
+      return <>
+        <Modal isOpen closeDisabled={busy || confirm} onClose={cancel} size="2xl"
+          title={period ? "Editar periodo" : "Nuevo periodo"}
+          description={closed ? "Solo puedes cambiar el código mientras el periodo esté cerrado." : "Calendario en hora de Bogotá"}>
+          <Form noValidate className="grid gap-5">
+            <Input name="code" label="Código del periodo" limit={30} />
+            {!closed && <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input name="startDate" label="Fecha de inicio" />
+              <Input name="endDate" label="Fecha de fin" />
             </div>
-
-            <DateField name="gradeDeadline" label="Fecha límite de carga de notas" />
-
-            <WindowList
-              name="gradeCutoffWindows"
-              legend="Ventanas de carga de cortes"
-              itemLabel={(i) => `Corte ${i + 1}`}
-              windows={values.gradeCutoffWindows}
-            />
-
-            <WindowList
-              name="selfReportWindows"
-              legend="Ventanas de autorreportes"
-              itemLabel={(i) => `Ventana ${i + 1}`}
-              windows={values.selfReportWindows}
-            />
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="rounded-control border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-primary-soft disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="rounded-control bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                {isSubmitting ? "Guardando..." : isEditing ? "Guardar cambios" : "Crear periodo"}
-              </button>
+            <Input name="gradeDeadline" label="Plazo para registrar notas" />
+            <p className="text-sm text-muted">Las notas de todos los cortes se registran dentro del plazo general indicado arriba.</p>
+            <Windows name="selfReportWindows" items={values.selfReportWindows} />
+            </>}
+            {period && <Input name="reason" label="Motivo del cambio (opcional)" limit={500} />}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={cancel}>Cancelar</Button>
+              <Button type="submit" disabled={busy || isSubmitting || !dirty || (closed && values.code.trim() === period?.code)}>{period ? "Guardar cambios" : "Crear periodo"}</Button>
             </div>
           </Form>
-        )}
-      </Formik>
-    </Modal>
-  );
+        </Modal>
+        {confirm && <ConfirmationDialog open onOpenChange={setConfirm} onConfirm={save}
+          title={period ? "Guardar cambios" : "Crear periodo"} confirmLabel="Confirmar"
+          description={<span className="break-all">{values.code.trim()} · {closed ? "Se actualizará el código." : period ? "Se actualizará el calendario." : "Quedará programado hasta su apertura."}</span>} />}
+      </>;
+    }}
+  </Formik>;
 }

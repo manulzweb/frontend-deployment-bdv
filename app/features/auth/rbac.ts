@@ -1,12 +1,5 @@
 import { matchPath } from "react-router";
-import type { Rol, Usuario } from "./schemas";
-
-/**
- * Navegación y alcance del frontend.
- *
- * Las vistas no se filtran por permisos: el panel muestra todas las secciones a
- * cualquier usuario con sesión. El backend sigue autorizando cada llamada.
- */
+import type { Permiso, Rol, Usuario } from "./schemas";
 
 /** Regla 12: el Admin ve todo, el Operador solo su IES y el Estudiante solo la suya. */
 export function puedeVerIes(usuario: Usuario | null, iesId: string): boolean {
@@ -23,36 +16,46 @@ export function iesDelUsuario(usuario: Usuario | null): string | null {
 export interface ItemNavegacion {
   label: string;
   icon: string;
-  to: string;
+  to?: string;
   end?: boolean;
 }
 
+// Solo secciones con pantalla real. Entrevistas, Admisiones, Seguimiento, Plan de condonación,
+// Reportes y Configuración no tienen endpoints en openapi.json: no se muestran.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
-  { label: "Admisiones", icon: "admissions", to: "/admisiones" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
-  { label: "Seguimiento", icon: "tracking", to: "/seguimiento" },
-  { label: "Plan de condonación", icon: "forgiveness", to: "/plan-de-condonacion" },
-  { label: "Reportes", icon: "reports", to: "/reportes" },
 ];
 
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Instituciones", icon: "institutions", to: "/instituciones", end: false },
+  { label: "Plantillas de modelo de calificaciones", icon: "grading", to: "/modelos", end: false },
   { label: "Periodos", icon: "periods", to: "/periods" },
-  { label: "Usuarios", icon: "students", to: "/usuarios", end: false },
-  { label: "Bitácora", icon: "reports", to: "/bitacora" },
-  { label: "Configuración", icon: "settings", to: "/configuracion" },
+  { label: "Usuarios", icon: "users", to: "/usuarios", end: false },
+  { label: "Bitácora", icon: "audit", to: "/bitacora" },
 ];
 
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
+  if (!usuario) return false;
+  const required: Record<string, Permiso> = {
+    "/usuarios": "usuarios:gestionar",
+    "/bitacora": "bitacora:ver",
+    "/beneficiarios": usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
+    "/beneficiarios/cargar-excel": "estudiantes:gestionar",
+  };
+  for (const [path, permission] of Object.entries(required)) {
+    if (matchPath(path, destino) && !usuario.permisos.includes(permission)) return false;
+  }
+  const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
+  if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [
     ...NAVEGACION, ...NAVEGACION_ADMIN,
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
-    { to: "/beneficiarios/cargar-excel" },
+    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/help" },
   ];
-  return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => matchPath(to, destino));
+  return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => to && matchPath(to, destino));
 }
 
 export const ETIQUETA_ROL: Record<Rol, string> = {

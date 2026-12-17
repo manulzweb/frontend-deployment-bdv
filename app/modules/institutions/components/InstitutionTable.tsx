@@ -1,102 +1,43 @@
-import { Link } from "react-router";
-import { BookOpen, Edit, SlidersHorizontal } from "lucide-react";
+﻿import { ChevronRight } from "lucide-react";
+import { Link, useLocation } from "react-router";
 import { StatusBadge } from "~/shared/components/StatusBadge";
+import { Surface } from "~/shared/ui/primitives";
 import { INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import type { Institution } from "../types/institution.types";
 import { formatContact } from "../utils/contact";
 
-interface InstitutionTableProps {
-  institutions: Institution[];
-  isLoading: boolean;
-  onEdit: (institution: Institution) => void;
-}
-
-export function InstitutionTable({
-  institutions,
-  isLoading,
-  onEdit,
-}: InstitutionTableProps) {
-  if (isLoading && institutions.length === 0) {
-    return (
-      <div role="status" className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
-        Cargando instituciones...
-      </div>
-    );
-  }
-
-  if (!isLoading && institutions.length === 0) {
-    return (
-      <div role="status" className="rounded-[var(--radius-panel)] border border-line bg-surface p-8 text-center text-muted">
-        No se encontraron instituciones con los filtros actuales.
-      </div>
-    );
-  }
-
-  return (
-    <div
-      aria-busy={isLoading}
-      className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface"
-    >
-      <table aria-label="Instituciones de educación superior" className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-line bg-primary-soft/50 text-xs font-semibold uppercase tracking-wider text-muted">
-            <th scope="col" className="px-5 py-3.5">Nombre</th>
-            <th scope="col" className="px-5 py-3.5">NIT</th>
-            <th scope="col" className="px-5 py-3.5">Contacto</th>
-            <th scope="col" className="px-5 py-3.5">Estado</th>
-            <th scope="col" className="px-5 py-3.5 text-right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {institutions.map((institution) => (
-            <tr
-              key={institution.id}
-              className={`hover:bg-primary-soft/30 motion-safe:transition-opacity motion-safe:duration-150 ease-out ${isLoading ? "opacity-60" : ""}`}
-            >
-              <td className="px-5 py-3.5 font-medium text-ink">
-                {institution.name}
-              </td>
-              <td className="px-5 py-3.5 text-muted">{institution.taxId}</td>
-              <td className="px-5 py-3.5 text-muted">{formatContact(institution.contactInfo)}</td>
-              <td className="px-5 py-3.5 [&>span.rounded-full]:text-ink">
-                <StatusBadge
-                  status={institution.status}
-                  options={INSTITUTION_STATUS_BADGES}
-                />
-              </td>
-              <td className="px-5 py-3.5">
-                <div className="flex items-center justify-end gap-2">
-                  <Link
-                    to={`/instituciones/${institution.id}/programas`}
-                    title="Ver programas"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft"
-                  >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    Programas
-                  </Link>
-                  <Link
-                    to={`/instituciones/${institution.id}/modelo`}
-                    title="Configurar modelo de calificación"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-primary-soft"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                    Modelo
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => onEdit(institution)}
-                    title="Editar institución"
-                    className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-primary px-2.5 py-1.5 text-xs font-medium text-on-primary hover:opacity-90"
-                  >
-                    <Edit className="h-3.5 w-3.5" />
-                    Editar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
+export function InstitutionTable({ institutions }: { institutions: Institution[] }) {
+  const { search } = useLocation();
+  const detail = (ies: Institution) => ({
+    to: `/instituciones/${encodeURIComponent(ies.id)}/programas`, state: { directorySearch: search },
+  });
+  const status = (ies: Institution) => <StatusBadge status={ies.status} options={INSTITUTION_STATUS_BADGES} />;
+  return <>
+    <ul className="list-group lg:hidden">
+      {institutions.map(ies => <li key={ies.id}>
+        <Link {...detail(ies)} className="list-row">
+          <span className="grid min-w-0 flex-1 gap-1 wrap-anywhere">
+            <strong>{ies.name}</strong>
+            <span className="text-sm text-muted tnum">NIT {ies.taxId}</span>
+            {status(ies)}
+          </span>
+          <ChevronRight size={18} aria-hidden className="text-muted" />
+        </Link>
+      </li>)}
+    </ul>
+    <Surface className="hidden overflow-hidden p-0 lg:block">
+      <table aria-label="Instituciones" className="w-full table-fixed text-left wrap-anywhere [&_th]:px-4 [&_td]:p-4">
+        <thead className="bg-surface-2 text-sm text-muted"><tr className="h-12">
+          <th className="w-[35%]">Institución</th><th>NIT</th><th className="w-[30%]">Contacto</th><th className="w-32">Estado</th>
+        </tr></thead>
+        <tbody className="divide-y divide-line">{institutions.map(ies => <tr key={ies.id} className="hover:bg-surface-2">
+          <th scope="row"><Link {...detail(ies)} className="flex min-h-11 items-center gap-2 py-3 hover:underline">
+            {ies.name}<ChevronRight size={16} aria-hidden className="shrink-0 text-muted" />
+          </Link></th>
+          <td className="tnum">{ies.taxId}</td><td className="text-sm text-muted">{formatContact(ies.contactInfo)}</td>
+          <td>{status(ies)}</td>
+        </tr>)}</tbody>
       </table>
-    </div>
-  );
+    </Surface>
+  </>;
 }
