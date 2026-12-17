@@ -1,3 +1,7 @@
+# Own project name, so dev and production (docker-compose.yml, project "bdv-frontend")
+# don't share the default network: a `down` on one no longer breaks the other.
+name: bdv-frontend-dev
+
 services:
   frontend-dev:
     build:

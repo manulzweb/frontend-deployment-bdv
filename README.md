@@ -61,7 +61,14 @@ The app is available at `http://localhost:<PORT>` (default `http://localhost:300
 Runs the Vite dev server inside the container with hot reload, using Compose watch.
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build --watch
+sudo docker compose -f docker-compose.dev.yml up --build --watch
+```
+
+If `up` fails with `network ... not found`, a leftover `frontend-dev` container points to a deleted network. Remove it and start again:
+
+```bash
+sudo docker rm -f frontend-dev
+sudo docker compose -f docker-compose.dev.yml up --build --watch
 ```
 
 The app is available at `http://localhost:5173`.
@@ -69,9 +76,19 @@ The app is available at `http://localhost:5173`.
 - Changes in `app/` and `public/` are synced into the container, and Vite reloads them instantly.
 - Changes in `package.json`, `package-lock.json`, `vite.config.ts`, `react-router.config.ts` or `tsconfig.json` rebuild the image automatically.
 - Without `--watch`, the container starts but your changes are not synced.
-- Stop it with `docker compose -f docker-compose.dev.yml down`.
+- Stop it with `docker compose -f docker-compose.dev.yml down`. Always pass the same `-f` you used for `up`: a plain `docker compose down` targets the production file and leaves the dev container behind.
 
-Both setups use different ports (production on `PORT`, development on `5173`), so they can run at the same time.
+Both setups use different ports (production on `PORT`, development on `5173`), so they can run at the same time. They also use different Compose project names (`bdv-frontend` for production, taken from the folder name, and `bdv-frontend-dev` for development, set with `name:` in `docker-compose.dev.yml`), so each one has its own network and stopping one does not affect the other.
+
+#### Stopping the development environment
+
+Stop it with the same file you used to start it:
+
+```bash
+sudo docker compose -f docker-compose.dev.yml down -v
+```
+
+`-v` also removes the project's volumes. Without `-f docker-compose.dev.yml`, Compose uses the production file and leaves the `frontend-dev` container behind.
 
 ## Running without Docker
 
