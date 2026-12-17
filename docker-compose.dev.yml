@@ -1,0 +1,35 @@
+services:
+  frontend-dev:
+    build:
+      context: ./
+      # Dockerfile stage with the source code and all dependencies (dev included)
+      target: development-dependencies-env
+    container_name: frontend-dev
+    # --host 0.0.0.0 makes Vite reachable from outside the container
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - 5173:5173
+    environment:
+      # Vite reads it at startup in dev mode; the browser calls the backend directly
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3002}
+    develop:
+      watch:
+        # Copy source changes into the container; Vite hot-reloads them
+        - action: sync
+          path: ./app
+          target: /app/app
+        - action: sync
+          path: ./public
+          target: /app/public
+        # Rebuild the image when dependencies are added or removed
+        - action: rebuild
+          path: package.json
+        - action: rebuild
+          path: package-lock.json
+        # Rebuild when the build configuration changes
+        - action: rebuild
+          path: vite.config.ts
+        - action: rebuild
+          path: react-router.config.ts
+        - action: rebuild
+          path: tsconfig.json
