@@ -25,7 +25,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
 
   return (
     <header className="app-header" data-scrolled={scrolled}>
-      <div className="mx-auto flex min-h-12 w-full max-w-[1440px] items-center gap-2">
+      <div className="mx-auto flex min-h-11 w-full max-w-[1440px] items-center gap-2">
         <div className="relative flex min-w-0 flex-1 items-center">
           {/* Phones: city mark until the page scrolls, then the compact page title. */}
           <AnimatePresence initial={false} mode="popLayout">
@@ -57,10 +57,10 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
         </div>
 
         <button type="button" onClick={onSearch} aria-keyshortcuts="Control+K Meta+K"
-          className="institutional-search hidden h-11 w-[min(360px,32vw)] items-center gap-2.5 rounded-full bg-primary-soft px-4 text-left text-[15px] text-faint transition-colors hover:text-muted lg:flex">
+          className="institutional-search hidden h-9 shrink-0 items-center gap-2 rounded-xl px-2.5 text-sm font-medium transition-colors hover:bg-primary-soft lg:flex">
           <Search size={17} aria-hidden />
-          <span className="flex-1 truncate">Buscar en Beca de tu Vida</span>
-          <kbd className="rounded-[7px] bg-surface px-1.5 py-0.5 text-[12px] text-muted shadow-[0_0_0_.5px_var(--line)]">Ctrl K</kbd>
+          <span>Buscar</span>
+          <kbd className="rounded-[7px] bg-surface px-1.5 py-0.5 text-[12px] text-muted shadow-[0_0_0_.5px_var(--line)]">Ctrl + K</kbd>
         </button>
         <button type="button" onClick={onSearch} aria-label="Buscar"
           className="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-primary-soft lg:hidden">

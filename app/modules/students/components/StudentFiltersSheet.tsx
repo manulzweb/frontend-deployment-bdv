@@ -27,7 +27,7 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger className="btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
+      <PopoverTrigger className="student-filters-trigger btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
         <SlidersHorizontal size={18} aria-hidden />Filtros{active > 0 ? " (" + active + ")" : ""}
       </PopoverTrigger>
       <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"

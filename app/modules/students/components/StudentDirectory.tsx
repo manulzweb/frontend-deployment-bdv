@@ -42,7 +42,7 @@ export function StudentList({ students, institutionName, programName, onOpen, so
           <ul className="list-group">
             {group.items.map((student) => (
               <li key={student.id}>
-                <button type="button" data-student-row={student.id} onClick={() => onOpen(student)}
+                <button type="button" data-student-row={student.id} aria-label={`Abrir ficha de ${student.fullName}, ${student.documentNumber}`} onClick={() => onOpen(student)}
                   className="list-row press min-h-[68px]">
                   <Avatar name={student.fullName} size={44} />
                   <span className="min-w-0 flex-1">
@@ -70,31 +70,34 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
 }) {
   return (
     <div className="surface min-w-0 overflow-x-auto">
-      <table className="w-full min-w-[910px] table-fixed text-left">
+      <table className="w-full min-w-[1024px] table-fixed text-left">
         <caption className="sr-only">Estudiantes beneficiarios</caption>
         <thead>
           <tr className="border-b border-line text-[13px] font-semibold text-muted">
-            <th scope="col" className="w-[24%] px-4 py-3">Estudiante</th>
+            <th scope="col" className="w-[22%] px-4 py-3">Estudiante</th>
             {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
               const selected = sortBy === field;
               const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
-              const numeric = field === "semester" || field === "cohortYear";
-              return <th key={field} scope="col" className={`px-3 py-1 ${numeric ? "text-right" : ""}`}
+              const width = {
+                institution: "w-[25%]", program: "", semester: "w-[100px] text-right", cohortYear: "w-[132px] text-right",
+              }[field];
+              return <th key={field} scope="col" className={`px-2 py-1 ${width}`}
                 aria-sort={selected ? direction === "asc" ? "ascending" : "descending" : "none"}>
                 <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink" onClick={() => onSort(field)}>
                   {SORT_FIELDS[field]}<Icon size={14} className={selected ? "text-secondary" : ""} aria-hidden />
                 </button>
               </th>;
             })}
-            <th scope="col" className="w-[18%] px-3 py-3">Estado</th>
+            <th scope="col" className="w-[145px] px-3 py-3">Estado</th>
+            <th scope="col" className="w-9"><span className="sr-only">Abrir ficha</span></th>
           </tr>
         </thead>
         <tbody>
           {students.map((student) => (
             <tr key={student.id} onClick={() => onOpen(student)}
-              className="cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2">
+              className="group cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2">
               <th scope="row" className="px-4 py-3 font-normal">
-                <button type="button" data-student-row={student.id}
+                <button type="button" data-student-row={student.id} aria-label={`Abrir ficha de ${student.fullName}, ${student.documentNumber}`}
                   onClick={(event) => { event.stopPropagation(); onOpen(student); }}
                   className="flex w-full min-w-0 items-center gap-3 rounded-[12px] text-left">
                   <Avatar name={student.fullName} size={40} />
@@ -104,11 +107,12 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
                   </span>
                 </button>
               </th>
-              <td className="truncate px-3 py-3 text-[15px] text-ink">{institutionName(student.iesId)}</td>
-              <td className="truncate px-3 py-3 text-[15px] text-ink">{programName(student.programId)}</td>
-              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
-              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
+              <td className="px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{institutionName(student.iesId)}</td>
+              <td className="px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
+              <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
+              <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
               <td className="px-3 py-3 [&>span]:whitespace-normal"><StudentStatusBadge status={student.status} /></td>
+              <td><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
             </tr>
           ))}
         </tbody>
