@@ -18,6 +18,8 @@ import {
   type ImportValidation,
 } from "../services/beneficiaryService";
 import { importFieldLabel } from "../constants/importTemplate";
+import { institutionService } from "~/modules/institutions/services/institutionService";
+import { prepareWorkbook } from "../utils/importWorkbook";
 import { errorText } from "../utils/errors";
 import { formatNumber, plural } from "../utils/format";
 
@@ -34,6 +36,7 @@ const REASON_LABELS: Record<ImportRejectionReason, string> = {
 };
 
 export function describeImportError(reason: ImportRejectionReason | undefined, field: string | null, message: string) {
+  if (field === "iesId") return "Revisa que el NIT esté escrito como texto y corresponda a una IES disponible.";
   if (reason === "NOT_FOUND" && field === "iesTaxId") return "No hay una IES disponible con ese NIT.";
   if (/document number is already registered/i.test(message)) return "Este número de documento ya está registrado.";
   if (/email is already registered|email.*in use/i.test(message)) return "Este correo electrónico ya está registrado.";
@@ -78,8 +81,10 @@ export function BeneficiaryImportPage() {
     const run = ++validatingRef.current;
     setPhase({ step: "validating", file });
     try {
-      const validation = await beneficiaryService.validateWorkbook(file);
-      if (run === validatingRef.current) setPhase({ step: "review", file, validation });
+      const prepared = await prepareWorkbook(file, () => institutionService.getAll());
+      if (run !== validatingRef.current) return;
+      const validation = await beneficiaryService.validateWorkbook(prepared);
+      if (run === validatingRef.current) setPhase({ step: "review", file: prepared, validation });
     } catch (cause) {
       if (run !== validatingRef.current) return;
       setPhase({ step: "select" });

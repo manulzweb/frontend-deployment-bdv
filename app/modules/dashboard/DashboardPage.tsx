@@ -1,3 +1,5 @@
+import { demoAnalytics, demoDetails } from "./dashboardDemo";
+import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -119,9 +121,11 @@ export function DashboardPage() {
 
   const period = periods.data ? currentPeriod(periods.data) : null;
   const periodId = period?.id;
-  const analytics = useBlock<DashboardAnalytics>(useCallback(
+  const [demo, setDemo] = useState(false);
+  const live = useBlock<DashboardAnalytics>(useCallback(
     () => loadDashboardAnalytics({ iesId, periodId }), [iesId, periodId],
   ));
+  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : live;
   const moderateRisk = analytics.data?.risk.byLevel.MODERATE ?? analytics.data?.risk.byLevel.MEDIUM ?? 0;
   const deadlines = periods.data ? upcomingDeadlines(periods.data, 45) : [];
 
@@ -135,16 +139,25 @@ export function DashboardPage() {
   return (
     <div className="dashboard-view">
       <h1 className="sr-only">Inicio</h1>
+      {import.meta.env.DEV && (
+        <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
+          {demo && <span role="status" className="font-semibold text-ink">Datos simulados · Solo indicadores y gráficas</span>}
+          <button type="button" className="rounded-xl bg-primary-soft px-4 font-semibold text-ink"
+            onClick={() => setDemo(!demo)}>
+            {demo ? "Volver a datos reales" : "Ver datos simulados"}
+          </button>
+        </div>
+      )}
       {analytics.error ? <ErrorState message="No se pudieron cargar los indicadores del programa." onRetry={analytics.retry} /> : analytics.loading ? <section role="status" aria-label="Cargando indicadores" className="dashboard-kpis">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-40 rounded-xl" />)}</section> : <><section className="dashboard-kpis" aria-label="Indicadores del programa">
-        <DashboardKpi icon={Users} title="Beneficiarios activos" value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={() => navigate("/beneficiarios")} />
-        <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
-        <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
-        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} />
-        <DashboardKpi icon={GraduationCap} title="Permanencia" value={null} detail="Comparación entre periodos pendiente" tone="teal" />
+        <DashboardKpi icon={Users} title="Estudiantes activos" help="Cuenta solo a los beneficiarios con estado activo en las instituciones que puedes consultar." value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={demo ? undefined : () => navigate("/beneficiarios")} />
+        <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" help="Se divide el número de fichas cerradas entre el total de fichas del periodo y se multiplica por 100. Las demás fichas quedan pendientes." value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
+        <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" help="Cuenta a los estudiantes cuya última evaluación general del periodo indica riesgo alto. El porcentaje se calcula sobre todos los beneficiarios, incluidos quienes aún no tienen evaluación." value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
+        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} />
+        <DashboardKpi icon={GraduationCap} title="Total beneficiarios" help="Suma los beneficiarios de todos los estados y convocatorias de las instituciones que puedes consultar. Incluye a los estudiantes activos." value={analytics.data ? nf.format(analytics.data.beneficiaries.total) : null} detail="Todos los estados y convocatorias" tone="teal" />
       </section>
       
 
-      {analytics.data && <AnalyticsPanels data={analytics.data} />}
+      {analytics.data && <AnalyticsPanels data={analytics.data} preview={demo ? demoDetails : undefined} />}
       </>}<div className="dashboard-panels dashboard-panels-bottom">
 
         <div className="grid gap-5">
@@ -157,19 +170,22 @@ export function DashboardPage() {
   );
 }
 
-function DashboardKpi({ icon: Icon, title, value, detail, badge, tone, loading = false, onClick }: {
-  icon: typeof Users; title: string; value: string | null; detail: string; badge?: string; tone: "green" | "mint" | "red" | "yellow" | "teal"; loading?: boolean; onClick?: () => void;
+function DashboardKpi({ icon: Icon, title, help, value, detail, badge, tone, loading = false, onClick }: {
+  icon: typeof Users; title: string; help: string; value: string | null; detail: string; badge?: string; tone: "green" | "mint" | "red" | "yellow" | "teal"; loading?: boolean; onClick?: () => void;
 }) {
   const content = <>
     <span className={`dashboard-kpi-icon dashboard-tone-${tone}`}><Icon size={19} aria-hidden /></span>
     {badge && <span className={`dashboard-kpi-badge dashboard-badge-${tone}`}>{badge}</span>}
     <span className="dashboard-kpi-copy">
-      <span>{title}</span>
+      <span className="flex items-center gap-1">
+        {onClick ? <button type="button" onClick={onClick} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button> : title}
+        <CalculationHelp title={title} description={help} />
+      </span>
       <strong data-empty={value == null}>{loading ? "…" : value ?? "Sin datos"}</strong>
       <small>{detail}</small>
     </span>
   </>;
-  return onClick ? <button type="button" className="dashboard-kpi-card press" onClick={onClick}>{content}</button> : <div className="dashboard-kpi-card">{content}</div>;
+  return <div className={onClick ? "dashboard-kpi-card press" : "dashboard-kpi-card"}>{content}</div>;
 }
 
 function DashboardUnavailable({ message }: { message: string }) {

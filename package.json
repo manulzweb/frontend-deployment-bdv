@@ -19,6 +19,7 @@
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/react": "0.1.0-beta.25",
     "chart.js": "^4.6.3",
+    "fflate": "0.8.2",
     "formik": "2.4.9",
     "isbot": "5.2.5",
     "lucide-react": "1.89.0",
