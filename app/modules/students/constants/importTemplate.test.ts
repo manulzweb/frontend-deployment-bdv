@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { describeImportError } from "../pages/BeneficiaryImportPage";
-import { IMPORT_COLUMNS, IMPORT_FIELD_LABELS, IMPORT_HEADER_ROW, importFieldLabel } from "./importTemplate";
+import { apiImportHeader, IMPORT_COLUMNS, IMPORT_FIELD_LABELS, IMPORT_HEADER_ROW, importFieldLabel } from "./importTemplate";
 
 /** Reads the entries of a ZIP (stored or deflated) from its central directory. */
 function unzip(path: string): Record<string, string> {
@@ -71,4 +71,14 @@ describe("etiquetas de los errores de importación", () => {
       "Este número de documento ya está registrado.",
     );
   });
+});
+
+it("convierte la plantilla al contrato de la API sin reinterpretar los IDs anteriores como NIT", () => {
+  expect(IMPORT_HEADER_ROW.map(apiImportHeader)).toEqual([
+    "fullName", "documentNumber", "email", "phone", "originSchool",
+    "iesId", "programId", "currentSemester", "admissionDate", "cohortYear",
+  ]);
+  expect(apiImportHeader("iesId")).toBeUndefined();
+  expect(importFieldLabel("iesId")).toBe("NIT de la IES");
+  expect(describeImportError("INVALID_ROW", "iesId", "Required")).toContain("NIT");
 });
