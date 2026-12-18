@@ -9,10 +9,12 @@ services:
       # Dockerfile stage with the source code and all dependencies (dev included)
       target: development-dependencies-env
     container_name: frontend-dev
-    # --host 0.0.0.0 makes Vite reachable from outside the container
-    command: npm run dev -- --host 0.0.0.0
+    # --host 0.0.0.0 makes Vite reachable from outside the container.
+    # Port 3000 is the origin the backend allows through CORS; --strictPort fails
+    # instead of silently moving to another port.
+    command: npm run dev -- --host 0.0.0.0 --port 3000 --strictPort
     ports:
-      - 5173:5173
+      - 3000:3000
     environment:
       # Vite reads it at startup in dev mode; the browser calls the backend directly
       VITE_API_URL: ${VITE_API_URL:-http://localhost:3002}

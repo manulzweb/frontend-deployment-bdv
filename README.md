@@ -37,7 +37,7 @@ cp .env.example .env
 | `VITE_API_URL` | Backend URL **as the browser sees it** (root, e.g. `http://localhost:3000`, or the API base `http://localhost:3000/api/v1`). Never a Docker container name. |
 | `PORT` | Host port of the production container (default `3001`). |
 
-The backend must list the frontend origin (`http://localhost:5173` in development, `http://localhost:<PORT>` in production) in its `TRUSTED_ORIGINS` and `CORS_ORIGINS`.
+The backend must list the frontend origin (`http://localhost:3000` in development with Docker, `http://localhost:5173` in development without Docker, `http://localhost:<PORT>` in production) in its `TRUSTED_ORIGINS` and `CORS_ORIGINS`.
 
 ## Running with Docker
 
@@ -71,14 +71,14 @@ sudo docker rm -f frontend-dev
 sudo docker compose -f docker-compose.dev.yml up --build --watch
 ```
 
-The app is available at `http://localhost:5173`.
+The app is available at `http://localhost:3000`. Port 3000 must be free on the host, so the backend has to run on another port (the dev Compose file defaults `VITE_API_URL` to `http://localhost:3002`).
 
 - Changes in `app/` and `public/` are synced into the container, and Vite reloads them instantly.
 - Changes in `package.json`, `package-lock.json`, `vite.config.ts`, `react-router.config.ts` or `tsconfig.json` rebuild the image automatically.
 - Without `--watch`, the container starts but your changes are not synced.
 - Stop it with `docker compose -f docker-compose.dev.yml down`. Always pass the same `-f` you used for `up`: a plain `docker compose down` targets the production file and leaves the dev container behind.
 
-Both setups use different ports (production on `PORT`, development on `5173`), so they can run at the same time. They also use different Compose project names (`bdv-frontend` for production, taken from the folder name, and `bdv-frontend-dev` for development, set with `name:` in `docker-compose.dev.yml`), so each one has its own network and stopping one does not affect the other.
+Production uses `PORT` (default `3001`) and development uses `3000`, so they can run at the same time as long as `PORT` is not `3000`. They also use different Compose project names (`bdv-frontend` for production, taken from the folder name, and `bdv-frontend-dev` for development, set with `name:` in `docker-compose.dev.yml`), so each one has its own network and stopping one does not affect the other.
 
 #### Stopping the development environment
 
