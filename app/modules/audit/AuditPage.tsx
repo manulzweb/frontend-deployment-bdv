@@ -6,9 +6,10 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { useUsuario } from "~/features/auth/session";
 import { ROLE_LABELS } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
-import { BottomSheet } from "~/shared/ui/Sheet";
-import { Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
-import { actionLabels, entityLabel, listAuditEntries, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
+import { Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
+import { AuditDetail } from "./AuditDetail";
+import { actionLabels, listAuditEntries, listSearchableEntries, matchesName, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
+import { describeUnnamed, entityType, nameLookup, useEntityNames, type LoadedEntities } from "./useEntityNames";
 
 const ACTIONS = Object.keys(actionLabels) as AuditAction[];
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
@@ -28,6 +29,39 @@ function formatDate(value: string): string {
 function roleLabel(role: string): string {
   return ROLE_LABELS[role as UserRole] ?? role;
 }
+/** Name stored in the old/new snapshot of the entry; the API sends no entity name of its own. */
+function snapshotName(value: unknown): string | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const snapshot = value as Record<string, unknown>;
+  for (const key of ["fullName", "name", "code"]) {
+    const name = snapshot[key];
+    if (typeof name === "string" && name.trim()) return maskUuids(name.trim());
+  }
+  // A grading model is recorded as { model, version }.
+  return snapshot.model ? snapshotName(snapshot.model) : null;
+}
+const LOADING_NAME = "Cargando…";
+function affectedEntity(entry: AuditEntry, nameOf: (id?: string | null) => string, loadedNames: LoadedEntities): string {
+  const lookup = nameLookup(entry, nameOf);
+  if (lookup) {
+    const loaded = loadedNames.get(lookup.key);
+    if (loaded === undefined) return LOADING_NAME;
+    if (loaded === null) return lookup.fallback;
+    return lookup.format?.(loaded.name) ?? loaded.name;
+  }
+  const name = snapshotName(entry.newValue) ?? snapshotName(entry.oldValue);
+  if (name) return name;
+  if (entry.entity.toUpperCase() === "IES" && entry.entityId) {
+    const iesName = nameOf(entry.entityId);
+    if (iesName !== "IES no disponible") return iesName;
+  }
+  return entry.entity ? describeUnnamed(entry) : "—";
+}
+/** The API sends only `userId`: the name is known for the signed-in user and for system entries. */
+function authorName(entry: AuditEntry, me: { id: string; nombre: string } | null): string {
+  if (entry.userId === "system") return "Sistema";
+  return me && entry.userId === me.id ? me.nombre : "—";
+}
 function actionTone(action: AuditAction): "success" | "warning" | "danger" | "info" | "neutral" {
   if (action === "CREATE") return "success";
   if (action === "SOFT_DELETE") return "danger";
@@ -35,6 +69,14 @@ function actionTone(action: AuditAction): "success" | "warning" | "danger" | "in
   if (action === "REPORT_EXPORT" || action === "EVIDENCE_UPLOAD") return "info";
   return "neutral";
 }
+
+/** Gray pill around the author and the role; a light tint of the text color, so it works in both themes. */
+const PILL = "inline-block max-w-full rounded-full bg-ink/6 px-3 py-1 wrap-anywhere";
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** One page from the server or, while searching by name, every record the search covers. */
+interface Loaded { forSearch: boolean; data: AuditEntry[]; total: number }
 
 type Draft = {
   action: "" | AuditAction;
@@ -67,54 +109,6 @@ function countActiveFilters(d: Draft): number {
   return [d.action, d.iesId, d.entity, d.entityId, d.userId, d.studentId, d.dateFrom, d.dateTo].filter((v) => v.trim() !== "").length;
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-function looksLikeId(value: string): boolean {
-  return UUID_RE.test(value) || /^[a-z0-9]{20,}$/i.test(value);
-}
-function formatValue(value: unknown, nameOf?: (id?: string | null) => string): string {
-  if (value === null || value === undefined) return "Sin valor";
-  if (typeof value === "string") {
-    if (value === "") return "Vacío";
-    if (nameOf && looksLikeId(value)) {
-      const name = nameOf(value);
-      if (name && name !== "Cargando…" && name !== "IES no disponible") return name;
-      return "Identificador registrado";
-    }
-    if (looksLikeId(value)) return "Identificador registrado";
-    return maskUuids(value);
-  }
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  try {
-    const json = JSON.stringify(value, null, 2);
-    return maskUuids(json);
-  } catch {
-    return "Valor no disponible";
-  }
-}
-
-function diffKeys(oldValue: unknown, newValue: unknown): string[] {
-  if (!oldValue || !newValue || typeof oldValue !== "object" || typeof newValue !== "object" || Array.isArray(oldValue) || Array.isArray(newValue)) return [];
-  const a = oldValue as Record<string, unknown>;
-  const b = newValue as Record<string, unknown>;
-  const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)]));
-  return keys.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
-}
-
-function humanKey(key: string): string {
-  const map: Record<string, string> = {
-    name: "Nombre",
-    email: "Correo",
-    role: "Rol",
-    status: "Estado",
-    iesId: "Institución",
-    studentId: "Beneficiario",
-    reason: "Motivo",
-    updatedAt: "Actualizado en",
-    createdAt: "Creado en",
-  };
-  return map[key] ?? key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").toLowerCase().replace(/^\p{L}/u, (c) => c.toUpperCase());
-}
-
 export function AuditPage() {
   const me = useUsuario();
   const canView = !!me?.permisos.includes("bitacora:ver");
@@ -123,20 +117,37 @@ export function AuditPage() {
   const [applied, setApplied] = useState<Draft>(emptyDraft);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof listAuditEntries>> | null>(null);
+  const [result, setResult] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<AuditEntry | null>(null);
 
-  const query = useMemo(() => draftToQuery(applied, page, limit), [applied, page, limit]);
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => { setTerm(search.trim()); setPage(1); }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const searching = term !== "";
+
+  // A search is paginated here: changing its text, page or size must not request the records again.
+  const queryPage = searching ? 1 : page;
+  const queryLimit = searching ? 100 : limit;
+  const query = useMemo(() => draftToQuery(applied, queryPage, queryLimit), [applied, queryPage, queryLimit]);
   const activeCount = countActiveFilters(applied);
+  // Entering or leaving a search, the previous result does not answer the new question.
+  const current = result?.forSearch === searching ? result : null;
+  const loadedNames = useEntityNames(current?.data, nameOf);
 
   const load = useCallback(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    listAuditEntries(query, controller.signal).then(
+    const request: Promise<Loaded> = searching
+      ? listSearchableEntries(query, controller.signal).then((found) => ({ ...found, forSearch: true }))
+      : listAuditEntries(query, controller.signal).then(({ data, meta }) => ({ data, total: meta.total, forSearch: false }));
+    request.then(
       (data) => {
         if (controller.signal.aborted) return;
         setResult(data);
@@ -149,7 +160,7 @@ export function AuditPage() {
       },
     );
     return () => controller.abort();
-  }, [query]);
+  }, [query, searching]);
 
   useEffect(() => load(), [load]);
 
@@ -171,6 +182,12 @@ export function AuditPage() {
     setError("");
   }
 
+  function clearSearch() {
+    setSearch("");
+    setTerm("");
+    setPage(1);
+  }
+
   if (!canView) {
     return (
       <div className="grid gap-6">
@@ -180,7 +197,16 @@ export function AuditPage() {
     );
   }
 
-  const rows = result?.data ?? [];
+  const names = searching ? (current?.data ?? []).map((entry) => affectedEntity(entry, nameOf, loadedNames)) : [];
+  const namesPending = names.includes(LOADING_NAME);
+  const matches = searching
+    ? (current?.data ?? []).filter((_, index) => names[index] !== LOADING_NAME && matchesName(names[index], term))
+    : current?.data ?? [];
+  const total = searching ? matches.length : current?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const rows = searching ? matches.slice((page - 1) * limit, page * limit) : matches;
+  const busy = loading || namesPending;
+  const partialSearch = searching && current && current.total > current.data.length;
 
   return (
     <div className="grid gap-6">
@@ -189,15 +215,23 @@ export function AuditPage() {
         subtitle="Consulta quién hizo qué, cuándo y sobre qué registro. Los filtros se aplican en el servidor."
       />
 
+      <SearchField label="Buscar por entidad" placeholder="Buscar por entidad"
+        value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
+
       {error && <ErrorState message={error} onRetry={load} />}
 
       <Surface className="@container overflow-hidden p-0">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <p className="text-[15px] font-semibold text-ink">Registros</p>
-            <p className="text-[13px] text-muted">
-              {result ? `${result.meta.total} registro${result.meta.total === 1 ? "" : "s"}` : "Cargando…"}
+            <p role="status" className="text-[13px] text-muted">
+              {current ? `${total} registro${total === 1 ? "" : "s"}${namesPending ? " · Buscando…" : ""}` : searching ? "Buscando…" : "Cargando…"}
             </p>
+            {partialSearch && (
+              <p className="text-[13px] text-muted">
+                La búsqueda cubre los {current.data.length.toLocaleString("es-CO")} registros más recientes de {current.total.toLocaleString("es-CO")}. Usa los filtros de fecha para buscar en los anteriores.
+              </p>
+            )}
           </div>
           <label className="flex items-center gap-2 text-[13px] text-muted">
             Filas
@@ -207,14 +241,14 @@ export function AuditPage() {
           </label>
         </div>
 
-        {loading && !result ? (
+        {rows.length === 0 && (searching ? busy : loading && !current) ? (
           <div className="grid gap-3 p-5">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
         ) : rows.length === 0 ? (
           <EmptyState
             icon={<Calendar size={24} />}
             title="No hay registros para mostrar"
-            description={activeCount > 0 ? "Prueba con otros filtros o limpia la búsqueda." : "Cuando ocurra una acción relevante, aparecerá aquí."}
-            action={activeCount > 0 ? <Button variant="secondary" onClick={clearFilters}>Limpiar filtros</Button> : undefined}
+            description={searching ? "Ninguna entidad afectada coincide con la búsqueda." : activeCount > 0 ? "Prueba con otros filtros o limpia la búsqueda." : "Cuando ocurra una acción relevante, aparecerá aquí."}
+            action={searching || activeCount > 0 ? <Button variant="secondary" onClick={searching ? clearSearch : clearFilters}>{searching ? "Limpiar búsqueda" : "Limpiar filtros"}</Button> : undefined}
           />
         ) : (
           <>
@@ -226,9 +260,9 @@ export function AuditPage() {
                       <StatusDot tone={actionTone(entry.action)}>{actionLabels[entry.action]}</StatusDot>
                       <span className="text-[12px] text-faint">{formatDate(entry.createdAt)}</span>
                     </div>
-                    <p className="mt-1 text-[15px] font-semibold text-ink">{entityLabel(entry.entity)}</p>
+                    <p className="mt-1 text-[15px] font-semibold text-ink wrap-anywhere">{affectedEntity(entry, nameOf, loadedNames)}</p>
                     <p className="mt-0.5 text-[13px] text-muted">
-                      {roleLabel(entry.userRole)}{entry.iesId ? ` · ${nameOf(entry.iesId)}` : " · Alcance general"}
+                      {entityType(entry, loadedNames)} · {roleLabel(entry.userRole)}{entry.iesId ? ` · ${nameOf(entry.iesId)}` : " · Alcance general"}
                     </p>
                     {entry.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">Motivo: {maskUuids(entry.reason)}</p>}
                   </div>
@@ -241,28 +275,25 @@ export function AuditPage() {
               <table className="w-full min-w-[920px] text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="px-5 py-3">Fecha y hora</th>
-                    <th className="px-5 py-3">Acción</th>
-                    <th className="px-5 py-3">Rol</th>
-                    <th className="px-5 py-3">Institución</th>
-                    <th className="px-5 py-3">Entidad</th>
-                    <th className="px-5 py-3">Motivo</th>
-                    <th className="px-5 py-3 text-right">Detalle</th>
+                    <th className="w-[16%] px-5 py-3">Fecha y hora</th>
+                    <th className="w-[20%] px-5 py-3">Entidad afectada</th>
+                    <th className="w-[15%] px-5 py-3">Tipo de entidad</th>
+                    <th className="w-[15%] px-5 py-3">Acción</th>
+                    <th className="w-[14%] px-5 py-3">Autor</th>
+                    <th className="w-[11%] px-5 py-3">Rol</th>
+                    <th className="w-[9%] px-5 py-3 text-center">Detalle</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((entry) => (
                     <tr key={entry.id} className="border-t border-line align-middle text-ink">
                       <td className="whitespace-nowrap px-5 py-3 text-[14px] text-muted">{formatDate(entry.createdAt)}</td>
-                      <td className="px-5 py-3"><StatusDot tone={actionTone(entry.action)}>{actionLabels[entry.action]}</StatusDot></td>
-                      <td className="whitespace-nowrap px-5 py-3 text-[14px]">{roleLabel(entry.userRole)}</td>
-                      <td className="px-5 py-3 text-[14px]">{entry.iesId ? nameOf(entry.iesId) : "Alcance general"}</td>
-                      <td className="px-5 py-3 text-[14px]">
-                        <span className="font-medium text-ink">{entityLabel(entry.entity)}</span>
-                        {entry.entity === "IES" && entry.entityId && <span className="block text-[12px] text-muted">{nameOf(entry.entityId)}</span>}
-                      </td>
-                      <td className="max-w-[280px] px-5 py-3 text-[14px] text-muted">{maskUuids(entry.reason ?? "—")}</td>
-                      <td className="px-5 py-3 text-right">
+                      <td className="px-5 py-3 text-[14px] wrap-anywhere">{affectedEntity(entry, nameOf, loadedNames)}</td>
+                      <td className="px-5 py-3 text-[14px]">{entityType(entry, loadedNames)}</td>
+                      <td className="px-5 py-3 text-[14px]">{actionLabels[entry.action]}</td>
+                      <td className="px-5 py-3 text-[14px]"><span className={`${PILL} font-bold`}>{authorName(entry, me)}</span></td>
+                      <td className="px-5 py-3 text-[14px]"><span className={`${PILL} text-muted`}>{roleLabel(entry.userRole)}</span></td>
+                      <td className="px-5 py-3 text-center">
                         <button type="button" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft" onClick={() => setSelected(entry)}>
                           <Eye size={16} aria-hidden /> Ver
                         </button>
@@ -277,11 +308,11 @@ export function AuditPage() {
 
         <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px]">
           <span className="text-muted">
-            {result ? `Página ${result.meta.page} de ${Math.max(1, result.meta.totalPages)} · ${result.meta.total} registros` : "—"}
+            {current ? `Página ${page} de ${totalPages} · ${total} registro${total === 1 ? "" : "s"}` : "—"}
           </span>
           <div className="ml-auto flex gap-2">
-            <Button variant="secondary" disabled={loading || !result?.meta.hasPrev} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</Button>
-            <Button variant="secondary" disabled={loading || !result?.meta.hasNext} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
+            <Button variant="secondary" disabled={loading || page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</Button>
+            <Button variant="secondary" disabled={loading || !current || page >= totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
           </div>
         </div>
       </Surface>
@@ -291,7 +322,9 @@ export function AuditPage() {
           <SlidersHorizontal size={18} aria-hidden />Filtros{activeCount > 0 ? " (" + activeCount + ")" : ""}
         </PopoverTrigger>
         <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"
-          className="popover-surface grid max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] gap-4 overflow-y-auto p-4!">
+          className="popover-surface flex max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] flex-col gap-0 overflow-hidden p-0!">
+        {/* Only the fields scroll; the actions below stay fixed. */}
+        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-4">
         <h2 className="text-lg">Filtros</h2>
         <form id="audit-filters" onSubmit={applyFilters} className="grid gap-4">
           <label className="grid gap-1.5">
@@ -335,91 +368,18 @@ export function AuditPage() {
               <input className="input" type="date" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={(e) => setDraft((d) => ({ ...d, dateTo: e.target.value }))} />
             </label>
           </div>
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="button" variant="ghost" onClick={clearFilters}>Limpiar</Button>
-            <Button type="submit" className="ml-auto">Aplicar filtros</Button>
-          </div>
         </form>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2 border-t border-line-strong p-4">
+          <Button type="button" variant="ghost" onClick={clearFilters}>Limpiar</Button>
+          <Button type="submit" form="audit-filters" className="ml-auto">Aplicar filtros</Button>
+        </div>
         </PopoverContent>
       </Popover>
 
-      <AuditDetail entry={selected} onClose={() => setSelected(null)} nameOf={nameOf} />
-    </div>
-  );
-}
-
-function AuditDetail({ entry, onClose, nameOf }: { entry: AuditEntry | null; onClose: () => void; nameOf: (id?: string | null) => string }) {
-  const keys = entry ? diffKeys(entry.oldValue, entry.newValue) : [];
-  const oldObj = entry?.oldValue && typeof entry.oldValue === "object" && !Array.isArray(entry.oldValue) ? (entry.oldValue as Record<string, unknown>) : null;
-  const newObj = entry?.newValue && typeof entry.newValue === "object" && !Array.isArray(entry.newValue) ? (entry.newValue as Record<string, unknown>) : null;
-  const showDiff = keys.length > 0 && oldObj && newObj;
-  const resolveValue = (key: string, value: unknown) => {
-    if (key === "iesId" && typeof value === "string") return nameOf(value);
-    return formatValue(value, nameOf);
-  };
-
-  return (
-    <BottomSheet open={!!entry} onOpenChange={(open) => { if (!open) onClose(); }} title="Detalle del registro" description={entry ? formatDate(entry.createdAt) : undefined}>
-      {entry && (
-        <div className="grid gap-4">
-          <div className="grid gap-3 rounded-[18px] bg-surface-2 p-4 text-[14px]">
-            <DetailRow label="Acción" value={actionLabels[entry.action]} />
-            <DetailRow label="Rol" value={roleLabel(entry.userRole)} />
-            <DetailRow label="Institución" value={entry.iesId ? nameOf(entry.iesId) : "Alcance general"} />
-            <DetailRow label="Entidad" value={entityLabel(entry.entity)} />
-            {entry.entity === "IES" && entry.entityId && <DetailRow label="Institución afectada" value={nameOf(entry.entityId)} />}
-            <DetailRow label="Motivo" value={maskUuids(entry.reason ?? "Sin motivo registrado")} />
-            <DetailRow label="Origen" value={entry.sourceIp ?? "No disponible"} />
-          </div>
-
-          {showDiff ? (
-            <div className="grid gap-2">
-              <p className="text-[14px] font-semibold text-ink">Cambios realizados</p>
-              <div className="overflow-hidden rounded-[16px] border border-line">
-                <table className="w-full text-left text-[13px]">
-                  <thead className="bg-surface-2 text-muted">
-                    <tr><th className="px-3 py-2 font-semibold">Campo</th><th className="px-3 py-2 font-semibold">Antes</th><th className="px-3 py-2 font-semibold">Después</th></tr>
-                  </thead>
-                  <tbody>
-                    {keys.map((key) => (
-                      <tr key={key} className="border-t border-line align-top">
-                        <td className="px-3 py-2 font-medium text-ink">{maskUuids(humanKey(key))}</td>
-                        <td className="px-3 py-2 whitespace-pre-wrap break-words text-muted">{resolveValue(key, oldObj[key])}</td>
-                        <td className="px-3 py-2 whitespace-pre-wrap break-words text-ink">{resolveValue(key, newObj[key])}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (entry.oldValue !== null || entry.newValue !== null) ? (
-            <div className="grid gap-3">
-              <ValueBlock label="Valor anterior" value={entry.oldValue} nameOf={nameOf} />
-              <ValueBlock label="Valor nuevo" value={entry.newValue} nameOf={nameOf} />
-            </div>
-          ) : (
-            <p className="text-[14px] text-muted">Este registro no incluye valores anteriores ni nuevos.</p>
-          )}
-        </div>
-      )}
-    </BottomSheet>
-  );
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <span className="shrink-0 text-muted">{label}</span>
-      <span className="text-right font-medium text-ink break-words">{value}</span>
-    </div>
-  );
-}
-
-function ValueBlock({ label, value, nameOf }: { label: string; value: unknown; nameOf: (id?: string | null) => string }) {
-  return (
-    <div className="grid gap-1.5">
-      <p className="text-[13px] font-semibold text-muted">{label}</p>
-      <pre className="max-h-56 overflow-auto rounded-[14px] border border-line bg-surface-2 p-3 text-[12px] whitespace-pre-wrap break-words text-ink">{formatValue(value, nameOf)}</pre>
+      <AuditDetail entry={selected} onClose={() => setSelected(null)} nameOf={nameOf}
+        entityName={selected ? affectedEntity(selected, nameOf, loadedNames) : ""}
+        entityType={selected ? entityType(selected, loadedNames) : ""} />
     </div>
   );
 }

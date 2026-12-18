@@ -1,6 +1,7 @@
 import { SORT_FIELDS, type SortField } from "../types/student.types";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Avatar } from "~/shared/ui/primitives";
+import { studentTypeLabel } from "../constants/status";
 import type { Pagination, Student } from "../types/student.types";
 import { formatNumber, groupLetter } from "../utils/format";
 import { StudentStatusBadge } from "./StudentStatusBadge";
@@ -68,6 +69,8 @@ export function StudentList({ students, institutionName, programName, onOpen, so
 export function StudentTable({ students, institutionName, programName, onOpen, sortBy, direction, onSort }: DirectoryProps & {
   sortBy?: SortField; direction: "asc" | "desc"; onSort: (field: SortField) => void;
 }) {
+  // Each directory lists either active students or the rest, never both.
+  const typeLabel = studentTypeLabel(students[0]?.status ?? "ACTIVE");
   return (
     <div className="surface min-w-0 overflow-x-auto">
       <table className="w-full min-w-[1024px] table-fixed text-left">

@@ -14,6 +14,9 @@ export const STUDENT_STATUS_BADGES: StatusBadgeMap<StudentStatus> = {
 
 export const STUDENT_STATUSES = ["ACTIVE", "DEFERRED", "SUSPENDED", "WITHDRAWN", "GRADUATED"] as StudentStatus[];
 
+/** An active student is a "Beneficiario"; with any other status, an "Estudiante". */
+export const studentTypeLabel = (status: StudentStatus) => (status === "ACTIVE" ? "Beneficiario" : "Estudiante");
+
 export function isStudentStatus(value: string | null): value is StudentStatus {
   return value !== null && Object.prototype.hasOwnProperty.call(STUDENT_STATUS_BADGES, value);
 }

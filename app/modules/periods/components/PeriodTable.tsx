@@ -1,5 +1,4 @@
-import { ChevronRight } from "lucide-react";
-import { Button } from "~/shared/ui/primitives";
+import { ChevronRight, Eye } from "lucide-react";
 import type { AcademicPeriod } from "../types/period.types";
 import { formatDisplayDate as date } from "../utils/date";
 import { PeriodStatusBadge } from "./PeriodStatusBadge";
@@ -25,13 +24,18 @@ export function PeriodTable({ periods, select }: {
     <table className="tnum hidden w-full text-left lg:table [&_td]:px-3 [&_th]:px-3 [&_th]:py-4">
       <caption className="sr-only">Calendario de periodos académicos</caption>
       <thead className="bg-surface-2 text-sm text-muted"><tr>
-        {["Periodo","Estado","Inicio","Fin","Plazo de notas","Detalle"].map(label => <th key={label} scope="col">{label}</th>)}
+        {["Periodo","Estado","Inicio","Fin","Plazo de notas","Detalle"].map(label => <th key={label} scope="col" className={label === "Detalle" ? "text-center" : undefined}>{label}</th>)}
       </tr></thead>
       <tbody>{periods.map(p => <tr key={p.id} className="border-t border-line hover:bg-surface-2">
         <th scope="row" className="max-w-48 break-all">{p.code}</th>
         <td><PeriodStatusBadge status={p.status} /></td>
         <td>{date(p.startDate)}</td><td>{date(p.endDate)}</td><td>{date(p.gradeDeadline)}</td>
-        <td><Button variant="ghost" aria-label={`Ver periodo ${p.code}`} onClick={() => select(p.id)}>Ver <ChevronRight size={16} /></Button></td>
+        <td className="text-center">
+          <button type="button" aria-label={`Ver periodo ${p.code}`} onClick={() => select(p.id)}
+            className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
+            <Eye size={16} aria-hidden /> Ver
+          </button>
+        </td>
       </tr>)}</tbody>
     </table>
   </>;
