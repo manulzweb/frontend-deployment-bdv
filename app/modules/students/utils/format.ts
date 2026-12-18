@@ -4,12 +4,12 @@ export function formatNumber(value: number): string {
 }
 
 /** Formats a `YYYY-MM-DD` calendar day as "01 ago 2026" without shifting the day by time zone. */
-export function formatCalendarDate(value: string): string {
+export function formatCalendarDate(value: string, monthStyle: "short" | "long" = "short"): string {
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return value;
   return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("es-CO", {
     day: "2-digit",
-    month: "short",
+    month: monthStyle,
     year: "numeric",
     timeZone: "UTC",
   });
