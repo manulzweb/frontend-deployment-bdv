@@ -4,13 +4,13 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { X } from "lucide-react";
 
 /** Bottom sheet on every screen size (filters, account, quick pickers). Swipe down to close. */
-export function BottomSheet({ open, onOpenChange, title, description, children, footer }: {
-  open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode;
+export function BottomSheet({ open, onOpenChange, title, description, children, footer, wide = false }: {
+  open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode; children: ReactNode; footer?: ReactNode; wide?: boolean;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} presentation="auto">
       <DialogBackdrop className="modal-backdrop" />
-      <DialogContent className="modal-surface sm:max-w-md">
+      <DialogContent className={`modal-surface ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}>
         <div className="modal-head">
           <span aria-hidden className="sheet-grabber modal-grabber" />
           <div className="min-w-0">

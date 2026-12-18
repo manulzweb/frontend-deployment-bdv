@@ -5,7 +5,7 @@ import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, 
 import { notifyDataChanged } from "~/shell/data";
 import { ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { duration, easeOut } from "~/shared/motion";
-import { STUDENT_STATUS_TRANSITIONS } from "../constants/status";
+import { STUDENT_STATUS_TRANSITIONS, studentTypeLabel } from "../constants/status";
 import { useIsDesktop } from "../hooks/useMediaQuery";
 import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
@@ -167,7 +167,7 @@ function LoadedDetail({ student, mode, setMode, institutionName, canManage, busy
     <>
       <div className="shrink-0 border-b-[3px] border-brand-green bg-brand-blue px-5 pt-4 pb-[18px] text-white">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold tracking-[0.06em] text-white/75">DETALLE DEL BENEFICIARIO</span>
+          <span className="text-xs font-bold tracking-[0.06em] text-white/75">DETALLE DEL {studentTypeLabel(student.status).toUpperCase()}</span>
           <DrawerClose type="button" disabled={busy} aria-label="Cerrar" className="grid size-8 place-items-center border-0 bg-transparent p-0 text-white hover:bg-transparent focus-visible:outline-white">
             <X size={16} aria-hidden="true" />
           </DrawerClose>

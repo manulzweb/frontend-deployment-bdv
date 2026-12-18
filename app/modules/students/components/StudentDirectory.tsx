@@ -1,6 +1,7 @@
 import { SORT_FIELDS, type SortField } from "../types/student.types";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Avatar } from "~/shared/ui/primitives";
+import { studentTypeLabel } from "../constants/status";
 import type { Pagination, Student } from "../types/student.types";
 import { formatNumber, groupLetter } from "../utils/format";
 import { StudentStatusBadge } from "./StudentStatusBadge";
@@ -68,13 +69,15 @@ export function StudentList({ students, institutionName, programName, onOpen, so
 export function StudentTable({ students, institutionName, programName, onOpen, sortBy, direction, onSort }: DirectoryProps & {
   sortBy?: SortField; direction: "asc" | "desc"; onSort: (field: SortField) => void;
 }) {
+  // Each directory lists either active students or the rest, never both.
+  const typeLabel = studentTypeLabel(students[0]?.status ?? "ACTIVE");
   return (
     <div className="surface min-w-0 overflow-x-auto">
       <table className="w-full min-w-[910px] table-fixed text-left">
-        <caption className="sr-only">Estudiantes beneficiarios</caption>
+        <caption className="sr-only">{typeLabel}s</caption>
         <thead>
           <tr className="border-b border-line text-[13px] font-semibold text-muted">
-            <th scope="col" className="w-[24%] px-4 py-3">Estudiante</th>
+            <th scope="col" className="w-[24%] px-4 py-3">{typeLabel}</th>
             {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
               const selected = sortBy === field;
               const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
