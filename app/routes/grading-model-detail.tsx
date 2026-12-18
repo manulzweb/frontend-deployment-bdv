@@ -6,5 +6,5 @@ export function meta() {
 }
 
 export default function GradingModelDetail({ params }: Route.ComponentProps) {
-  return <div className="grading-templates"><GradingModelDetailPage modelId={params.id} /></div>;
+  return <GradingModelDetailPage modelId={params.id} />;
 }

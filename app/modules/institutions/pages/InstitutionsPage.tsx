@@ -2,7 +2,7 @@
 import { Plus } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useUsuario } from "~/features/auth/session";
-import { Button, PageHeader } from "~/shared/ui/primitives";
+import { Button, EmptyState, PageHeader } from "~/shared/ui/primitives";
 import { Directory } from "../components/Directory";
 import { InstitutionTable } from "../components/InstitutionTable";
 import { InstitutionFormModal } from "../components/InstitutionFormModal";
@@ -12,7 +12,12 @@ import { institutionService } from "../services/institutionService";
 
 export function InstitutionsPage() {
   const user = useUsuario();
-  if (user?.alcance.tipo === "IES") return <Navigate replace to={`/instituciones/${encodeURIComponent(user.alcance.iesId)}/programas`} />;
+  if (!user) return null;
+  if (user.alcance.tipo !== "GLOBAL") {
+    return user.alcance.iesId
+      ? <Navigate replace to={`/instituciones/${encodeURIComponent(user.alcance.iesId)}/programas`} />
+      : <EmptyState title="No tienes una institución asignada" />;
+  }
   return <InstitutionDirectory />;
 }
 

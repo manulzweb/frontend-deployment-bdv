@@ -5,5 +5,5 @@ export function meta() {
 }
 
 export default function GradingModels() {
-  return <div className="grading-templates"><GradingModelsPage /></div>;
+  return <GradingModelsPage />;
 }
