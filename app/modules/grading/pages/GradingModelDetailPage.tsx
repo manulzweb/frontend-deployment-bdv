@@ -175,7 +175,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
       {version && isDraft && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
-          title={`¿Publicar la versión ${version.version}?`}
+          title={`Publicar la versión ${version.version}?`}
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
           confirmLabel="Publicar"
           onConfirm={async () => {

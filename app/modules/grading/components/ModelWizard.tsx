@@ -183,7 +183,7 @@ export function ModelWizard(props: WizardProps) {
           <Surface className="p-5 sm:p-7">
             <h2 className="mb-6 text-[22px]">{
               {
-                template: "¿Cómo quieres empezar?",
+                template: "Cómo quieres empezar?",
                 parameters: "Parámetros académicos",
                 grades: "Notas, componentes y pesos",
                 rules: "Reglas de promoción y de riesgo",
@@ -274,7 +274,7 @@ export function ModelWizard(props: WizardProps) {
 
       {created && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
-          title="¿Publicar la versión 1?"
+          title="Publicar la versión 1?"
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
           confirmLabel="Publicar"
           onConfirm={async () => {

@@ -196,7 +196,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
       <ConfirmationDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="¿Asignar este modelo?"
+        title="Asignar este modelo?"
         description={(
           <>
             {version?.label ?? "La versión"} regirá para {scope === "program" ? (program?.name ?? "el programa") : (iesName ?? "la institución")} desde

@@ -220,7 +220,7 @@ export function BeneficiaryImportPage() {
       <ConfirmationDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="¿Importar beneficiarios?"
+        title="Importar beneficiarios?"
         description={phase.step === "review"
           ? `Se registrarán ${plural(phase.validation.validRows, "beneficiario")} de «${phase.file.name}».${phase.validation.rejectedRows ? ` ${plural(phase.validation.rejectedRows, "fila", "filas")} con errores quedarán por fuera.` : ""} El servidor vuelve a validar cada fila.`
           : undefined}
