@@ -20,12 +20,13 @@ export interface ItemNavegacion {
   end?: boolean;
 }
 
-// Solo secciones con pantalla real. Entrevistas, Admisiones, Seguimiento, Plan de condonación,
-// Reportes y Configuración no tienen endpoints en openapi.json: no se muestran.
+// Solo secciones con pantalla real. Entrevistas, Admisiones, Seguimiento, Reportes y
+// Configuración no tienen endpoints en openapi.json: no se muestran.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
+  { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
 ];
 
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
@@ -48,6 +49,8 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   for (const [path, permission] of Object.entries(required)) {
     if (matchPath(path, destino) && !usuario.permisos.includes(permission)) return false;
   }
+  const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
+  if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => usuario.permisos.includes(permiso))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [

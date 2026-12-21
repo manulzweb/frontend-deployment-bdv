@@ -24,6 +24,9 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^Program ".*" does not exist in IES/i, "El programa no pertenece a la institución seleccionada."],
   [/^Program ".*" is inactive/i, "El programa está inactivo."],
   [/^IES ".*" does not exist/i, "La institución no existe."],
+  [/^endDate must be after startDate/i, "La fecha de fin debe ser posterior a la fecha de inicio."],
+  [/^The dates overlap with the active condonation plan/i, "Las fechas se cruzan con otro plan activo del beneficiario."],
+  [/^The activity ".*" needs a description/i, 'La actividad "Otra" necesita una descripción.'],
 ];
 
 /** Replaces backend messages that embed ids with Spanish text, and strips any UUID left. */
