@@ -21,7 +21,8 @@
   background: var(--a-bg);
   color: var(--a-text);
   color-scheme: dark;
-  font-family: var(--font-sans);
+  font-family: var(--font-inter);
+  font-feature-settings: "cv11", "ss01";
 }
 
 /* ── Illustration ── */
@@ -92,7 +93,7 @@
 }
 .access-header { text-align: center }
 .access-header h1 {
-  font-family: var(--font-sans);
+  font-family: var(--font-inter);
   font-size: clamp(26px, 6.4vw, 30px);
   font-weight: 700;
   line-height: 1.15;
