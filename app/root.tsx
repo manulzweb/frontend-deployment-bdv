@@ -34,7 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             interactive-widget makes the Android keyboard resize the layout so bottom UI reacts to it. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
         {/* Status bar matches the top of the page (the translucent header over the canvas) in each scheme. */}
-        <meta name="theme-color" content="#f3f6f8" />
+        <meta name="theme-color" content="#f4f7f9" />
         <meta name="color-scheme" content="light dark" />
         {/* Resolves Claro / Oscuro / Sistema before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />

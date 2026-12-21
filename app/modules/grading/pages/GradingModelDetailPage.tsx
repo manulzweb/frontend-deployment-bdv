@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
 import { toast } from "sonner";
@@ -31,6 +31,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const [reloadModel, setReloadModel] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
+  const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
 
   const sortedVersions = model ? [...model.versions].sort((a, b) => b.version - a.version) : [];
@@ -123,7 +124,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
         <div className="grid gap-3 pt-2 pb-6"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-5 w-1/3" /></div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Versiones">
           <h2 className="section-label">Versiones</h2>
           <ul className="list-group">
@@ -193,10 +194,21 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       )}
 
       {version && model && isPublished && (
-        <BottomSheet open={assignOpen} onOpenChange={setAssignOpen} title="Asignar a una institución"
-          description="La versión rige desde el periodo que elijas, para toda la institución o un programa.">
+        <BottomSheet
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          title="Asignar a una institución"
+          description="La versión rige desde el periodo que elijas, para toda la institución o un programa."
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="submit" form={assignFormId} className="w-full sm:w-auto">Asignar modelo</Button>
+            </div>
+          }>
           <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
             <AssignmentForm
+              formId={assignFormId}
+              hideActions
               versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
               onCancel={() => setAssignOpen(false)}
               onAssigned={(assignment) => {

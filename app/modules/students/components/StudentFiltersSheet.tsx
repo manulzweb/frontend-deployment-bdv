@@ -27,10 +27,10 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger className="student-filters-trigger btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
+      <PopoverTrigger className={`student-filters-trigger btn shrink-0 ${active > 0 ? "btn-primary" : "btn-secondary"}`}>
         <SlidersHorizontal size={18} aria-hidden />Filtros{active > 0 ? " (" + active + ")" : ""}
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"
+      <PopoverContent side="bottom" align="end" sideOffset={8} aria-label="Filtros"
         className="popover-surface grid max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] gap-4 overflow-y-auto p-4!">
       <h2 className="text-lg">Filtros</h2>
       <div className="grid gap-4">
@@ -64,7 +64,7 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
           {cohortInvalid && <p id="filter-cohort-error" className="field-error">Escribe un año entre 1900 y 9999.</p>}
         </div>
       </div>
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         <button type="button" className="btn btn-ghost" disabled={!active} onClick={onClear}>Limpiar</button>
         <button type="button" className="btn btn-primary" disabled={cohortInvalid} onClick={() => onOpenChange(false)}>
           {total === null ? "Ver resultados" : "Ver " + plural(total, "resultado")}

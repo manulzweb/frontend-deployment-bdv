@@ -161,7 +161,7 @@ export function ModelWizard(props: WizardProps) {
   };
 
   return (
-    <div ref={topRef} data-wizard className="grid scroll-mt-24 gap-6">
+    <div ref={topRef} data-wizard className="grid min-w-0 scroll-mt-24 gap-6">
       <UnsavedChangesGuard when={dirty} allowNextRef={allowNav} />
 
       <header className="flex flex-wrap items-end justify-between gap-4 pt-2">

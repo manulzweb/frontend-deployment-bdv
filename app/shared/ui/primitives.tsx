@@ -43,7 +43,11 @@ export function PageHeader({ title, subtitle, eyebrow, actions }: {
         <h1 data-page-title className="text-[30px] leading-[1.1] sm:text-[36px]">{title}</h1>
         {subtitle && <p className="mt-2 max-w-[62ch] text-[15px] text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto max-sm:[&>:is(a,button)]:flex-auto max-sm:[&>:is(a,button)]:justify-center max-sm:[&>:is(a,button)]:px-2">
+          {actions}
+        </div>
+      )}
     </header>
   );
 }
@@ -175,12 +179,14 @@ export function Stepper({ steps, current, onSelect }: {
 }) {
   return (
     <nav aria-label="Progreso" className="w-full">
-      <p className="mb-2 text-[13px] font-semibold text-muted sm:hidden">Paso {current + 1} de {steps.length} · {steps[current]}</p>
+      <p className="mb-2 text-[13px] font-semibold text-muted xl:hidden">
+        Paso {current + 1} de {steps.length} · <span className="text-ink">{steps[current]}</span>
+      </p>
       <div className="h-1.5 overflow-hidden rounded-full bg-primary-soft sm:hidden">
         <motion.div className="h-full rounded-full bg-accent" initial={false}
           animate={{ width: `${((current + 1) / steps.length) * 100}%` }} transition={{ duration: duration.medium, ease: easeOut }} />
       </div>
-      <ol className="hidden gap-1 sm:flex">
+      <ol className="hidden gap-1.5 sm:flex xl:gap-1">
         {steps.map((step, index) => {
           const state = index < current ? "done" : index === current ? "current" : "todo";
           return (
@@ -190,7 +196,7 @@ export function Stepper({ steps, current, onSelect }: {
                 className="group flex w-full flex-col items-start gap-2 rounded-[12px] px-1 py-1 text-left disabled:cursor-default">
                 <span className={cx("h-1.5 w-full rounded-full transition-colors duration-200",
                   state === "todo" ? "bg-primary-soft" : "bg-accent")} />
-                <span className={cx("truncate text-[13px] font-semibold", state === "current" ? "text-ink" : "text-muted")}>
+                <span className={cx("sr-only xl:not-sr-only xl:block xl:w-full xl:truncate text-[13px] font-semibold", state === "current" ? "text-ink" : "text-muted")}>
                   {index + 1}. {step}
                 </span>
               </button>
@@ -206,7 +212,7 @@ export function Stepper({ steps, current, onSelect }: {
 export function StatusDot({ tone, children }: { tone: "success" | "neutral" | "warning" | "danger" | "info"; children: ReactNode }) {
   const color = { success: "bg-accent", neutral: "bg-faint", warning: "bg-warning", danger: "bg-danger", info: "bg-secondary" }[tone];
   return (
-    <span className="inline-flex items-center gap-2 text-[14px] font-medium text-ink">
+    <span className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[14px] font-medium text-ink">
       <span aria-hidden className={cx("size-2 shrink-0 rounded-full", color)} />{children}
     </span>
   );

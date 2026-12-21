@@ -2,6 +2,7 @@
    The form panel is always the dark navy of the brand, in both color schemes, so the
    contrast and the look are the same on every device. Type: Volkswagen Serial (official MIV typeface). */
 
+@layer components {
 .access {
   --a-bg: #0b1622;
   --a-surface: rgb(255 255 255 / .04);
@@ -154,6 +155,7 @@
   outline: none;
   background: transparent;
   color: var(--a-text);
+  font-family: inherit;
   font-size: 16px; /* never below 16px: iOS would zoom in */
   caret-color: var(--a-accent);
 }
@@ -187,7 +189,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   margin-top: -4px;
 }
 .preferences .remember { flex-shrink: 0 }
@@ -214,9 +216,6 @@
 
 /* ── Links ── */
 .access .text-link, .access .login-help a, .access .secondary-link a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
   color: var(--a-accent);
   font-size: 14px;
   font-weight: 600;
@@ -225,6 +224,14 @@
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
   transition: text-decoration-color 150ms ease, color 150ms ease;
+}
+.access :is(.preferences .text-link, .login-help a, .secondary-link a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.access .help-list .text-link {
+  font-size: inherit;
 }
 @media (hover: hover) and (pointer: fine) {
   .access .text-link:hover, .access .login-help a:hover, .access .secondary-link a:hover {
@@ -307,7 +314,7 @@
 .protected-page { padding: 4rem; text-align: center }
 
 /* ── Desktop: illustration card + form column ── */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .access {
     grid-template-columns: minmax(0, 1.08fr) minmax(440px, 1fr);
     grid-template-rows: 1fr;
@@ -328,10 +335,11 @@
     background: linear-gradient(180deg, rgb(236 252 246 / .85) 0%, rgb(236 252 246 / .4) 22%, transparent 42%);
   }
   .access-wordmark { padding-top: clamp(48px, 9vh, 96px); font-size: clamp(36px, 3.4vw, 56px) }
-  .access-panel { margin: 0; padding: 32px 48px 0; border-radius: 0 }
-  .access-logo { width: 148px; margin-bottom: 30px }
+  .access-panel { margin: 0; padding: clamp(16px, 3dvh, 32px) 48px 0; border-radius: 0 }
+  .access-logo { width: clamp(112px, 14dvh, 148px); margin-bottom: clamp(16px, 2.5dvh, 30px) }
   .access-header h1 { font-size: 32px }
-  .login-form { margin-top: 32px }
+  .login-form { margin-top: clamp(18px, 2.8dvh, 32px); gap: clamp(12px, 2dvh, 18px) }
+  .access-footer { padding: clamp(12px, 2dvh, 18px) 0 max(clamp(12px, 2dvh, 18px), env(safe-area-inset-bottom)) }
 }
 @media (min-width: 1280px) {
   .access-panel { padding-inline: 72px }
@@ -349,6 +357,10 @@
 .help-shortcuts > div { display: flex; gap: 12px; align-items: baseline; font-size: 15px; color: var(--a-label); }
 .help-shortcuts dt { flex: none; min-width: 120px; }
 .help-shortcuts kbd { display: inline-block; padding: 2px 8px; border-radius: 8px; background: rgb(255 255 255 / .08); color: var(--a-text); font-size: 13px; }
+@media (max-width: 430px) {
+  .help-shortcuts > div { flex-direction: column; gap: 4px; }
+  .help-shortcuts dt { min-width: 0; }
+}
 
 .access.access-centered {
   --a-bg: #fff;
@@ -369,15 +381,16 @@
 .access-centered .access-panel {
   margin: 0;
   padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
-  display: grid;
-  grid-template-rows: 1fr auto 1fr;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-.access-centered .access-content { grid-row: 2; padding-block: 24px; }
-.access-centered .access-footer { grid-row: 3; align-self: end; border-color: #dbe2e6; }
+.access-centered .access-content { margin-block: auto; padding-block: clamp(10px, 2dvh, 22px); }
+.access-centered .access-footer { margin-top: 0; border-color: #dbe2e6; }
 .access-centered .access-logo { filter: none; mix-blend-mode: normal; }
 .access-centered .submit-button { color: #fff; background: #102a40; box-shadow: none; }
 .access-centered .submit-button:enabled:is(:hover, :active) { background: #193d56; }
 .access-centered .field-control input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px white inset; }
 .access-centered .form-error { color: #991b1b; }
 .access.access-centered a.text-link:hover { color: #00583b; }
+}

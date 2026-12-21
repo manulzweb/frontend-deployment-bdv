@@ -60,7 +60,7 @@ export function Toggle({ checked, onChange, label, description, disabled }: {
 
 export function Select({ invalid, className, children, ...props }: ComponentProps<"select"> & { invalid?: boolean }) {
   return (
-    <select {...props} aria-invalid={invalid || undefined} className={cx("input appearance-auto", className)}>
+    <select {...props} aria-invalid={invalid || undefined} className={cx("input", className)}>
       {children}
     </select>
   );

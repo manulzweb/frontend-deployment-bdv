@@ -44,7 +44,7 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
   const [tableFits, setTableFits] = useState(false);
   useEffect(() => {
     if (!directory.current) return;
-    const observer = new ResizeObserver(([entry]) => setTableFits(entry.contentRect.width >= 912));
+    const observer = new ResizeObserver(([entry]) => setTableFits(entry.contentRect.width >= 740));
     observer.observe(directory.current);
     return () => observer.disconnect();
   }, []);
@@ -188,7 +188,11 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
   const initialRow = students.find((student) => student.id === shownId);
 
   return (
-    <div ref={directory} className="grid min-w-0 grid-cols-1 gap-5 pb-16">
+    <section
+      ref={directory}
+      aria-label={beneficiaries ? "Directorio de beneficiarios" : "Directorio de estudiantes"}
+      className="grid min-w-0 grid-cols-1 gap-5"
+    >
       <PageHeader
         title={beneficiaries ? "Beneficiarios" : "Estudiantes"}
         subtitle={total === null ? (beneficiaries ? "Beneficiarios activos" : "Estudiantes inactivos") : `${plural(total, beneficiaries ? "beneficiario activo" : "estudiante inactivo", beneficiaries ? "beneficiarios activos" : "estudiantes inactivos")} ${activeFilters || q ? "con estos criterios" : "en tu alcance"}.`}
@@ -201,20 +205,35 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
       />
 
       <div className="grid gap-3">
-        <div className={beneficiaries ? "grid min-w-0" : "grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]"}>
-          <SearchField className="flex-1" label="Buscar por nombre o documento" placeholder="Nombre o documento"
+        <div className={beneficiaries
+          ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2"
+          : "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto]"}>
+          <SearchField className={beneficiaries ? "min-w-0 flex-1" : "col-span-full min-w-0 flex-1 sm:col-span-1"} label="Buscar por nombre o documento" placeholder="Nombre o documento"
             value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
           {!beneficiaries && (
-            <select className="input" aria-label="Estado del estudiante" value={filters.status}
+            <select className="input min-w-0" aria-label="Estado del estudiante" value={filters.status}
               onChange={(event) => update({ status: event.target.value || null, page: null })}>
               <option value="">Todos los estados</option>
               {STUDENT_STATUSES.filter((status) => status !== "ACTIVE").map((status) =>
                 <option key={status} value={status}>{STUDENT_STATUS_BADGES[status].label}</option>)}
             </select>
           )}
+          <StudentFiltersSheet
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            filters={filters}
+            onChange={(patch) => update({ ...patch, page: null })}
+            onClear={() => update({ iesId: null, programId: null, cohortYear: null, page: null })}
+            institutions={sortedInstitutions}
+            showInstitution={isGlobal}
+            programs={programScopeReady ? programs : []}
+            programsLoading={programScopeReady && programsLoading}
+            programScopeReady={programScopeReady}
+            total={loading || error ? null : total}
+          />
         </div>
         {!tableFits && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select className="input min-w-0 flex-1" aria-label="Ordenar por" value={sortBy ?? ""}
               onChange={e => update({ sortBy: e.target.value, direction: null, page: null })}>
               <option value="">Nombre</option>
@@ -272,20 +291,6 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
         </div>
       )}
 
-      <StudentFiltersSheet
-        open={filtersOpen}
-        onOpenChange={setFiltersOpen}
-        filters={filters}
-        onChange={(patch) => update({ ...patch, page: null })}
-        onClear={() => update({ iesId: null, programId: null, cohortYear: null, page: null })}
-        institutions={sortedInstitutions}
-        showInstitution={isGlobal}
-        programs={programScopeReady ? programs : []}
-        programsLoading={programScopeReady && programsLoading}
-        programScopeReady={programScopeReady}
-        total={loading || error ? null : total}
-      />
-
       {(verId || shownId) && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
         <StudentDetailDrawer
           isOpen={Boolean(verId)}
@@ -297,6 +302,6 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
           onUpdated={handleUpdated}
         />
       </Suspense>}
-    </div>
+    </section>
   );
 }

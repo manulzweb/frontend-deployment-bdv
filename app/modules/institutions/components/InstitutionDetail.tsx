@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -42,7 +42,7 @@ export function InstitutionDetail({ ies, refresh }: { ies: Institution; refresh:
         </div>)}
       </dl> : <p className="text-muted">Sin datos de contacto registrados.</p>}
       <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <Link className="btn btn-secondary whitespace-normal" to={`/instituciones/${encodeURIComponent(ies.id)}/modelo`}>
+        <Link className="btn btn-secondary h-auto min-h-11 py-2 leading-snug whitespace-normal" to={`/instituciones/${encodeURIComponent(ies.id)}/modelo`}>
           <BookOpen size={18} aria-hidden />Modelo de calificación
         </Link>
         {canWrite && <>
@@ -80,15 +80,19 @@ function InstitutionStatusDialog({ ies, refresh, close }: { ies: Institution; re
       toast.success("Estado de la institución actualizado");
       refresh(updated);
     }}>
-    <label className="field-label" htmlFor="next-status">Nuevo estado</label>
-    <select id="next-status" className="input" value={status} onChange={event => {
-      const value = options.find(option => option === event.target.value);
-      if (value) setStatus(value);
-    }}>
-      {options.map(value => <option key={value} value={value}>{INSTITUTION_STATUS_BADGES[value].label}</option>)}
-    </select>
-    {status === "ACTIVE" && <p className="field-hint">La activación requiere un modelo de calificación publicado.</p>}
-    <label className="field-label mt-4" htmlFor="ies-reason">Motivo (opcional)</label>
-    <textarea id="ies-reason" className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+    <div className="grid gap-1.5">
+      <label className="field-label mb-0" htmlFor="next-status">Nuevo estado</label>
+      <select id="next-status" className="input" value={status} onChange={event => {
+        const value = options.find(option => option === event.target.value);
+        if (value) setStatus(value);
+      }}>
+        {options.map(value => <option key={value} value={value}>{INSTITUTION_STATUS_BADGES[value].label}</option>)}
+      </select>
+      {status === "ACTIVE" && <p className="field-hint mt-0">La activación requiere un modelo de calificación publicado.</p>}
+    </div>
+    <div className="mt-4 grid gap-1.5">
+      <label className="field-label mb-0" htmlFor="ies-reason">Motivo (opcional)</label>
+      <textarea id="ies-reason" className="input" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+    </div>
   </ConfirmationDialog>;
 }

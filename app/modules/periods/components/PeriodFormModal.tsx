@@ -17,7 +17,7 @@ function Input({ name, label, limit }: { name: string; label: string; limit?: nu
   const [field, meta] = useField<string>(name);
   const error = meta.touched && meta.error;
   return <label className="grid min-w-0 content-start gap-1">
-    <span className="field-label">{label}</span>
+    <span className="field-label mb-0">{label}</span>
     <input {...field} type={limit ? "text" : "date"} maxLength={limit} className="input min-w-0" aria-invalid={!!error} />
     {error && <span role="alert" className="field-error">{error}</span>}
   </label>;
@@ -63,7 +63,7 @@ function Windows({ name, items }: {
         const prefix = `${name}.${i}`;
         const label = grades ? `Corte ${item.cutoffOrder ?? i + 1}` : `Autorreporte ${i + 1}`;
         return <fieldset key={i} className="grid min-w-0 gap-3 border-t border-line py-3">
-          <div className="flex flex-wrap items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <strong>{label}</strong>
             <Button variant="ghost" className="text-danger" aria-label={`Quitar ${label}`} onClick={() => remove(i)}>Quitar</Button>
           </div>
@@ -149,8 +149,16 @@ export function PeriodFormModal({ period, cancel, saved }: {
       return <>
         <Modal isOpen closeDisabled={busy || confirm} onClose={cancel} size="2xl"
           title={period ? "Editar periodo" : "Nuevo periodo"}
-          description={closed ? "Solo puedes cambiar el código mientras el periodo esté cerrado." : "Calendario en hora de Bogotá"}>
-          <Form noValidate className="grid gap-5">
+          description={closed ? "Solo puedes cambiar el código mientras el periodo esté cerrado." : "Calendario en hora de Bogotá"}
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={cancel} disabled={busy}>Cancelar</Button>
+              <Button type="submit" form="period-form" className="w-full sm:w-auto" disabled={busy || isSubmitting || !dirty || (closed && values.code.trim() === period?.code)}>
+                {period ? "Guardar cambios" : "Crear periodo"}
+              </Button>
+            </div>
+          }>
+          <Form id="period-form" noValidate className="grid gap-5">
             <Input name="code" label="Código del periodo" limit={30} />
             {!closed && <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -162,10 +170,6 @@ export function PeriodFormModal({ period, cancel, saved }: {
             <Windows name="selfReportWindows" items={values.selfReportWindows} />
             </>}
             {period && <Input name="reason" label="Motivo del cambio (opcional)" limit={500} />}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={cancel}>Cancelar</Button>
-              <Button type="submit" disabled={busy || isSubmitting || !dirty || (closed && values.code.trim() === period?.code)}>{period ? "Guardar cambios" : "Crear periodo"}</Button>
-            </div>
           </Form>
         </Modal>
         {confirm && <ConfirmationDialog open onOpenChange={setConfirm} onConfirm={save}

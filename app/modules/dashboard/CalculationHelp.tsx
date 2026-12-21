@@ -62,7 +62,7 @@ export function CalculationHelp({ title, description }: { title: string; descrip
   return <>
     <button type="button" popoverTarget={id} aria-label={`Cómo se calcula: ${title}`}
       aria-describedby={open ? id : undefined}
-      className="relative inline-flex items-center shrink-0 cursor-pointer border-0 bg-transparent p-0 text-muted transition-colors hover:text-ink after:absolute after:-inset-1.5">
+      className="calculation-help-trigger relative z-10 inline-flex items-center shrink-0 cursor-pointer border-0 bg-transparent p-0 text-muted transition-colors hover:text-ink after:absolute after:-inset-3">
       <CircleQuestionMark ref={icon} size={16} aria-hidden />
     </button>
     <span ref={bubble} id={id} popover="auto" role="note"

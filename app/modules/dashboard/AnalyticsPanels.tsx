@@ -283,43 +283,76 @@ export function AnalyticsPanels({
             : "El resumen disponible contiene conteos por institución. El detalle individual por antigüedad aún no está disponible."
         }
       >
-        <table>
-          <thead>
-            <tr>
-              {[
-                "Estudiante / IES",
-                "Motivo",
-                "Tendencia",
-                "Días",
-                "Acción",
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {preview ? (
-              preview.cases.map(
-                ([student, ies, reason, trend, days, action]) => (
-                  <tr key={student}>
-                    <td>
-                      <b>{student}</b>
-                      <small>{ies}</small>
-                    </td>
-                    <td>{reason}</td>
-                    <td>{trend}</td>
-                    <td>{days}</td>
-                    <td>{action}</td>
-                  </tr>
-                ),
-              )
-            ) : (
+        <div className="grid gap-2.5 sm:hidden">
+          {preview ? (
+            preview.cases.map(
+              ([student, ies, reason, trend, days, action]) => (
+                <article
+                  key={student}
+                  className="grid gap-1.5 rounded-xl border border-line bg-surface-2 p-3 text-[13px]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <b className="block text-ink">{student}</b>
+                      <small className="text-muted">{ies}</small>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-muted">
+                      {days}
+                    </span>
+                  </div>
+                  <p className="m-0 text-ink">{reason}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                    <span>{trend}</span>
+                    <span className="font-medium text-ink">{action}</span>
+                  </div>
+                </article>
+              ),
+            )
+          ) : (
+            <p className="m-0 py-2 text-[13px] text-muted">
+              Sin datos individuales para estos filtros.
+            </p>
+          )}
+        </div>
+        <div className="hidden overflow-x-auto sm:block">
+          <table className="min-w-[480px]">
+            <thead>
               <tr>
-                <td colSpan={5}>Sin datos individuales para estos filtros.</td>
+                {[
+                  "Estudiante / IES",
+                  "Motivo",
+                  "Tendencia",
+                  "Días",
+                  "Acción",
+                ].map((x) => (
+                  <th key={x}>{x}</th>
+                ))}
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {preview ? (
+                preview.cases.map(
+                  ([student, ies, reason, trend, days, action]) => (
+                    <tr key={student}>
+                      <td>
+                        <b>{student}</b>
+                        <small>{ies}</small>
+                      </td>
+                      <td>{reason}</td>
+                      <td>{trend}</td>
+                      <td>{days}</td>
+                      <td>{action}</td>
+                    </tr>
+                  ),
+                )
+              ) : (
+                <tr>
+                  <td colSpan={5}>Sin datos individuales para estos filtros.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </Panel>
       <Panel
         title="Plan de condonación"

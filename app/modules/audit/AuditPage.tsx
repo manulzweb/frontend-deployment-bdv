@@ -77,8 +77,8 @@ function actionTone(action: AuditAction): "success" | "warning" | "danger" | "in
   return "neutral";
 }
 
-/** Gray pill around the author and the role; a light tint of the text color, so it works in both themes. */
-const PILL = "inline-block max-w-full rounded-full bg-ink/6 px-3 py-1 wrap-anywhere";
+/** Gray pill around the author and the role. */
+const PILL = "inline-block max-w-full rounded-full bg-primary-soft px-3 py-1 wrap-anywhere";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -224,14 +224,75 @@ export function AuditPage() {
         subtitle="Consulta quién hizo qué, cuándo y sobre qué registro. Los filtros se aplican en el servidor."
       />
 
-      <SearchField label="Buscar por entidad" placeholder="Buscar por entidad"
-        value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <SearchField className="min-w-0 flex-1" label="Buscar por entidad" placeholder="Buscar por entidad"
+          value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
+        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <PopoverTrigger className={`btn shrink-0 ${activeCount > 0 ? "btn-primary" : "btn-secondary"}`}>
+            <SlidersHorizontal size={18} aria-hidden />Filtros{activeCount > 0 ? " (" + activeCount + ")" : ""}
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="end" sideOffset={8} aria-label="Filtros"
+            className="popover-surface flex max-h-[min(65dvh,540px)] w-[min(420px,calc(100vw-32px))] flex-col gap-0 overflow-hidden p-0!">
+            {/* Only the fields scroll; the actions below stay fixed. */}
+            <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-4">
+              <h2 className="text-lg">Filtros</h2>
+              <form id="audit-filters" onSubmit={applyFilters} className="grid gap-4">
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Acción</span>
+                  <select className="input" value={draft.action} onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value as Draft["action"] }))}>
+                    <option value="">Todas las acciones</option>
+                    {ACTIONS.map((action) => <option key={action} value={action}>{actionLabels[action]}</option>)}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Institución</span>
+                  <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value }))}>
+                    <option value="">Todas las instituciones</option>
+                    {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
+                  </select>
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Entidad</span>
+                  <input className="input" value={draft.entity} onChange={(e) => setDraft((d) => ({ ...d, entity: e.target.value }))} placeholder="Ej. Usuario, Institución" maxLength={80} />
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Identificador de entidad</span>
+                  <input className="input" value={draft.entityId} onChange={(e) => setDraft((d) => ({ ...d, entityId: e.target.value }))} placeholder="Identificador interno" maxLength={120} />
+                  <span className="field-hint">Úsalo solo si conoces el identificador del registro.</span>
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Identificador de usuario</span>
+                  <input className="input" value={draft.userId} onChange={(e) => setDraft((d) => ({ ...d, userId: e.target.value }))} placeholder="Identificador interno" maxLength={100} />
+                </label>
+                <label className="grid min-w-0 gap-1.5">
+                  <span className="field-label mb-0">Identificador de beneficiario</span>
+                  <input className="input" value={draft.studentId} onChange={(e) => setDraft((d) => ({ ...d, studentId: e.target.value }))} placeholder="Identificador interno" maxLength={100} />
+                </label>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="grid min-w-0 gap-1.5">
+                    <span className="field-label mb-0">Desde</span>
+                    <input className="input" type="date" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={(e) => setDraft((d) => ({ ...d, dateFrom: e.target.value }))} />
+                  </label>
+                  <label className="grid min-w-0 gap-1.5">
+                    <span className="field-label mb-0">Hasta</span>
+                    <input className="input" type="date" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={(e) => setDraft((d) => ({ ...d, dateTo: e.target.value }))} />
+                  </label>
+                </div>
+              </form>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2 border-t border-line-strong p-4">
+              <Button type="button" variant="ghost" onClick={clearFilters}>Limpiar</Button>
+              <Button type="submit" form="audit-filters" className="ml-auto">Aplicar filtros</Button>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
 
       {error && <ErrorState message={error} onRetry={load} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+          <div className="min-w-0">
             <p className="text-[15px] font-semibold text-ink">Registros</p>
             <p role="status" className="text-[13px] text-muted">
               {current ? `${total} registro${total === 1 ? "" : "s"}${namesPending ? " · Buscando…" : ""}` : searching ? "Buscando…" : "Cargando…"}
@@ -244,7 +305,7 @@ export function AuditPage() {
           </div>
           <label className="flex items-center gap-2 text-[13px] text-muted">
             Filas
-            <select className="input h-10 w-20 px-2 py-1" value={limit} disabled={loading} onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }}>
+            <select className="input w-20 px-2.5 py-1.5" value={limit} disabled={loading} onChange={(e) => { setPage(1); setLimit(Number(e.target.value)); }}>
               {[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
@@ -261,7 +322,7 @@ export function AuditPage() {
           />
         ) : (
           <>
-            <div className="grid gap-2 p-3 @min-[920px]:hidden">
+            <div className="grid gap-2 p-3 @min-[740px]:hidden">
               {rows.map((entry) => (
                 <button key={entry.id} type="button" onClick={() => setSelected(entry)} className="flex w-full items-start gap-3 rounded-[16px] border border-line bg-surface px-4 py-3 text-left">
                   <div className="min-w-0 flex-1">
@@ -280,29 +341,29 @@ export function AuditPage() {
               ))}
             </div>
 
-            <div className="hidden overflow-x-auto @min-[920px]:block">
-              <table className="w-full min-w-[920px] text-left text-sm">
+            <div className="hidden overflow-x-auto @min-[740px]:block">
+              <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="w-[16%] px-5 py-3">Fecha y hora</th>
-                    <th className="w-[20%] px-5 py-3">Entidad afectada</th>
-                    <th className="w-[15%] px-5 py-3">Tipo de entidad</th>
-                    <th className="w-[15%] px-5 py-3">Acción</th>
-                    <th className="w-[14%] px-5 py-3">Autor</th>
-                    <th className="w-[11%] px-5 py-3">Rol</th>
-                    <th className="w-[9%] px-5 py-3 text-center">Detalle</th>
+                    <th className="w-[15%] px-3 py-3 lg:px-4">Fecha y hora</th>
+                    <th className="w-[19%] px-3 py-3 lg:px-4">Entidad afectada</th>
+                    <th className="w-[13%] px-3 py-3 lg:px-4">Tipo de entidad</th>
+                    <th className="w-[13%] px-3 py-3 lg:px-4">Acción</th>
+                    <th className="w-[13%] px-3 py-3 lg:px-4">Autor</th>
+                    <th className="w-[15%] px-3 py-3 lg:px-4">Rol</th>
+                    <th className="w-[12%] px-3 py-3 text-center lg:px-4">Detalle</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((entry) => (
                     <tr key={entry.id} className="border-t border-line align-middle text-ink">
-                      <td className="whitespace-nowrap px-5 py-3 text-[14px] text-muted">{formatDate(entry.createdAt)}</td>
-                      <td className="px-5 py-3 text-[14px] wrap-anywhere">{affectedEntity(entry, nameOf, loadedNames)}</td>
-                      <td className="px-5 py-3 text-[14px]">{entityType(entry, loadedNames)}</td>
-                      <td className="px-5 py-3 text-[14px]">{actionLabels[entry.action]}</td>
-                      <td className="px-5 py-3 text-[14px]"><span className={`${PILL} font-bold`}>{authorName(entry, me, isAdmin, authorNames)}</span></td>
-                      <td className="px-5 py-3 text-[14px]"><span className={`${PILL} text-muted`}>{roleLabel(entry.userRole)}</span></td>
-                      <td className="px-5 py-3 text-center">
+                      <td className="px-3 py-3 text-[13px] text-muted lg:px-4">{formatDate(entry.createdAt)}</td>
+                      <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{affectedEntity(entry, nameOf, loadedNames)}</td>
+                      <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{entityType(entry, loadedNames)}</td>
+                      <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{actionLabels[entry.action]}</td>
+                      <td className="px-3 py-3 text-[14px] lg:px-4"><span className={`${PILL} font-bold`}>{authorName(entry, me, isAdmin, authorNames)}</span></td>
+                      <td className="px-3 py-3 text-[14px] lg:px-4"><span className={`${PILL} text-muted`}>{roleLabel(entry.userRole)}</span></td>
+                      <td className="px-3 py-3 text-center lg:px-4">
                         <button type="button" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft" onClick={() => setSelected(entry)}>
                           <Eye size={16} aria-hidden /> Ver
                         </button>
@@ -315,76 +376,16 @@ export function AuditPage() {
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px]">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5">
           <span className="text-muted">
             {current ? `Página ${page} de ${totalPages} · ${total} registro${total === 1 ? "" : "s"}` : "—"}
           </span>
-          <div className="ml-auto flex gap-2">
+          <div className="flex w-full justify-end gap-2 sm:ml-auto sm:w-auto">
             <Button variant="secondary" disabled={loading || page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Anterior</Button>
             <Button variant="secondary" disabled={loading || !current || page >= totalPages} onClick={() => setPage((p) => p + 1)}>Siguiente</Button>
           </div>
         </div>
       </Surface>
-
-      <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <PopoverTrigger className="btn btn-primary fixed right-5 bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+24px)] z-30 shadow-lg lg:right-8 lg:bottom-7">
-          <SlidersHorizontal size={18} aria-hidden />Filtros{activeCount > 0 ? " (" + activeCount + ")" : ""}
-        </PopoverTrigger>
-        <PopoverContent side="top" align="end" sideOffset={10} aria-label="Filtros"
-          className="popover-surface flex max-h-[min(65dvh,540px)] w-[min(340px,calc(100vw-32px))] flex-col gap-0 overflow-hidden p-0!">
-        {/* Only the fields scroll; the actions below stay fixed. */}
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-4">
-        <h2 className="text-lg">Filtros</h2>
-        <form id="audit-filters" onSubmit={applyFilters} className="grid gap-4">
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Acción</span>
-            <select className="input" value={draft.action} onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value as Draft["action"] }))}>
-              <option value="">Todas las acciones</option>
-              {ACTIONS.map((action) => <option key={action} value={action}>{actionLabels[action]}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Institución</span>
-            <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value }))}>
-              <option value="">Todas las instituciones</option>
-              {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Entidad</span>
-            <input className="input" value={draft.entity} onChange={(e) => setDraft((d) => ({ ...d, entity: e.target.value }))} placeholder="Ej. Usuario, Institución" maxLength={80} />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Identificador de entidad</span>
-            <input className="input" value={draft.entityId} onChange={(e) => setDraft((d) => ({ ...d, entityId: e.target.value }))} placeholder="Identificador interno" maxLength={120} />
-            <span className="field-hint">Úsalo solo si conoces el identificador del registro.</span>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Identificador de usuario</span>
-            <input className="input" value={draft.userId} onChange={(e) => setDraft((d) => ({ ...d, userId: e.target.value }))} placeholder="Identificador interno" maxLength={100} />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Identificador de beneficiario</span>
-            <input className="input" value={draft.studentId} onChange={(e) => setDraft((d) => ({ ...d, studentId: e.target.value }))} placeholder="Identificador interno" maxLength={100} />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5">
-              <span className="field-label mb-0">Desde</span>
-              <input className="input" type="date" value={draft.dateFrom} max={draft.dateTo || undefined} onChange={(e) => setDraft((d) => ({ ...d, dateFrom: e.target.value }))} />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="field-label mb-0">Hasta</span>
-              <input className="input" type="date" value={draft.dateTo} min={draft.dateFrom || undefined} onChange={(e) => setDraft((d) => ({ ...d, dateTo: e.target.value }))} />
-            </label>
-          </div>
-        </form>
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2 border-t border-line-strong p-4">
-          <Button type="button" variant="ghost" onClick={clearFilters}>Limpiar</Button>
-          <Button type="submit" form="audit-filters" className="ml-auto">Aplicar filtros</Button>
-        </div>
-        </PopoverContent>
-      </Popover>
 
       <AuditDetail entry={selected} onClose={() => setSelected(null)} nameOf={nameOf}
         entityName={selected ? affectedEntity(selected, nameOf, loadedNames) : ""}

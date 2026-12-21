@@ -24,10 +24,10 @@ export function ForgotPasswordPage() {
     finally { setBusy(false); }
   }
   return <AuthLayout title="Recuperar contraseña" description="Ingresa tu correo institucional para recibir un enlace de recuperación.">
-    <form className="login-form" onSubmit={submit}>
+    <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       <EmailField value={email} onChange={setEmail} />
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="submit-button" disabled={busy}>Enviar correo</button>
+      <button className="submit-button" type="submit" disabled={busy}>Enviar correo</button>
       <BackToLogin />
     </form>
   </AuthLayout>;

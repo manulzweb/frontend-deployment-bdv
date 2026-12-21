@@ -22,6 +22,7 @@ interface ModalProps {
   blurBackdrop?: boolean;
   /** Lets long forms own their scrolling and sticky footer. */
   bodyClassName?: string;
+  footer?: ReactNode;
   /** Keeps the title bar fixed; the body becomes a column whose children own the scroll. */
   fixedHeader?: boolean;
   children: ReactNode;
@@ -31,7 +32,7 @@ interface ModalProps {
  * Layered modal surface. On small touch screens it presents as a native-feeling bottom sheet
  * (swipe down to close); elsewhere as a centered dialog that rises from slightly below.
  */
-export function Modal({ isOpen, onClose, title, description, children, wide = false, closeDisabled = false, size, blurBackdrop = false, bodyClassName = "modal-body", fixedHeader = false }: ModalProps) {
+export function Modal({ isOpen, onClose, title, description, children, wide = false, closeDisabled = false, size, blurBackdrop = false, bodyClassName = "modal-body", footer, fixedHeader = false }: ModalProps) {
   const resolvedSize = size ?? (wide ? "3xl" : "md");
   return (
     <Dialog
@@ -55,6 +56,7 @@ export function Modal({ isOpen, onClose, title, description, children, wide = fa
           </DialogClose>
         </div>
         <div className={fixedHeader ? `modal-scroll ${bodyClassName}` : bodyClassName}>{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
       </DialogContent>
     </Dialog>
   );
