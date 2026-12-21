@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
 import { toast } from "sonner";
@@ -8,13 +8,15 @@ import { ApiError } from "~/shared/api/httpClient";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { BottomSheet, ConfirmationDialog } from "~/shared/ui/Sheet";
-import { AssignmentForm } from "../components/AssignmentForm";
-import { ModelWizard, apiProblems } from "../components/ModelWizard";
+import { apiProblems } from "../components/apiProblems";
 import { VersionDetails } from "../components/VersionDetails";
 import { formFromContent, publishIssues } from "../schemas/modelForm";
 import { gradingService } from "../services/gradingService";
 import type { GradingModel, GradingModelVersion } from "../types/grading.types";
 import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
+
+const AssignmentForm = lazy(() => import("../components/AssignmentForm").then(m => ({ default: m.AssignmentForm })));
+const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ default: m.ModelWizard })));
 
 export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const usuario = useUsuario();
@@ -83,9 +85,11 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
   if (editing && version) {
     return (
-      <ModelWizard key={version.id} mode="edit" version={version}
-        onClose={() => setParam("editar", null)}
-        onSaved={(saved) => { setVersion(saved); setParam("editar", null); setReloadModel((value) => value + 1); }} />
+      <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+        <ModelWizard key={version.id} mode="edit" version={version}
+          onClose={() => setParam("editar", null)}
+          onSaved={(saved) => { setVersion(saved); setParam("editar", null); setReloadModel((value) => value + 1); }} />
+      </Suspense>
     );
   }
 
@@ -172,7 +176,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
       {version && isDraft && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
-          title={`¿Publicar la versión ${version.version}?`}
+          title={`Publicar la versión ${version.version}?`}
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
           confirmLabel="Publicar"
           onConfirm={async () => {
@@ -201,15 +205,17 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
               <Button type="submit" form={assignFormId} className="w-full sm:w-auto">Asignar modelo</Button>
             </div>
           }>
-          <AssignmentForm
-            formId={assignFormId}
-            hideActions
-            versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
-            onCancel={() => setAssignOpen(false)}
-            onAssigned={(assignment) => {
-              setAssignOpen(false);
-              navigate(`/instituciones/${encodeURIComponent(assignment.iesId)}/modelo`);
-            }} />
+          <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+            <AssignmentForm
+              formId={assignFormId}
+              hideActions
+              versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
+              onCancel={() => setAssignOpen(false)}
+              onAssigned={(assignment) => {
+                setAssignOpen(false);
+                navigate(`/instituciones/${encodeURIComponent(assignment.iesId)}/modelo`);
+              }} />
+          </Suspense>
         </BottomSheet>
       )}
     </div>

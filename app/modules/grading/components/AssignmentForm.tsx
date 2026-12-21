@@ -61,32 +61,34 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
     setLoadError("");
-    Promise.all([gradingService.listPeriods(), lockedIes ? Promise.resolve<Institution[]>([]) : loadInstitutions()])
+    Promise.all([gradingService.listPeriods(signal), lockedIes ? Promise.resolve<Institution[]>([]) : loadInstitutions()])
       .then(([periodList, iesList]) => {
-        if (cancelled) return;
+        if (signal.aborted) return;
         const open = periodList.filter((period) => period.status !== "CLOSED").sort((a, b) => b.startDate.localeCompare(a.startDate));
         setPeriods(open);
         setInstitutions([...iesList].sort((a, b) => a.name.localeCompare(b.name, "es")));
         setPeriodId((current) => current || defaultPeriod(open)?.id || "");
       })
-      .catch((cause: unknown) => { if (!cancelled) setLoadError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .catch((cause: unknown) => { if (!signal.aborted) setLoadError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [lockedIes, reload]);
 
   useEffect(() => {
     if (scope !== "program" || !iesId) return;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setProgramsLoading(true);
     setProgramsError("");
-    gradingService.listPrograms(iesId)
-      .then((list) => { if (!cancelled) setPrograms(list.filter((program) => program.active).sort((a, b) => a.name.localeCompare(b.name, "es"))); })
-      .catch((cause: unknown) => { if (!cancelled) setProgramsError(cause instanceof Error ? cause.message : "No se pudieron cargar los programas."); })
-      .finally(() => { if (!cancelled) setProgramsLoading(false); });
-    return () => { cancelled = true; };
+    gradingService.listPrograms(iesId, signal)
+      .then((list) => { if (!signal.aborted) setPrograms(list.filter((program) => program.active).sort((a, b) => a.name.localeCompare(b.name, "es"))); })
+      .catch((cause: unknown) => { if (!signal.aborted) setProgramsError(cause instanceof Error ? cause.message : "No se pudieron cargar los programas."); })
+      .finally(() => { if (!signal.aborted) setProgramsLoading(false); });
+    return () => controller.abort();
   }, [scope, iesId, programsReload]);
 
   const errors = useMemo(() => {
@@ -200,7 +202,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
       <ConfirmationDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="¿Asignar este modelo?"
+        title="Asignar este modelo?"
         description={(
           <>
             {version?.label ?? "La versión"} regirá para {scope === "program" ? (program?.name ?? "el programa") : (iesName ?? "la institución")} desde

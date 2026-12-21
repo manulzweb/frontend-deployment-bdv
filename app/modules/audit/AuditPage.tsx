@@ -9,7 +9,7 @@ import type { UserRole } from "~/modules/users/schemas/userSchemas";
 import { Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { AuditDetail } from "./AuditDetail";
 import { actionLabels, listAuditEntries, listSearchableEntries, matchesName, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
-import { describeUnnamed, entityType, nameLookup, useEntityNames, type LoadedEntities } from "./useEntityNames";
+import { authorKey, describeUnnamed, entityType, nameLookup, useAuthorNames, useEntityNames, type LoadedEntities } from "./useEntityNames";
 
 const ACTIONS = Object.keys(actionLabels) as AuditAction[];
 const dateFormat = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
@@ -57,10 +57,17 @@ function affectedEntity(entry: AuditEntry, nameOf: (id?: string | null) => strin
   }
   return entry.entity ? describeUnnamed(entry) : "—";
 }
-/** The API sends only `userId`: the name is known for the signed-in user and for system entries. */
-function authorName(entry: AuditEntry, me: { id: string; nombre: string } | null): string {
+/**
+ * The API sends only `userId`: the name is known for the signed-in user and for system entries; the
+ * administrator also sees every other author, loaded by `useAuthorNames`.
+ */
+function authorName(entry: AuditEntry, me: { id: string; nombre: string } | null, isAdmin: boolean, authors: LoadedEntities): string {
   if (entry.userId === "system") return "Sistema";
-  return me && entry.userId === me.id ? me.nombre : "—";
+  if (me && entry.userId === me.id) return me.nombre;
+  if (!isAdmin) return "—";
+  const loaded = authors.get(authorKey(entry.userId));
+  if (loaded === undefined) return LOADING_NAME;
+  return loaded?.name ?? "—";
 }
 function actionTone(action: AuditAction): "success" | "warning" | "danger" | "info" | "neutral" {
   if (action === "CREATE") return "success";
@@ -139,6 +146,8 @@ export function AuditPage() {
   // Entering or leaving a search, the previous result does not answer the new question.
   const current = result?.forSearch === searching ? result : null;
   const loadedNames = useEntityNames(current?.data, nameOf);
+  const isAdmin = me?.rol === "ADMIN";
+  const authorNames = useAuthorNames(current?.data, isAdmin, me?.id);
 
   const load = useCallback(() => {
     const controller = new AbortController();
@@ -352,7 +361,7 @@ export function AuditPage() {
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{affectedEntity(entry, nameOf, loadedNames)}</td>
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{entityType(entry, loadedNames)}</td>
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">{actionLabels[entry.action]}</td>
-                      <td className="px-3 py-3 text-[14px] lg:px-4"><span className={`${PILL} font-bold`}>{authorName(entry, me)}</span></td>
+                      <td className="px-3 py-3 text-[14px] lg:px-4"><span className={`${PILL} font-bold`}>{authorName(entry, me, isAdmin, authorNames)}</span></td>
                       <td className="px-3 py-3 text-[14px] lg:px-4"><span className={`${PILL} text-muted`}>{roleLabel(entry.userRole)}</span></td>
                       <td className="px-3 py-3 text-center lg:px-4">
                         <button type="button" className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft" onClick={() => setSelected(entry)}>

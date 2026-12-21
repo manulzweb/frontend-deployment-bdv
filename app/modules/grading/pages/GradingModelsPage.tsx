@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, SearchField, SegmentedControl, Skeleton, Surface } from "~/shared/ui/primitives";
-import { ModelWizard } from "../components/ModelWizard";
 import { gradingService } from "../services/gradingService";
 import type { GradingModel, ModelType } from "../types/grading.types";
 import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
+
+const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ default: m.ModelWizard })));
 
 const PAGE_SIZE = 20;
 
@@ -54,7 +55,7 @@ export function GradingModelsPage() {
   const openWizard = () => setSearchParams({ nuevo: "1" });
   const closeWizard = () => setSearchParams({}, { replace: false });
 
-  if (creating) return <ModelWizard mode="create" onClose={closeWizard} />;
+  if (creating) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><ModelWizard mode="create" onClose={closeWizard} /></Suspense>;
 
   const filtered = Boolean(debounced || type);
 

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useUsuario } from "~/features/auth/session";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatusBadge, type StatusBadgeMap } from "~/shared/components/StatusBadge";
@@ -8,8 +8,10 @@ import { periodService } from "../services/periodService";
 import type { AcademicPeriod } from "../types/period.types";
 import { formatDisplayDate as date, toDateInputValue as day } from "../utils/date";
 import { getIesRowActions, type IesRow } from "../utils/iesRows";
-import { PeriodAction, type Action } from "./PeriodAction";
+import type { Action } from "./PeriodAction";
 import { Pager, PeriodData } from "./PeriodData";
+
+const PeriodAction = lazy(() => import("./PeriodAction").then(m => ({ default: m.PeriodAction })));
 
 const badges: StatusBadgeMap<"pending" | "closed" | "open" | "scheduled"> = {
   pending: { label: "Cierre pendiente", variant: "warning" },
@@ -109,13 +111,15 @@ export function PeriodInstitutions({ period, pending, changed }: {
         </div>
       </>}
       {meta && <Pager meta={meta} onChange={setPage} />}
-      {action && <PeriodAction period={period} action={action} cancel={() => setAction(undefined)}
-        saved={() => {
-          setAction(undefined);
-          if (pending && rows.length === 1 && page > 1) setPage(page - 1);
-          else refresh();
-          changed();
-        }} />}
+      {action && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+        <PeriodAction period={period} action={action} cancel={() => setAction(undefined)}
+          saved={() => {
+            setAction(undefined);
+            if (pending && rows.length === 1 && page > 1) setPage(page - 1);
+            else refresh();
+            changed();
+          }} />
+      </Suspense>}
     </div>}
   </PeriodData>;
 }

@@ -1,9 +1,10 @@
 import { demoAnalytics, demoDetails } from "./dashboardDemo";
 import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, GraduationCap, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
+import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { maskUuids } from "~/shared/api/httpClient";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -12,7 +13,7 @@ import {
   currentPeriod, formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
   type PendingClosure,
 } from "~/shell/data";
-import { loadDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
+import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const nf = new Intl.NumberFormat("es-CO");
@@ -22,18 +23,33 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : "N
 /** Loads one block independently: a failing block shows its own retry, the rest still render. */
 function useBlock<T>(load: (force: boolean) => Promise<T>, enabled = true) {
   const [state, setState] = useState<Async<T>>({ loading: enabled });
-  const run = useCallback((force = false) => {
-    if (!enabled) return () => undefined;
-    let active = true;
-    setState((current) => ({ ...current, loading: true, error: undefined }));
-    load(force).then(
-      (data) => { if (active) setState({ data, loading: false }); },
-      (cause) => { if (active) setState({ error: message(cause), loading: false }); },
-    );
-    return () => { active = false; };
-  }, [load, enabled]);
-  useEffect(() => run(), [run]);
-  useEffect(() => onDataChanged(() => { run(true); }), [run]);
+  const request = useRef(0);
+  const run = useCallback(
+    (force = false) => {
+      if (!enabled) return;
+      const currentRequest = ++request.current;
+      setState((current) => ({ ...current, loading: true, error: undefined }));
+      load(force).then(
+        (data) => {
+          if (request.current === currentRequest) setState({ data, loading: false });
+        },
+        (cause) => {
+          if (request.current === currentRequest) setState({ error: message(cause), loading: false });
+        },
+      );
+    },
+    [load, enabled],
+  );
+  useEffect(() => {
+    run();
+    const unsubscribe = onDataChanged(() => {
+      run(true);
+    });
+    return () => {
+      request.current++;
+      unsubscribe();
+    };
+  }, [run]);
   return { ...state, retry: () => run(true) };
 }
 
@@ -65,10 +81,11 @@ export function DashboardPage() {
   const period = periods.data ? currentPeriod(periods.data) : null;
   const periodId = period?.id;
   const [demo, setDemo] = useState(false);
+  const waitingForPeriod = periods.loading && !periods.data;
   const live = useBlock<DashboardAnalytics>(useCallback(
-    () => loadDashboardAnalytics({ iesId, periodId }), [iesId, periodId],
-  ));
-  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : live;
+    (force) => loadCachedDashboardAnalytics({ iesId, periodId }, force), [iesId, periodId],
+  ), !waitingForPeriod);
+  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : { ...live, loading: waitingForPeriod || live.loading || (!live.data && !live.error) };
   const moderateRisk = analytics.data?.risk.byLevel.MODERATE ?? analytics.data?.risk.byLevel.MEDIUM ?? 0;
   const deadlines = periods.data ? upcomingDeadlines(periods.data, 45) : [];
 
@@ -95,7 +112,7 @@ export function DashboardPage() {
         <DashboardKpi icon={Users} title="Estudiantes activos" help="Cuenta solo a los beneficiarios con estado activo en las instituciones que puedes consultar." value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={demo ? undefined : () => navigate("/beneficiarios")} />
         <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" help="Se divide el número de fichas cerradas entre el total de fichas del periodo y se multiplica por 100. Las demás fichas quedan pendientes." value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
         <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" help="Cuenta a los estudiantes cuya última evaluación general del periodo indica riesgo alto. El porcentaje se calcula sobre todos los beneficiarios, incluidos quienes aún no tienen evaluación." value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
-        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} />
+        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} onClick={demo || !puedeNavegar(usuario, "/plan-condonacion") ? undefined : () => navigate(usuario?.permisos.includes("plan:aprobar") ? "/plan-condonacion?estado=IN_REVIEW" : "/plan-condonacion")} />
         <DashboardKpi icon={GraduationCap} title="Total beneficiarios" help="Suma los beneficiarios de todos los estados y convocatorias de las instituciones que puedes consultar. Incluye a los estudiantes activos." value={analytics.data ? nf.format(analytics.data.beneficiaries.total) : null} detail="Todos los estados y convocatorias" tone="teal" />
       </section>
       

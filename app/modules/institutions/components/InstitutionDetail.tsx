@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { BookOpen, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -12,7 +12,8 @@ import { requestError } from "../hooks/useDirectory";
 import { invalidateInstitutions } from "../hooks/useInstitutions";
 import { institutionService } from "../services/institutionService";
 import type { Institution } from "../types/institution.types";
-import { InstitutionFormModal } from "./InstitutionFormModal";
+
+const InstitutionFormModal = lazy(() => import("./InstitutionFormModal").then(m => ({ default: m.InstitutionFormModal })));
 
 export function InstitutionDetail({ ies, refresh }: { ies: Institution; refresh: (updated: Institution) => void }) {
   const user = useUsuario();
@@ -50,8 +51,10 @@ export function InstitutionDetail({ ies, refresh }: { ies: Institution; refresh:
         </>}
       </div>
     </Surface>
-    {canWrite && editing && <InstitutionFormModal institution={ies} onClose={() => setEditing(false)}
-      onSaved={updated => { setEditing(false); refresh(updated); }} />}
+    {canWrite && editing && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <InstitutionFormModal institution={ies} onClose={() => setEditing(false)}
+        onSaved={updated => { setEditing(false); refresh(updated); }} />
+    </Suspense>}
     {canWrite && changing && <InstitutionStatusDialog ies={ies} refresh={refresh} close={() => setChanging(false)} />}
   </div>;
 }

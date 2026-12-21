@@ -24,7 +24,23 @@ let restoring: Promise<Usuario | null> | null = null;
 // ── Rate limiting (HTTP 429, NestJS Throttler) ──────────────────────────────
 // After a 429 every request waits out the pause instead of extending the block with a new burst.
 let pausaHasta = 0;
-const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+function esperar(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const cancel = () => {
+      clearTimeout(timer);
+      reject(signal?.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", cancel, { once: true });
+  });
+}
 
 /** Retry-After in seconds or as an HTTP date; otherwise exponential backoff with jitter (1 s, 2 s, 4 s). */
 function demoraTrasLimite(response: Response, intento: number): number {
@@ -42,8 +58,9 @@ function demoraTrasLimite(response: Response, intento: number): number {
  */
 async function fetchConLimite(url: string, init: RequestInit, reintentable: boolean): Promise<Response> {
   for (let intento = 0; ; intento++) {
+    init.signal?.throwIfAborted();
     const espera = pausaHasta - Date.now();
-    if (espera > 0) await esperar(espera);
+    if (espera > 0) await esperar(espera, init.signal);
     const response = await fetch(url, init);
     if (response.status !== 429) return response;
     pausaHasta = Math.max(pausaHasta, Date.now() + demoraTrasLimite(response, intento));
@@ -134,6 +151,7 @@ async function obtenerCsrf(forzar = false): Promise<string | null> {
  */
 export async function fetchAutenticado(url: string, init: RequestInit = {}): Promise<Response> {
   if (!esUrlDeLaApi(url)) throw new Error("La URL no pertenece a la API configurada.");
+  init.signal?.throwIfAborted();
   if (!jwt && !(await renovarToken())) throw new AuthError("Inicie sesión para continuar.", 401);
   const metodo = (init.method ?? "GET").toUpperCase();
   const escritura = !METODOS_SEGUROS.has(metodo);

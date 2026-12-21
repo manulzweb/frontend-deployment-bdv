@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Shield, SlidersHorizontal, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
@@ -6,10 +6,11 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Avatar, Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
-import { UserFormModal } from "../components/UserFormModal";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "../constants/userLabels";
 import { type User, type UserPage, type UserRole, type UserStatus } from "../schemas/userSchemas";
 import { userService } from "../services/userService";
+
+const UserFormModal = lazy(() => import("../components/UserFormModal").then(m => ({ default: m.UserFormModal })));
 
 const ROLE_ORDER: UserRole[] = ["ADMIN", "SUPERVISOR", "IES_OPERATOR"];
 
@@ -31,7 +32,7 @@ export function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<User | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState<boolean | null>(null);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
   const [statusReason, setStatusReason] = useState("");
   const [statusReasonError, setStatusReasonError] = useState("");
@@ -42,7 +43,12 @@ export function UsersPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
-  const load = useCallback(async (signal?: { cancelled: boolean }) => {
+  const pending = useRef<AbortController | null>(null);
+  const load = useCallback(async () => {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    const { signal } = controller;
     setLoading(true);
     setError("");
     try {
@@ -54,21 +60,20 @@ export function UsersPage() {
         role: role || undefined,
         status: status || undefined,
         iesId: iesId || undefined,
-      });
-      if (signal?.cancelled) return;
+      }, signal);
+      if (signal.aborted) return;
       setResult(data);
     } catch (cause) {
-      if (signal?.cancelled) return;
+      if (signal.aborted) return;
       setError(cause instanceof Error ? cause.message : "No se pudieron cargar los usuarios.");
     } finally {
-      if (!signal?.cancelled) setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [page, debouncedSearch, role, status, iesId]);
 
   useEffect(() => {
-    const signal = { cancelled: false };
-    void load(signal);
-    return () => { signal.cancelled = true; };
+    void load();
+    return () => pending.current?.abort();
   }, [load]);
 
   const rows = useMemo(() => result?.data.filter(user => ROLE_ORDER.includes(user.role)) ?? [], [result]);
@@ -309,7 +314,9 @@ export function UsersPage() {
         </div>
       </Surface>
 
-      <UserFormModal isOpen={formOpen} user={editing} isSelf={editing?.id === me?.id} onClose={() => setFormOpen(false)} onSaved={onSaved} />
+      {formOpen !== null && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+        <UserFormModal isOpen={formOpen} user={editing} isSelf={editing?.id === me?.id} onClose={() => setFormOpen(false)} onSaved={onSaved} />
+      </Suspense>}
 
       <ConfirmationDialog
         open={!!statusTarget}

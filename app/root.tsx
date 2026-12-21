@@ -23,9 +23,6 @@ export const links: Route.LinksFunction = () => [
   { rel: "apple-touch-icon", href: "/imgs/escudo-96.png" },
   { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "stylesheet", href: appStylesheet },
-  // Official MIV typeface, served locally and preloaded so text never swaps after paint.
-  { rel: "preload", href: "/fonts/local/vw-serial-regular.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
-  { rel: "preload", href: "/fonts/local/vw-serial-bold.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
