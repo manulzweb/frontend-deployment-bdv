@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Check, ClipboardCheck, TriangleAlert, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, ClipboardCheck, History, TriangleAlert, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Drawer,
@@ -23,6 +23,7 @@ import {
   type PlanStatus, type ReviewDecision,
 } from "../services/planService";
 import { NewPlanModal } from "./NewPlanModal";
+import { PlanVersionsModal } from "./PlanVersionsModal";
 import { RecordActivityModal } from "./RecordActivityModal";
 
 export interface PlanActions {
@@ -38,6 +39,8 @@ export interface PlanActions {
   submitReport: (status: PlanStatus) => boolean;
   /** Evaluate the report and close the plan (`POST /:id/evaluate`). */
   evaluate: (status: PlanStatus) => boolean;
+  /** See every submission to review (`GET /:id/versions`). */
+  versions: (status: PlanStatus) => boolean;
 }
 
 /** Longest review observations the backend accepts. */
@@ -157,6 +160,7 @@ function PlanDetail({ plan, context, can, onUpdated }: {
       canRecord={can.recordActivity(detail.status) && detail.activities.length > 0}
       canReport={can.submitReport(detail.status)}
       canEvaluate={can.evaluate(detail.status)}
+      canSeeVersions={can.versions(detail.status)}
       onSaved={(updated) => { setDetail(updated); onUpdated(); }}
       onConflict={() => { setAttempt((value) => value + 1); onUpdated(); }} />
   );
@@ -165,9 +169,9 @@ function PlanDetail({ plan, context, can, onUpdated }: {
 const sectionTitle = "font-display text-[18px] leading-tight font-bold text-ink";
 const hours = (value: number) => `${value.toLocaleString("es-CO")} h`;
 
-function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, canRecord, canReport, canEvaluate, onSaved, onConflict }: {
+function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, canRecord, canReport, canEvaluate, canSeeVersions, onSaved, onConflict }: {
   plan: CondonationPlanDetail; context: PlanContext; catalog: CatalogItem[];
-  canEdit: boolean; canSubmit: boolean; canReview: boolean; canRecord: boolean; canReport: boolean; canEvaluate: boolean;
+  canEdit: boolean; canSubmit: boolean; canReview: boolean; canRecord: boolean; canReport: boolean; canEvaluate: boolean; canSeeVersions: boolean;
   onSaved: (plan: CondonationPlanDetail) => void;
   onConflict: () => void;
 }) {
@@ -177,6 +181,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
   const [recording, setRecording] = useState(false);
   const [confirmingReport, setConfirmingReport] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
+  const [showingVersions, setShowingVersions] = useState(false);
   const activityName = (catalogItemId: string) => {
     const item = catalog.find((entry) => entry.id === catalogItemId);
     return item ? catalogLabel(item) : catalog.length ? "Actividad no disponible" : "Actividad";
@@ -288,7 +293,11 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
             ["Última actualización", formatDateTime(plan.updatedAt)],
             ...(plan.approvedAt ? [["Aprobado", formatDateTime(plan.approvedAt)] as [string, string]] : []),
             ["Rechazos", String(plan.rejectionCount)],
-          ]} />
+          ]} footer={canSeeVersions && (
+            <Button variant="secondary" onClick={() => setShowingVersions(true)}>
+              <History size={16} aria-hidden />Ver versiones del plan
+            </Button>
+          )} />
         </div>
       </div>
 
@@ -350,6 +359,11 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
           onSaved(updated);
         }}
       />
+
+      {showingVersions && (
+        <PlanVersionsModal planId={plan.id} studentName={context.studentName} activityName={activityName}
+          onClose={() => setShowingVersions(false)} />
+      )}
 
       {evaluating && (
         <EvaluateDialog studentName={context.studentName} planId={plan.id} completion={completionPercentage}
@@ -484,7 +498,9 @@ function EvaluateDialog({ studentName, planId, summary, completion, onClose, onE
   );
 }
 
-function DetailGroup({ title, rows, columns = 2 }: { title: string; rows: Array<[string, string]>; columns?: 2 | 3 }) {
+function DetailGroup({ title, rows, columns = 2, footer }: {
+  title: string; rows: Array<[string, string]>; columns?: 2 | 3; footer?: ReactNode;
+}) {
   return (
     <section aria-label={title} className="border-t border-line pt-3">
       <h3 className={sectionTitle}>{title}</h3>
@@ -496,6 +512,7 @@ function DetailGroup({ title, rows, columns = 2 }: { title: string; rows: Array<
           </div>
         ))}
       </dl>
+      {footer && <div className="mt-3">{footer}</div>}
     </section>
   );
 }
