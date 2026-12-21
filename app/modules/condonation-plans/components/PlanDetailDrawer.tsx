@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PencilLine, Send, X } from "lucide-react";
+import { Check, ClipboardCheck, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Drawer,
@@ -12,19 +12,48 @@ import {
 import { useIsDesktop } from "~/modules/students/hooks/useMediaQuery";
 import { errorText } from "~/modules/students/utils/errors";
 import { formatDateTime, getInitials } from "~/modules/students/utils/format";
+import { ApiError } from "~/shared/api/httpClient";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { catalogLabel } from "../constants/catalog";
 import { durationLabel, planDate, PLAN_STATUS_BADGES, TRAFFIC_LIGHT_LABELS } from "../constants/status";
-import { planService, type CatalogItem, type CondonationPlan, type CondonationPlanDetail, type PlanStatus } from "../services/planService";
+import {
+  EVALUATION_RESULTS, planService, type CatalogItem, type CondonationPlan, type CondonationPlanDetail, type EvaluationResult,
+  type PlanStatus, type ReviewDecision,
+} from "../services/planService";
 import { NewPlanModal } from "./NewPlanModal";
+import { RecordActivityModal } from "./RecordActivityModal";
 
 export interface PlanActions {
   /** Correct the plan (`PATCH`). */
   edit: (status: PlanStatus) => boolean;
   /** Send it to review (`POST /:id/submit`). */
   submit: (status: PlanStatus) => boolean;
+  /** Approve or reject it (`POST /:id/review`). */
+  review: (status: PlanStatus) => boolean;
+  /** Record an executed activity (`POST /:id/activities`). */
+  recordActivity: (status: PlanStatus) => boolean;
+  /** Present the activity report (`POST /:id/submit-report`). */
+  submitReport: (status: PlanStatus) => boolean;
+  /** Evaluate the report and close the plan (`POST /:id/evaluate`). */
+  evaluate: (status: PlanStatus) => boolean;
+}
+
+/** Longest review observations the backend accepts. */
+const MAX_OBSERVATIONS = 5000;
+
+/**
+ * Runs an F9 step; on 409 (the plan changed status or is locked) it also rereads the plan, so the
+ * panel shows its real status and actions. The error still reaches the caller to be shown.
+ */
+async function refreshingOnConflict<T>(step: Promise<T>, onConflict: () => void): Promise<T> {
+  try {
+    return await step;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) onConflict();
+    throw error;
+  }
 }
 
 /** What the list already resolved for the plan, so the panel shows names instead of ids. */
@@ -124,26 +153,38 @@ function PlanDetail({ plan, context, can, onUpdated }: {
   }
   return (
     <LoadedDetail plan={detail} context={context} catalog={catalog}
-      canEdit={can.edit(detail.status)} canSubmit={can.submit(detail.status)}
-      onSaved={(updated) => { setDetail(updated); onUpdated(); }} />
+      canEdit={can.edit(detail.status)} canSubmit={can.submit(detail.status)} canReview={can.review(detail.status)}
+      canRecord={can.recordActivity(detail.status) && detail.activities.length > 0}
+      canReport={can.submitReport(detail.status)}
+      canEvaluate={can.evaluate(detail.status)}
+      onSaved={(updated) => { setDetail(updated); onUpdated(); }}
+      onConflict={() => { setAttempt((value) => value + 1); onUpdated(); }} />
   );
 }
 
 const sectionTitle = "font-display text-[18px] leading-tight font-bold text-ink";
 const hours = (value: number) => `${value.toLocaleString("es-CO")} h`;
 
-function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, onSaved }: {
-  plan: CondonationPlanDetail; context: PlanContext; catalog: CatalogItem[]; canEdit: boolean; canSubmit: boolean;
+function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, canRecord, canReport, canEvaluate, onSaved, onConflict }: {
+  plan: CondonationPlanDetail; context: PlanContext; catalog: CatalogItem[];
+  canEdit: boolean; canSubmit: boolean; canReview: boolean; canRecord: boolean; canReport: boolean; canEvaluate: boolean;
   onSaved: (plan: CondonationPlanDetail) => void;
+  onConflict: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [confirmingSubmit, setConfirmingSubmit] = useState(false);
+  const [reviewing, setReviewing] = useState<ReviewDecision | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [confirmingReport, setConfirmingReport] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
   const activityName = (catalogItemId: string) => {
     const item = catalog.find((entry) => entry.id === catalogItemId);
     return item ? catalogLabel(item) : catalog.length ? "Actividad no disponible" : "Actividad";
   };
   const { completedHours, totalIntensityHours, completionPercentage } = plan.progress;
   const light = plan.trafficLight ? TRAFFIC_LIGHT_LABELS[plan.trafficLight] : null;
+  // `reviewNotes` holds the review observations, and after the closing evaluation, its observations.
+  const notesTitle = plan.trafficLight ? "Observaciones de la evaluación" : "Observaciones de la revisión";
 
   return (
     <>
@@ -184,8 +225,8 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, onSaved }: {
           </dl>
 
           {plan.reviewNotes && (
-            <section aria-label="Observaciones de la revisión" className="rounded-[14px] border border-line bg-surface-2 px-4 py-3">
-              <p className="text-xs font-medium text-muted">Observaciones de la revisión</p>
+            <section aria-label={notesTitle} className="rounded-[14px] border border-line bg-surface-2 px-4 py-3">
+              <p className="text-xs font-medium text-muted">{notesTitle}</p>
               <p className="mt-1 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{plan.reviewNotes}</p>
             </section>
           )}
@@ -252,8 +293,25 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, onSaved }: {
       </div>
 
       {/* The actions of each F9 step stay below the scrolling content, like a form footer. */}
-      {(canEdit || canSubmit) && (
+      {(canEdit || canSubmit || canReview || canRecord || canReport || canEvaluate) && (
         <div className="modal-footer shrink-0">
+          {canEvaluate && (
+            <Button onClick={() => setEvaluating(true)}><ClipboardCheck size={16} aria-hidden />Evaluar cierre</Button>
+          )}
+          {canRecord && (
+            <Button variant={canReport ? "secondary" : "primary"} onClick={() => setRecording(true)}>
+              <ClipboardPlus size={16} aria-hidden />Registrar actividad
+            </Button>
+          )}
+          {canReport && (
+            <Button onClick={() => setConfirmingReport(true)}><FileCheck2 size={16} aria-hidden />Presentar informe</Button>
+          )}
+          {canReview && (
+            <>
+              <Button variant="secondary" onClick={() => setReviewing("REJECT")}><Undo2 size={16} aria-hidden />Rechazar</Button>
+              <Button onClick={() => setReviewing("APPROVE")}><Check size={16} aria-hidden />Aprobar</Button>
+            </>
+          )}
           {canEdit && (
             <Button variant={canSubmit ? "secondary" : "primary"} onClick={() => setEditing(true)}>
               <PencilLine size={16} aria-hidden />Corregir plan
@@ -274,11 +332,45 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, onSaved }: {
           : "El plan queda bloqueado hasta que la Secretaría lo apruebe o lo rechace. Revisa que esté completo antes de enviarlo."}
         confirmLabel="Enviar a revisión"
         onConfirm={async () => {
-          const updated = await planService.submit(plan.id);
+          const updated = await refreshingOnConflict(planService.submit(plan.id), onConflict);
           toast.success("Plan enviado a revisión");
           onSaved(updated);
         }}
       />
+
+      <ConfirmationDialog
+        open={confirmingReport}
+        onOpenChange={setConfirmingReport}
+        title="¿Presentar el informe del plan?"
+        description={`Se presentan ${hours(completedHours)} ejecutadas de ${hours(totalIntensityHours)} comprometidas. Después ya no se podrán registrar actividades y la Secretaría evaluará el plan.`}
+        confirmLabel="Presentar informe"
+        onConfirm={async () => {
+          const updated = await refreshingOnConflict(planService.submitReport(plan.id), onConflict);
+          toast.success("Informe presentado");
+          onSaved(updated);
+        }}
+      />
+
+      {evaluating && (
+        <EvaluateDialog studentName={context.studentName} planId={plan.id}
+          summary={`${hours(completedHours)} ejecutadas de ${hours(totalIntensityHours)} comprometidas (${completionPercentage.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %).`}
+          onClose={() => setEvaluating(false)} onEvaluated={onSaved} onConflict={onConflict} />
+      )}
+
+      {reviewing && (
+        <ReviewDialog decision={reviewing} studentName={context.studentName} planId={plan.id}
+          onClose={() => setReviewing(null)} onReviewed={onSaved} onConflict={onConflict} />
+      )}
+
+      {recording && (
+        <RecordActivityModal plan={plan} activityName={activityName} onClose={() => setRecording(false)}
+          onConflict={() => { setRecording(false); onConflict(); }}
+          onRecorded={({ progress }) => {
+            setRecording(false);
+            // The response brings the new hours; the first execution also starts the plan.
+            onSaved({ ...plan, progress, status: plan.status === "APPROVED" ? "IN_PROGRESS" : plan.status });
+          }} />
+      )}
 
       {editing && (
         <NewPlanModal iesId={plan.iesId} editing={{ plan, studentName: context.studentName }}
@@ -286,6 +378,88 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, onSaved }: {
           onSaved={(updated) => { setEditing(false); if (updated) onSaved(updated); }} />
       )}
     </>
+  );
+}
+
+/** Approval (optional comment) or rejection (observations required, shown to the operator). */
+function ReviewDialog({ decision, studentName, planId, onClose, onReviewed, onConflict }: {
+  decision: ReviewDecision; studentName: string; planId: string;
+  onClose: () => void; onReviewed: (plan: CondonationPlanDetail) => void; onConflict: () => void;
+}) {
+  const [observations, setObservations] = useState("");
+  const rejecting = decision === "REJECT";
+  return (
+    <ConfirmationDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+      title={rejecting ? "¿Rechazar el plan?" : "¿Aprobar el plan?"}
+      description={rejecting
+        ? `El plan de ${studentName} vuelve al operador para que lo corrija con tus observaciones.`
+        : `El plan de ${studentName} queda aprobado y podrán registrarse sus actividades.`}
+      confirmLabel={rejecting ? "Rechazar plan" : "Aprobar plan"}
+      tone={rejecting ? "danger" : "primary"}
+      confirmDisabled={rejecting && !observations.trim()}
+      onConfirm={async () => {
+        const updated = await refreshingOnConflict(planService.review(planId, decision, observations), onConflict);
+        toast.success(rejecting ? "Plan rechazado" : "Plan aprobado");
+        onReviewed(updated);
+      }}>
+      <label className="field-label" htmlFor="review-observations">
+        {rejecting ? <>Observaciones <span aria-hidden className="text-danger">*</span></> : "Comentario (opcional)"}
+      </label>
+      <textarea id="review-observations" className="input min-h-28 resize-y py-3" maxLength={MAX_OBSERVATIONS}
+        required={rejecting} aria-describedby="review-observations-hint"
+        value={observations} onChange={(event) => setObservations(event.target.value)} />
+      <p id="review-observations-hint" className="field-hint">
+        {rejecting ? "Obligatorias: el operador las verá al corregir el plan." : "Queda registrado en el historial de versiones del plan."}
+      </p>
+    </ConfirmationDialog>
+  );
+}
+
+/** Traffic light of each result: the backend sets it, the dialog only shows it. */
+const RESULT_LIGHT: Record<EvaluationResult, { color: string; light: string }> = {
+  COMPLETED: { color: "bg-risk-min", light: "Verde" },
+  PARTIAL: { color: "bg-risk-mod", light: "Amarillo" },
+  NOT_COMPLETED: { color: "bg-risk-high", light: "Rojo" },
+};
+
+/** Final evaluation of the report (F9 step 8): the result sets the traffic light and closes the plan. */
+function EvaluateDialog({ studentName, planId, summary, onClose, onEvaluated, onConflict }: {
+  studentName: string; planId: string; summary: string;
+  onClose: () => void; onEvaluated: (plan: CondonationPlanDetail) => void; onConflict: () => void;
+}) {
+  const [result, setResult] = useState<EvaluationResult | "">("");
+  const [observations, setObservations] = useState("");
+  return (
+    <ConfirmationDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+      title="Evaluar el cierre del plan"
+      description={`Informe de ${studentName}: ${summary} El resultado cierra el plan y no se puede cambiar.`}
+      confirmLabel="Guardar evaluación"
+      confirmDisabled={!result}
+      onConfirm={async () => {
+        if (!result) return;
+        const updated = await refreshingOnConflict(planService.evaluate(planId, result, observations), onConflict);
+        toast.success(`Plan evaluado: ${PLAN_STATUS_BADGES[result].label}`);
+        onEvaluated(updated);
+      }}>
+      <fieldset className="grid gap-2">
+        <legend className="field-label">Resultado <span aria-hidden className="text-danger">*</span></legend>
+        {EVALUATION_RESULTS.map((option) => (
+          <label key={option}
+            className="flex cursor-pointer items-center gap-3 rounded-[10px] border border-line px-3 py-2.5 has-checked:border-secondary has-checked:bg-secondary-soft">
+            <input type="radio" name="evaluation-result" value={option} checked={result === option}
+              onChange={() => setResult(option)} className="size-4 accent-secondary" />
+            <span aria-hidden className={`size-3 shrink-0 rounded-full ${RESULT_LIGHT[option].color}`} />
+            <span className="text-sm font-medium">{PLAN_STATUS_BADGES[option].label}</span>
+            <span className="ml-auto text-xs text-muted">Semáforo {RESULT_LIGHT[option].light.toLowerCase()}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="field-label mt-4" htmlFor="evaluation-observations">Observaciones (opcional)</label>
+      <textarea id="evaluation-observations" className="input min-h-24 resize-y py-3" maxLength={MAX_OBSERVATIONS}
+        aria-describedby="evaluation-observations-hint"
+        value={observations} onChange={(event) => setObservations(event.target.value)} />
+      <p id="evaluation-observations-hint" className="field-hint">Quedan en el plan como observaciones de la evaluación.</p>
+    </ConfirmationDialog>
   );
 }
 

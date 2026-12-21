@@ -72,3 +72,13 @@ it("de un registro anidado solo muestra lo que cambió", () => {
     newValue: { contactInfo: { email: "b@ies.edu.co", phone: "300" } },
   })).toEqual([["Contacto · Correo", "a@ies.edu.co", "b@ies.edu.co"]]);
 });
+
+it("traduce los campos de un plan de condonación", () => {
+  expect(summary({
+    entity: "condonation_plans",
+    newValue: { status: "DRAFT", objectives: "Observación", durationUnit: "HOURS", durationValue: 60, intensityHours: 60 },
+  })).toEqual([
+    ["Estado", null, "Borrador"], ["Observaciones", null, "Observación"], ["Unidad de duración", null, "Horas"],
+    ["Duración", null, "60"], ["Intensidad (horas)", null, "60"],
+  ]);
+});

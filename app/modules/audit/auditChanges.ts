@@ -1,3 +1,4 @@
+import { PLAN_STATUS_BADGES } from "~/modules/condonation-plans/constants/status";
 import { catalogLabel } from "~/modules/grading/utils/catalog";
 import type { RuleOperator } from "~/modules/grading/types/grading.types";
 import {
@@ -134,6 +135,11 @@ const FIELD_LABELS: Record<string, string> = {
   filters: "Filtros",
   rows: "Filas",
   event: "Evento",
+  // Condonation plans: `objectives` holds the observations the operator writes.
+  objectives: "Observaciones",
+  durationUnit: "Unidad de duración",
+  durationValue: "Duración",
+  intensityHours: "Intensidad (horas)",
 };
 
 const SEX_LABELS: Record<string, string> = { FEMALE: "Femenino", MALE: "Masculino", OTHER: "Otro", NOT_REPORTED: "No informado" };
@@ -151,6 +157,9 @@ const STATUS_LABELS: Record<string, Record<string, string>> = {
   grading_model_versions: labelsOf(VERSION_STATUS_BADGE),
   tracking_records: { OPEN: "Abierto", CLOSURE_REQUESTED: "Cierre solicitado", CORRECTION_PENDING: "Corrección pendiente", CLOSED: "Cerrado" },
   cutoff_grades: { DRAFT: "Borrador", SUBMITTED: "Enviada" },
+  condonation_plan: labelsOf(PLAN_STATUS_BADGES),
+  condonation_plans: labelsOf(PLAN_STATUS_BADGES),
+  condonationplan: labelsOf(PLAN_STATUS_BADGES),
 };
 /** Backend values of every field but `status`, whose labels depend on the entity. */
 const ENUM_LABELS: Record<string, Record<string, string>> = {
@@ -169,6 +178,7 @@ const ENUM_LABELS: Record<string, Record<string, string>> = {
   operator: OPERATOR_LABEL,
   academicStatus: { PASSED: "Aprobado", FAILED: "Reprobado", AT_RISK: "En riesgo" },
   event: { password_reset: "Restablecimiento de contraseña" },
+  durationUnit: { HOURS: "Horas", DAYS: "Días", WEEKS: "Semanas", MONTHS: "Meses" },
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

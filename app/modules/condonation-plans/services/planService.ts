@@ -33,6 +33,10 @@ export type CondonationPlan = z.infer<typeof planSchema>;
 export const TRAFFIC_LIGHTS = ["GREEN", "YELLOW", "RED"] as const;
 export type TrafficLight = (typeof TRAFFIC_LIGHTS)[number];
 
+/** Executed hours against the committed ones; the percentage may pass 100. */
+const progressSchema = z.object({ completedHours: z.number(), totalIntensityHours: z.number(), completionPercentage: z.number() });
+export type PlanProgress = z.infer<typeof progressSchema>;
+
 /** `GET /condonation-plans/:id` (`planDetailResponseSchema`): the plan with its activities, hours and evidence count. */
 const planDetailSchema = planSchema.extend({
   objectives: z.string(),
@@ -50,7 +54,7 @@ const planDetailSchema = planSchema.extend({
     description: z.string().nullable(),
     committedHours: z.number(),
   })),
-  progress: z.object({ completedHours: z.number(), totalIntensityHours: z.number(), completionPercentage: z.number() }),
+  progress: progressSchema,
   evidenceCounts: z.object({ PENDING: z.number().int(), ACCEPTED: z.number().int(), REJECTED: z.number().int() }),
 });
 export type CondonationPlanDetail = z.infer<typeof planDetailSchema>;
@@ -83,13 +87,50 @@ export interface CreatePlanPayload {
 /** Body of `PATCH /condonation-plans/:id` (`updatePlanSchema`): the plan content without the beneficiary. */
 export type UpdatePlanPayload = Partial<Omit<CreatePlanPayload, "beneficiaryId">>;
 
+export type ReviewDecision = "APPROVE" | "REJECT";
+
+/** Result of the final evaluation (F9 step 8); the backend sets the traffic light from it. */
+export const EVALUATION_RESULTS = ["COMPLETED", "PARTIAL", "NOT_COMPLETED"] as const;
+export type EvaluationResult = (typeof EVALUATION_RESULTS)[number];
+
+/** Body of `POST /condonation-plans/:id/activities` (`recordExecutionSchema`): one activity carried out. */
+export interface RecordExecutionPayload {
+  /** A committed activity of the plan (`activities[].id`), not the catalog item. */
+  planActivityId: string;
+  /** `YYYY-MM-DD`. */
+  executedOn: string;
+  /** Positive, at most 2000 and two decimals. */
+  hours: number;
+  description: string;
+}
+
+/** `executionResponseSchema`: the execution and the plan progress after it. */
+const executionSchema = z.object({
+  id: z.string().min(1),
+  planId: z.string().min(1),
+  planActivityId: z.string().min(1),
+  executedOn: z.string(),
+  hours: z.number(),
+  description: z.string(),
+  createdAt: z.string(),
+  progress: progressSchema,
+});
+export type PlanExecution = z.infer<typeof executionSchema>;
+
+/** Filters of `GET /condonation-plans` (`planQuerySchema`); the backend narrows them to the user scope. */
 export interface PlanQuery {
   year: number;
   iesId?: string;
+  status?: PlanStatus;
+  periodId?: string;
+  beneficiaryId?: string;
 }
 
-function filtersOf({ year, iesId }: PlanQuery): Record<string, string | undefined> {
-  return { year: String(year), iesId: iesId || undefined };
+function filtersOf({ year, iesId, status, periodId, beneficiaryId }: PlanQuery): Record<string, string | undefined> {
+  return {
+    year: String(year), iesId: iesId || undefined, status: status || undefined,
+    periodId: periodId || undefined, beneficiaryId: beneficiaryId || undefined,
+  };
 }
 
 export const planService = {
@@ -124,6 +165,44 @@ export const planService = {
    */
   async submit(id: string): Promise<CondonationPlanDetail> {
     return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/submit`));
+  },
+
+  /**
+   * Approves or rejects a plan in review (`POST /condonation-plans/:id/review`, F9 step 4). A
+   * rejection needs observations and reopens the plan for the operator.
+   */
+  async review(id: string, decision: ReviewDecision, observations?: string): Promise<CondonationPlanDetail> {
+    const body = { decision, ...(observations?.trim() && { observations: observations.trim() }) };
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/review`, body));
+  },
+
+  /**
+   * Evaluates the report of a REPORT_SUBMITTED plan (`POST /condonation-plans/:id/evaluate`, F9 step 8):
+   * COMPLETED (green), PARTIAL (yellow) or NOT_COMPLETED (red). Closes the plan.
+   */
+  async evaluate(id: string, result: EvaluationResult, observations?: string): Promise<CondonationPlanDetail> {
+    const body = { result, ...(observations?.trim() && { observations: observations.trim() }) };
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/evaluate`, body));
+  },
+
+  /**
+   * Presents the activity report of an IN_PROGRESS plan (`POST /condonation-plans/:id/submit-report`,
+   * F9 phase 2): the plan moves to REPORT_SUBMITTED and no more activities can be recorded.
+   */
+  async submitReport(id: string): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/submit-report`));
+  },
+
+  /**
+   * Records an activity carried out on an APPROVED or IN_PROGRESS plan (F9 step 6); the first one
+   * moves the plan to IN_PROGRESS. Returns the consolidated hours for the progress bar. 409 in any
+   * other status, 404 when the activity is not one the plan committed to.
+   */
+  async recordExecution(id: string, payload: RecordExecutionPayload): Promise<PlanExecution> {
+    const body = await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/activities`, payload);
+    const parsed = executionSchema.safeParse(body);
+    if (!parsed.success) throw new Error("La respuesta del registro de la actividad no tiene el formato esperado.");
+    return parsed.data;
   },
 
   /** Active catalog activities, sorted by name with "Other" last. */
