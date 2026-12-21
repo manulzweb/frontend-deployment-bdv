@@ -158,6 +158,10 @@
   font-size: 16px; /* never below 16px: iOS would zoom in */
   caret-color: var(--a-accent);
 }
+/* A masked password is drawn with the font's bullet (•), and Volkswagen Serial's bullet is
+   tiny. Inter's matches the size of the typed text, so the hidden password reads as large
+   as the email; shown (or empty, with its placeholder), it keeps the field font. */
+.field-control input[type="password"]:not(:placeholder-shown) { font-family: var(--font-inter) }
 .field-control input.otp-input { padding-left: 16px; letter-spacing: .3em; font-variant-numeric: tabular-nums }
 .field-control input::placeholder { color: var(--a-muted); opacity: 1 } /* 4.5:1 AA */
 .field-control input:-webkit-autofill {
