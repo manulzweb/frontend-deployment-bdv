@@ -1,5 +1,5 @@
 import type { StatusBadgeMap } from "~/shared/components/StatusBadge";
-import type { DurationUnit, PlanStatus } from "../services/planService";
+import type { DurationUnit, PlanStatus, TrafficLight } from "../services/planService";
 
 /** Statuses of the F9 flow (functional design, "Estados del plan de condonación"). */
 export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
@@ -13,6 +13,9 @@ export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
   PARTIAL: { label: "Parcial", variant: "warning" },
   NOT_COMPLETED: { label: "Incumplido", variant: "danger" },
 };
+
+/** Outcome of the final evaluation (F9 step 8): COMPLETED is green, PARTIAL yellow, NOT_COMPLETED red. */
+export const TRAFFIC_LIGHT_LABELS: Record<TrafficLight, string> = { GREEN: "Verde", YELLOW: "Amarillo", RED: "Rojo" };
 
 /** Modalities the scholarship approves; the backend stores the name as written here. */
 export const PLAN_MODALITIES = [

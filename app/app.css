@@ -882,6 +882,23 @@ body:has(dialog[open]) {
 .modal-body {
   padding: 12px 24px 24px;
 }
+/* Fixed head and footer: only the content between them scrolls, so the scrollbar
+   never reaches the rounded corners. The body holds a column (e.g. a form) whose
+   middle part sets `overflow-y: auto`. */
+.modal-surface.modal-fixed {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-fixed > .modal-head {
+  flex-shrink: 0;
+}
+.modal-fixed > .modal-scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
 .modal-footer {
   position: sticky;
   bottom: 0;

@@ -30,6 +30,37 @@ const planSchema = z.object({
 });
 export type CondonationPlan = z.infer<typeof planSchema>;
 
+export const TRAFFIC_LIGHTS = ["GREEN", "YELLOW", "RED"] as const;
+export type TrafficLight = (typeof TRAFFIC_LIGHTS)[number];
+
+/** `GET /condonation-plans/:id` (`planDetailResponseSchema`): the plan with its activities, hours and evidence count. */
+const planDetailSchema = planSchema.extend({
+  objectives: z.string(),
+  description: z.string().nullable(),
+  isLocked: z.boolean(),
+  reviewNotes: z.string().nullable(),
+  rejectionCount: z.number().int(),
+  trafficLight: z.enum(TRAFFIC_LIGHTS).nullable(),
+  approvedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  activities: z.array(z.object({
+    id: z.string().min(1),
+    catalogItemId: z.string().min(1),
+    description: z.string().nullable(),
+    committedHours: z.number(),
+  })),
+  progress: z.object({ completedHours: z.number(), totalIntensityHours: z.number(), completionPercentage: z.number() }),
+  evidenceCounts: z.object({ PENDING: z.number().int(), ACCEPTED: z.number().int(), REJECTED: z.number().int() }),
+});
+export type CondonationPlanDetail = z.infer<typeof planDetailSchema>;
+
+function parseDetail(body: unknown): CondonationPlanDetail {
+  const parsed = planDetailSchema.safeParse(body);
+  if (!parsed.success) throw new Error("La respuesta del plan de condonación no tiene el formato esperado.");
+  return parsed.data;
+}
+
 /** An item of `GET /condonation-plans/activity-catalog`; "Other" (`isOther`) needs a description. */
 const catalogItemSchema = z.object({ id: z.string().min(1), name: z.string(), isOther: z.boolean() });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
@@ -48,6 +79,9 @@ export interface CreatePlanPayload {
   endDate: string;
   activities: { catalogItemId: string; description?: string; committedHours: number }[];
 }
+
+/** Body of `PATCH /condonation-plans/:id` (`updatePlanSchema`): the plan content without the beneficiary. */
+export type UpdatePlanPayload = Partial<Omit<CreatePlanPayload, "beneficiaryId">>;
 
 export interface PlanQuery {
   year: number;
@@ -69,6 +103,27 @@ export const planService = {
   /** Every plan matching the filters, for filters the backend does not offer (the program). */
   all(query: PlanQuery, signal?: AbortSignal): Promise<CondonationPlan[]> {
     return fetchAllPages(ENDPOINT, planSchema, "planes de condonación", filtersOf(query), signal);
+  },
+
+  /** One plan of the user scope with its committed activities and consolidated hours; 404 outside the scope. */
+  async getById(id: string, signal?: AbortSignal): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.get<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`, { signal }));
+  },
+
+  /**
+   * Corrects a DRAFT or REJECTED plan (`PATCH /condonation-plans/:id`); `activities` replaces the
+   * whole list and the beneficiary never changes. 409 when the plan is locked by its status.
+   */
+  async update(id: string, changes: UpdatePlanPayload): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.patch<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`, changes));
+  },
+
+  /**
+   * Sends a DRAFT or REJECTED plan to review (`POST /condonation-plans/:id/submit`, F9 step 3): the
+   * plan locks and keeps a version. 409 when its dates overlap another active plan.
+   */
+  async submit(id: string): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/submit`));
   },
 
   /** Active catalog activities, sorted by name with "Other" last. */

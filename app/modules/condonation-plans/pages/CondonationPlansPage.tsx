@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Plus, Sprout } from "lucide-react";
+import { ChevronRight, Plus, Sprout } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { periodService } from "~/modules/periods/services/periodService";
@@ -9,6 +9,7 @@ import type { Student } from "~/modules/students/types/student.types";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { NewPlanModal } from "../components/NewPlanModal";
+import { PlanDetailDrawer, type PlanActions } from "../components/PlanDetailDrawer";
 import { durationLabel, planDate, PLAN_STATUS_BADGES } from "../constants/status";
 import { useBeneficiaries } from "../hooks/useBeneficiaries";
 import { planService, type CondonationPlan } from "../services/planService";
@@ -64,6 +65,13 @@ export function CondonationPlansPage() {
   // backend answers 403 to the Secretaría.
   const ownStudent = me?.alcance.tipo === "ESTUDIANTE" ? { id: me.alcance.estudianteId, name: me.nombre } : undefined;
   const canCreate = !!me?.permisos.includes("plan:editar") || (!!ownStudent && !!me?.permisos.includes("plan:actividades:registrar"));
+  // A DRAFT is corrected by whoever may create plans; a REJECTED plan only by the IES operator.
+  // Only the operator ("plan:editar") sends a DRAFT or REJECTED plan to review (F9 step 3).
+  const isOperatorEditor = me?.rol === "OPERADOR" && me.permisos.includes("plan:editar");
+  const planActions: PlanActions = {
+    edit: (status) => (status === "DRAFT" ? canCreate : status === "REJECTED" && isOperatorEditor),
+    submit: (status) => (status === "DRAFT" || status === "REJECTED") && isOperatorEditor,
+  };
   const isGlobal = me?.alcance.tipo === "GLOBAL";
   const scopeIesId = me && me.alcance.tipo !== "GLOBAL" ? me.alcance.iesId ?? "" : "";
 
@@ -81,6 +89,10 @@ export function CondonationPlansPage() {
   const [error, setError] = useState("");
   const [yearError, setYearError] = useState("");
   const [creating, setCreating] = useState(false);
+  // The last plan stays mounted while the panel animates out.
+  const [shownPlan, setShownPlan] = useState<CondonationPlan | null>(null);
+  const [viewing, setViewing] = useState(false);
+  const openPlan = (plan: CondonationPlan) => { setShownPlan(plan); setViewing(true); };
 
   const draftIes = isGlobal ? draft.iesId : scopeIesId;
   const programOptions = draftIes ? programs.filter((program) => program.iesId === draftIes) : programs;
@@ -212,15 +224,19 @@ export function CondonationPlansPage() {
           <>
             <div className="grid gap-2 p-3 @min-[1000px]:hidden">
               {rows.map((plan) => (
-                <div key={plan.id} className="rounded-[16px] border border-line bg-surface px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <StatusBadge status={plan.status} options={PLAN_STATUS_BADGES} />
-                    <span className="text-[12px] text-faint">{plan.year} · Periodo {periodOf(plan)}</span>
-                  </div>
-                  <p className="mt-1 text-[15px] font-semibold text-ink wrap-anywhere">{studentName(plan)}</p>
-                  <p className="mt-0.5 text-[13px] text-muted">{nameOf(plan.iesId)} · {programOf(plan)}</p>
-                  <p className="mt-1 text-[13px] text-muted">{planDate(plan.startDate)} – {planDate(plan.endDate)} · {intensity(plan)}</p>
-                </div>
+                <button key={plan.id} type="button" onClick={() => openPlan(plan)} aria-label={`Abrir plan de ${studentName(plan)}, ${plan.year}`}
+                  className="press flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3 text-left">
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <StatusBadge status={plan.status} options={PLAN_STATUS_BADGES} />
+                      <span className="text-[12px] text-faint">{plan.year} · Periodo {periodOf(plan)}</span>
+                    </span>
+                    <span className="mt-1 block text-[15px] font-semibold text-ink wrap-anywhere">{studentName(plan)}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted">{nameOf(plan.iesId)} · {programOf(plan)}</span>
+                    <span className="mt-1 block text-[13px] text-muted">{planDate(plan.startDate)} – {planDate(plan.endDate)} · {intensity(plan)}</span>
+                  </span>
+                  <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
+                </button>
               ))}
             </div>
 
@@ -235,14 +251,21 @@ export function CondonationPlansPage() {
                     <th className="w-[15%] px-5 py-3">Programa</th>
                     <th className="w-[18%] px-5 py-3">Intensidad</th>
                     <th className="w-[14%] px-5 py-3">Seguimiento y evaluación</th>
+                    <th scope="col" className="w-14"><span className="sr-only">Abrir plan</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((plan) => (
-                    <tr key={plan.id} className="border-t border-line align-middle text-ink">
+                    <tr key={plan.id} onClick={() => openPlan(plan)}
+                      className="group cursor-pointer border-t border-line align-middle text-ink transition-colors hover:bg-surface-2">
                       <td className="px-5 py-3 text-[14px]">{plan.year}</td>
                       <td className="px-5 py-3 text-[14px]">{periodOf(plan)}</td>
-                      <td className="px-5 py-3 text-[14px] font-semibold wrap-anywhere">{studentName(plan)}</td>
+                      <th scope="row" className="px-5 py-3 text-[14px] font-semibold wrap-anywhere">
+                        <button type="button" aria-label={`Abrir plan de ${studentName(plan)}, ${plan.year}`}
+                          onClick={(event) => { event.stopPropagation(); openPlan(plan); }} className="rounded-[8px] text-left">
+                          {studentName(plan)}
+                        </button>
+                      </th>
                       <td className="px-5 py-3 text-[14px] wrap-anywhere">{nameOf(plan.iesId)}</td>
                       <td className="px-5 py-3 text-[14px] wrap-anywhere">{programOf(plan)}</td>
                       <td className="px-5 py-3 text-[14px]">
@@ -250,6 +273,7 @@ export function CondonationPlansPage() {
                         <span className="block text-[13px] text-muted">{intensity(plan)}</span>
                       </td>
                       <td className="px-5 py-3"><StatusBadge status={plan.status} options={PLAN_STATUS_BADGES} /></td>
+                      <td className="pr-5"><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -268,6 +292,17 @@ export function CondonationPlansPage() {
           </div>
         </div>
       </Surface>
+
+      <PlanDetailDrawer
+        isOpen={viewing}
+        plan={shownPlan}
+        context={shownPlan
+          ? { studentName: studentName(shownPlan), institutionName: nameOf(shownPlan.iesId), programName: programOf(shownPlan), periodCode: periodOf(shownPlan) }
+          : { studentName: "", institutionName: "", programName: "", periodCode: "" }}
+        can={planActions}
+        onUpdated={() => setRevision((value) => value + 1)}
+        onClose={() => setViewing(false)}
+      />
 
       {creating && (
         <NewPlanModal iesId={isGlobal ? "" : scopeIesId} ownStudent={ownStudent} onClose={() => setCreating(false)}

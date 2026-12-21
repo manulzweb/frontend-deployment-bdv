@@ -9,6 +9,9 @@ describe("sanitizeApiMessage", () => {
     [`Program "${id}" is inactive.`, "El programa está inactivo."],
     [`Program "${id}" does not exist in IES "${id}".`, "El programa no pertenece a la institución seleccionada."],
     [`IES "${id}" does not exist.`, "La institución no existe."],
+    ["A condonation plan cannot change from IN_REVIEW to IN_REVIEW.", "El plan ya no está en un estado que permita este paso. Actualiza la página."],
+    ["A condonation plan in IN_REVIEW cannot be edited; only DRAFT and REJECTED plans can.", "El plan está bloqueado: solo se corrige en borrador o rechazado."],
+    ["The condonation plan status changed meanwhile; read it again and retry.", "Otra persona cambió el plan mientras tanto. Actualiza la página e intenta de nuevo."],
   ])("maps %s", (input, expected) => {
     expect(sanitizeApiMessage(input)).toBe(expected);
   });

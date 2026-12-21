@@ -27,6 +27,9 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^endDate must be after startDate/i, "La fecha de fin debe ser posterior a la fecha de inicio."],
   [/^The dates overlap with the active condonation plan/i, "Las fechas se cruzan con otro plan activo del beneficiario."],
   [/^The activity ".*" needs a description/i, 'La actividad "Otra" necesita una descripción.'],
+  [/^A condonation plan cannot change from/i, "El plan ya no está en un estado que permita este paso. Actualiza la página."],
+  [/^A condonation plan in \w+ cannot be edited/i, "El plan está bloqueado: solo se corrige en borrador o rechazado."],
+  [/^The condonation plan status changed meanwhile/i, "Otra persona cambió el plan mientras tanto. Actualiza la página e intenta de nuevo."],
 ];
 
 /** Replaces backend messages that embed ids with Spanish text, and strips any UUID left. */

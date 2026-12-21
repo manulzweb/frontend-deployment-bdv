@@ -13,7 +13,7 @@ import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Button } from "~/shared/ui/primitives";
 import { catalogOptions } from "../constants/catalog";
 import { PLAN_MODALITIES } from "../constants/status";
-import { planService, type CatalogItem, type CreatePlanPayload } from "../services/planService";
+import { planService, type CatalogItem, type CondonationPlanDetail, type CreatePlanPayload } from "../services/planService";
 import { periodCode } from "../utils/search";
 import { StudentCombobox } from "./StudentCombobox";
 
@@ -33,7 +33,7 @@ interface PlanFormValues {
   year: string;
   modality: string;
   catalogItemId: string;
-  cutoff: string;
+  period: string;
   extraActivity: string;
   startDate: string;
   endDate: string;
@@ -45,15 +45,40 @@ interface PlanFormValues {
 /** The student who signs in creates the plan for themselves; the operator picks one. */
 export interface OwnStudent { id: string; name: string }
 
+/** The plan to correct and the name of its beneficiary, who never changes. */
+export interface EditedPlan { plan: CondonationPlanDetail; studentName: string }
+
 interface Options { periods: AcademicPeriod[]; students: Student[]; catalog: CatalogItem[] }
 
 const emptyActivity: MoreActivity = { catalogItemId: "", hours: "", extraActivity: "" };
+
+/** The form filled with a saved plan: the first activity is the main one, the rest are additional. */
+function valuesOf({ plan }: EditedPlan, periods: AcademicPeriod[]): PlanFormValues {
+  const year = String(plan.year);
+  const code = periods.find((period) => period.id === plan.periodId)?.code.trim() ?? "";
+  const [main, ...more] = plan.activities;
+  return {
+    beneficiaryId: plan.beneficiaryId,
+    year,
+    modality: plan.modality,
+    catalogItemId: main?.catalogItemId ?? "",
+    period: code.startsWith(`${year}-`) ? code.slice(year.length + 1) : "",
+    extraActivity: main?.description ?? "",
+    startDate: plan.startDate.slice(0, 10),
+    endDate: plan.endDate.slice(0, 10),
+    durationHours: String(plan.activities.reduce((sum, activity) => sum + activity.committedHours, 0)),
+    moreActivities: more.map((activity) => ({
+      catalogItemId: activity.catalogItemId, hours: String(activity.committedHours), extraActivity: activity.description ?? "",
+    })),
+    observations: plan.objectives,
+  };
+}
 const wholeHours = (value: string) => (/^\d+$/.test(value) ? Number(value) : 0);
 const moreHours = (activities: MoreActivity[]) => activities.reduce((sum, a) => sum + wholeHours(a.hours), 0);
 
-/** "Corte" is the period: the year and the cut-off form its code ("2026" + "1" → "2026-1"). */
-const periodOf = (periods: AcademicPeriod[], year: string, cutoff: string) =>
-  cutoff ? periods.find((period) => period.code.trim() === periodCode(year, cutoff)) : undefined;
+/** "Semestre" is the period: the year and the semester form its code ("2026" + "1" → "2026-1"). */
+const periodOf = (periods: AcademicPeriod[], year: string, period: string) =>
+  period ? periods.find((candidate) => candidate.code.trim() === periodCode(year, period)) : undefined;
 
 function buildSchema({ periods, catalog }: Options) {
   const isOther = (id: string) => catalog.some((item) => item.id === id && item.isOther);
@@ -63,7 +88,7 @@ function buildSchema({ periods, catalog }: Options) {
     beneficiaryId: Yup.string().required("Selecciona el estudiante de la lista."),
     modality: Yup.string().required("Selecciona la modalidad."),
     catalogItemId: Yup.string().required("Selecciona la actividad."),
-    cutoff: Yup.string().required("Indica el corte.")
+    period: Yup.string().required("Indica el semestre.")
       .matches(/^[1-9]\d*$/, "Escribe un número entero mayor que cero.")
       .test("period", "", function (v) {
         if (!v || periodOf(periods, this.parent.year, v)) return true;
@@ -89,7 +114,7 @@ function buildSchema({ periods, catalog }: Options) {
 
 /**
  * "Duración" is the plan total: the additional activities take their hours and the main one
- * keeps the rest. "Corte" is sent as the period id; "Observaciones" are the plan objectives.
+ * keeps the rest. "Semestre" is sent as the period id; "Observaciones" are the plan objectives.
  */
 function toPayload(values: PlanFormValues, periods: AcademicPeriod[]): CreatePlanPayload {
   const total = Number(values.durationHours);
@@ -97,7 +122,7 @@ function toPayload(values: PlanFormValues, periods: AcademicPeriod[]): CreatePla
     ({ catalogItemId, committedHours, ...(extra.trim() && { description: extra.trim() }) });
   return {
     beneficiaryId: values.beneficiaryId,
-    periodId: periodOf(periods, values.year, values.cutoff)!.id,
+    periodId: periodOf(periods, values.year, values.period)!.id,
     modality: values.modality,
     year: Number(values.year),
     objectives: values.observations.trim(),
@@ -184,15 +209,20 @@ function TextArea({ name, ...rest }: { name: string } & Omit<React.ComponentProp
 
 const OTHER_HINT = 'Se habilita al elegir "Otra": escribe cuál es la actividad.';
 
-/** "Nuevo plan de condonación": creates a DRAFT plan for a beneficiary (operator) or for oneself (student). */
-export function NewPlanModal({ iesId, ownStudent, onClose, onSaved }: {
-  iesId: string; ownStudent?: OwnStudent; onClose: () => void; onSaved: () => void;
+/**
+ * "Nuevo plan de condonación": creates a DRAFT plan for a beneficiary (operator) or for oneself
+ * (student). With `editing` it corrects a DRAFT or REJECTED plan instead ("Corregir plan").
+ */
+export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
+  iesId: string; ownStudent?: OwnStudent; editing?: EditedPlan; onClose: () => void; onSaved: (plan?: CondonationPlanDetail) => void;
 }) {
   const submitOnce = useSingleSubmission();
   const [options, setOptions] = useState<Options | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
-  const ownId = ownStudent?.id;
+  // The beneficiary is fixed for a student and for a correction: no list to choose from.
+  const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : ownStudent;
+  const ownId = fixedStudent?.id;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -218,14 +248,14 @@ export function NewPlanModal({ iesId, ownStudent, onClose, onSaved }: {
   }, [iesId, ownId]);
 
   const schema = useMemo(() => (options ? buildSchema(options) : undefined), [options]);
-  const initialValues: PlanFormValues = {
-    beneficiaryId: ownStudent?.id ?? "", year: String(new Date().getFullYear()), modality: "", catalogItemId: "", cutoff: "",
+  const initialValues: PlanFormValues = editing && options ? valuesOf(editing, options.periods) : {
+    beneficiaryId: ownStudent?.id ?? "", year: String(new Date().getFullYear()), modality: "", catalogItemId: "", period: "",
     extraActivity: "", startDate: "", endDate: "", durationHours: "", moreActivities: [], observations: "",
   };
 
   return (
-    <Modal isOpen onClose={onClose} closeDisabled={busy} size="5xl" blurBackdrop bodyClassName="rounded-b-panel bg-surface"
-      title="Nuevo plan de condonación">
+    <Modal isOpen onClose={onClose} closeDisabled={busy} size="5xl" blurBackdrop fixedHeader bodyClassName="bg-surface"
+      title={editing ? "Corregir plan de condonación" : "Nuevo plan de condonación"}>
       {loadError ? (
         <p role="alert" className="m-6 rounded-[10px] border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">{loadError}</p>
       ) : !options ? (
@@ -235,31 +265,40 @@ export function NewPlanModal({ iesId, ownStudent, onClose, onSaved }: {
           onSubmit={(values, helpers) => submitOnce(async () => {
             setBusy(true);
             try {
-              await planService.create(toPayload(values, options.periods));
-              toast.success("Plan de condonación guardado como borrador");
-              onSaved();
+              const { beneficiaryId, ...content } = toPayload(values, options.periods);
+              if (editing) {
+                const updated = await planService.update(editing.plan.id, content);
+                toast.success("Plan de condonación corregido");
+                onSaved(updated);
+              } else {
+                await planService.create({ beneficiaryId, ...content });
+                toast.success("Plan de condonación guardado como borrador");
+                onSaved();
+              }
             } catch (error) {
               const message = error instanceof Error ? error.message : "No se pudo guardar el plan. Intenta de nuevo.";
-              if (error instanceof ApiError && error.status === 409) helpers.setFieldError("startDate", message);
+              // On create, 409 means overlapping dates; on a correction, a plan locked meanwhile.
+              if (!editing && error instanceof ApiError && error.status === 409) helpers.setFieldError("startDate", message);
               else toast.error(message);
             } finally { setBusy(false); }
           })}>
           {({ values, errors, touched, isSubmitting, setFieldValue, setFieldTouched }) => {
             const isOther = (id: string) => options.catalog.some((item) => item.id === id && item.isOther);
-            const period = periodOf(options.periods, values.year, values.cutoff);
+            const selectedPeriod = periodOf(options.periods, values.year, values.period);
             const extraHours = moreHours(values.moreActivities);
             const mainHours = Math.max(wholeHours(values.durationHours) - extraHours, 0);
             return (
-              <Form noValidate>
-                <div className="grid gap-6 px-6 pt-5 pb-6">
+              <Form noValidate className="flex min-h-0 flex-1 flex-col">
+                {/* Only the fields scroll: the title bar and the footer stay in place. */}
+                <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-5 pb-6">
                   {/* The order of the approved sketch. Each column stacks on its own, so a long
                       description or an error on one side leaves no gap on the other. */}
                   <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,1fr)_17rem]">
                     <div className="grid content-start gap-5">
                       <Field name="beneficiaryId" label="Estudiante" required
-                        hint={ownStudent ? "El plan queda a tu nombre." : "Escribe parte del nombre o del documento y elige al estudiante de la lista."}>
-                        {(props) => ownStudent ? (
-                          <input id={props.id} aria-describedby={props["aria-describedby"]} value={ownStudent.name} disabled readOnly
+                        hint={editing ? "El estudiante de un plan no cambia." : ownStudent ? "El plan queda a tu nombre." : "Escribe parte del nombre o del documento y elige al estudiante de la lista."}>
+                        {(props) => fixedStudent ? (
+                          <input id={props.id} aria-describedby={props["aria-describedby"]} value={fixedStudent.name} disabled readOnly
                             className="input min-w-0" style={inputStyle(true, undefined)} />
                         ) : (
                           <StudentCombobox id={props.id} students={options.students} value={values.beneficiaryId}
@@ -291,12 +330,12 @@ export function NewPlanModal({ iesId, ownStudent, onClose, onSaved }: {
                     </div>
 
                     <div className="grid content-start gap-5">
-                      <Field name="year" label="Año" hint="Año en curso.">
+                      <Field name="year" label="Año" hint={editing ? "Año del plan." : "Año en curso."}>
                         {(props) => <Input name="year" disabled maxWidth="8rem" {...props} />}
                       </Field>
-                      <Field name="cutoff" label="Corte" required
-                        hint={period ? `Periodo ${period.code}.` : `Con el año forma el periodo, por ejemplo ${periodCode(values.year, 1)}.`}>
-                        {(props) => <WholeNumberInput name="cutoff" maxLength={2} maxWidth="8rem" {...props} />}
+                      <Field name="period" label="Semestre" required
+                        hint={selectedPeriod ? `Periodo ${selectedPeriod.code}.` : `Con el año forma el periodo, por ejemplo ${periodCode(values.year, 1)}.`}>
+                        {(props) => <WholeNumberInput name="period" maxLength={2} maxWidth="8rem" {...props} />}
                       </Field>
                       <Field name="startDate" label="Fecha de inicio" required hint="Día en que empiezan las actividades.">
                         {(props) => <Input name="startDate" type="date" {...props} />}
@@ -348,7 +387,7 @@ export function NewPlanModal({ iesId, ownStudent, onClose, onSaved }: {
                   </Field>
                 </div>
 
-                <div className="modal-footer rounded-b-panel">
+                <div className="modal-footer shrink-0">
                   <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
                   <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Guardar"}</Button>
                 </div>
