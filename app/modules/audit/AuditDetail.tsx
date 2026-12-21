@@ -9,11 +9,10 @@ import { studentService } from "~/modules/students/services/studentService";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
 import { userService } from "~/modules/users/services/userService";
-import { maskUuids } from "~/shared/api/httpClient";
 import { Skeleton } from "~/shared/ui/primitives";
 import { BottomSheet } from "~/shared/ui/Sheet";
 import { auditChanges } from "./auditChanges";
-import { actionLabels, type AuditEntry } from "./auditService";
+import { actionLabels, reasonLabel, type AuditEntry } from "./auditService";
 
 type NameOfIes = (id?: string | null) => string;
 type Row = [label: string, value: string];
@@ -156,7 +155,7 @@ function DetailBody({ entry, entityName, entityType, nameOf }: DetailProps) {
       </section>
 
       <dl className="grid rounded-[16px] border border-line bg-surface-2 sm:grid-cols-2">
-        <Fact label="Motivo">{maskUuids(entry.reason?.trim() || "Sin motivo registrado")}</Fact>
+        <Fact label="Motivo">{reasonLabel(entry.reason, "Sin motivo registrado")}</Fact>
         <Fact label="Fecha y hora" className={FACT_DIVIDER}>{dateFormat.format(new Date(entry.createdAt))}</Fact>
       </dl>
     </div>

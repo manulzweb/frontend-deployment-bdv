@@ -8,7 +8,7 @@ import { ROLE_LABELS } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
 import { Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { AuditDetail } from "./AuditDetail";
-import { actionLabels, listAuditEntries, listSearchableEntries, matchesName, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
+import { actionLabels, reasonLabel, listAuditEntries, listSearchableEntries, matchesName, type AuditAction, type AuditEntry, type AuditQuery } from "./auditService";
 import { authorKey, describeUnnamed, entityType, nameLookup, useAuthorNames, useEntityNames, type LoadedEntities } from "./useEntityNames";
 
 const ACTIONS = Object.keys(actionLabels) as AuditAction[];
@@ -273,7 +273,7 @@ export function AuditPage() {
                     <p className="mt-0.5 text-[13px] text-muted">
                       {entityType(entry, loadedNames)} · {roleLabel(entry.userRole)}{entry.iesId ? ` · ${nameOf(entry.iesId)}` : " · Alcance general"}
                     </p>
-                    {entry.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">Motivo: {maskUuids(entry.reason)}</p>}
+                    {entry.reason && <p className="mt-1 line-clamp-2 text-[13px] text-muted">Motivo: {reasonLabel(entry.reason)}</p>}
                   </div>
                   <Eye size={18} className="mt-1 shrink-0 text-faint" aria-hidden />
                 </button>
