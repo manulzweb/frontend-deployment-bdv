@@ -29,11 +29,11 @@ const institutionSchema = z.object({
 });
 
 export const institutionService = {
-  async getPage(page: number, filters: InstitutionFilters) {
+  async getPage(page: number, filters: InstitutionFilters, signal?: AbortSignal) {
     const params = new URLSearchParams({ page: String(page), limit: "20" });
     if (filters.search?.trim()) params.set("search", filters.search.trim());
     if (filters.status) params.set("status", filters.status);
-    return parsePage(institutionSchema, await httpClient.get<unknown>(`${ENDPOINT}?${params}`), "instituciones");
+    return parsePage(institutionSchema, await httpClient.get<unknown>(`${ENDPOINT}?${params}`, { signal }), "instituciones");
   },
 
   /** Todas las IES que cumplen los filtros: `GET /ies` es paginado. */
@@ -44,8 +44,8 @@ export const institutionService = {
     });
   },
 
-  getById(id: string): Promise<Institution> {
-    return httpClient.get<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`).then(body => institutionSchema.parse(body));
+  getById(id: string, signal?: AbortSignal): Promise<Institution> {
+    return httpClient.get<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`, { signal }).then(body => institutionSchema.parse(body));
   },
 
   create(data: InstitutionPayload): Promise<Institution> {

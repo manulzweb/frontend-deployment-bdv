@@ -1,5 +1,5 @@
 import { useCalendarOptions } from "../utils/useCalendarOptions";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
@@ -8,15 +8,17 @@ import { notifyDataChanged as notify } from "~/shell/data";
 import { Modal } from "~/shared/components/Modal";
 import { BottomSheet } from "~/shared/ui/Sheet";
 import { Button, EmptyState, PageHeader, SearchField, SegmentedControl, Surface } from "~/shared/ui/primitives";
-import { PeriodAction, type Action } from "../components/PeriodAction";
+import type { Action } from "../components/PeriodAction";
 import { Pager, PeriodData } from "../components/PeriodData";
-import { PeriodFormModal } from "../components/PeriodFormModal";
 import { PeriodInstitutions } from "../components/PeriodInstitutions";
 import { PeriodStatusBadge } from "../components/PeriodStatusBadge";
 import { PeriodTable } from "../components/PeriodTable";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
 import { displayWindowName, formatDisplayDate as date } from "../utils/date";
+
+const PeriodAction = lazy(() => import("../components/PeriodAction").then(m => ({ default: m.PeriodAction })));
+const PeriodFormModal = lazy(() => import("../components/PeriodFormModal").then(m => ({ default: m.PeriodFormModal })));
 
 function Detail({ period, close, saved }: {
   period: AcademicPeriod; close: () => void; saved: () => void;
@@ -28,7 +30,7 @@ function Detail({ period, close, saved }: {
   const [action, setAction] = useState<Action>();
   const [pending, setPending] = useState(false);
   const back = () => setView("summary");
-  if (view === "edit" && configure) return <PeriodFormModal period={period} cancel={back} saved={saved} />;
+  if (view === "edit" && configure) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><PeriodFormModal period={period} cancel={back} saved={saved} /></Suspense>;
   if (view === "ies") return <Modal isOpen wide onClose={close} title="Gestión por institución">
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,7 +75,9 @@ function Detail({ period, close, saved }: {
         </div>
       </div>
     </BottomSheet>
-    {action && <PeriodAction action={action} period={period} cancel={() => setAction(undefined)} saved={saved} />}
+    {action && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <PeriodAction action={action} period={period} cancel={() => setAction(undefined)} saved={saved} />
+    </Suspense>}
   </>;
 }
 
@@ -151,8 +155,10 @@ export function PeriodsPage() {
     {!pending && id && <PeriodData key={version} load={detail} dismiss={() => navigate(false)}>{period =>
       <Detail period={period} close={() => navigate(false)} saved={saved} />}
     </PeriodData>}
-    {creating && <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
-      setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
-    }} />}
+    {creating && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
+        setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
+      }} />
+    </Suspense>}
   </div>;
 }

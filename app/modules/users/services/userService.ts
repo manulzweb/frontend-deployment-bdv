@@ -23,12 +23,12 @@ export const userService = {
   async listIes(): Promise<IesOption[]> {
     return (await parse(await apiFetch("/ies?limit=100"), iesPageSchema)).data;
   },
-  async list(query: UserQuery = {}): Promise<UserPage> {
+  async list(query: UserQuery = {}, signal?: AbortSignal): Promise<UserPage> {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(userQuerySchema.parse(query))) {
       if (value !== undefined) params.set(key, String(value));
     }
-    return parse(await apiFetch(`${USERS_PATH}?${params}`), userPageSchema);
+    return parse(await apiFetch(`${USERS_PATH}?${params}`, { signal }), userPageSchema);
   },
   async get(id: string): Promise<User> {
     return parse(await apiFetch(`${USERS_PATH}/${encodeURIComponent(id)}`), userSchema);

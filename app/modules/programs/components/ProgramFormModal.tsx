@@ -16,8 +16,8 @@ import { BeneficiariesLink } from "./ProgramTable";
 export function ProgramDetail({ id, iesId, onClose, onAction }: {
   id: string; iesId: string; onClose: () => void; onAction?: (type: "edit" | "status", program: Program) => void;
 }) {
-  const { data, error, retry } = useResource(useCallback(async () => {
-    const program = await programService.getById(id);
+  const { data, error, retry } = useResource(useCallback(async (signal: AbortSignal) => {
+    const program = await programService.getById(id, signal);
     if (program.iesId !== iesId || program.id !== id) throw new Error();
     return program;
   }, [id, iesId]), "No pudimos consultar el programa.");
