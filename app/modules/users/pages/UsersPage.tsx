@@ -285,7 +285,7 @@ export function UsersPage() {
                         <td className="truncate px-3 py-3 text-[14px] text-muted" title={user.iesId ? nameOf(user.iesId) : undefined}>{user.iesId ? nameOf(user.iesId) : "—"}</td>
                         <td className="px-3 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                         <td className="px-4 py-3 text-right sm:px-5">
-                          <div className="flex flex-wrap justify-end gap-1">
+                          <div className="flex flex-wrap justify-end gap-1 @min-[1000px]:grid @min-[1000px]:grid-cols-[max-content_6rem]">
                             <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                             {!self && (
                               <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">

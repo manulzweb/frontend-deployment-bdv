@@ -24,9 +24,8 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const title = crumbs.at(-1)?.label ?? "Beca de tu Vida";
 
   return (
-    <div className="app-header-dock">
-      <header className="app-header" data-scrolled={scrolled}>
-      <div className="mx-auto flex min-h-11 w-full max-w-[1440px] items-center gap-2">
+    <header className="app-header-dock" data-scrolled={scrolled}>
+      <div className="app-header flex min-h-11 items-center gap-2">
         <div className="relative flex min-w-0 flex-1 items-center">
           {/* Phones: city mark until the page scrolls, then the compact page title. */}
           <AnimatePresence initial={false} mode="popLayout">
@@ -70,7 +69,6 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
         <NotificationCenter />
         <div className="lg:hidden"><AccountMenu compact /></div>
       </div>
-      </header>
-    </div>
+    </header>
   );
 }
