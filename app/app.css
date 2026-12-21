@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 /* ui-sdk declares its layer before any other, so every app and Tailwind style wins over it. */
 @import "@ui-sdk/core/layer.css";
 @import "./features/auth/auth.css";
@@ -397,13 +397,14 @@
   /* Inputs */
   .input {
     width: 100%;
+    min-width: 0;
     min-height: 44px;
     padding: 10px 14px;
     border-radius: 14px;
     background: var(--surface-2);
     color: var(--ink);
     font-size: 16px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-edge);
     transition:
       border-color 180ms ease,
       box-shadow 180ms ease,
@@ -550,8 +551,9 @@
 
 @media (min-width: 1024px) {
   .shell {
+    --sidebar-w: 228px;
     display: grid;
-    grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
     transition: grid-template-columns 320ms var(--ease-out);
   }
   .shell[data-collapsed="true"] {
@@ -571,7 +573,7 @@
     display: none;
   }
   .shell-main {
-    padding: 0 32px 64px;
+    padding: 0 20px 64px;
   }
   .app-header {
     top: 12px;
@@ -580,7 +582,21 @@
     padding: 5px 14px;
   }
 }
-@media (min-width: 1920px) {
+@media (min-width: 1280px) {
+  .shell {
+    --sidebar-w: 248px;
+  }
+  .shell-main {
+    padding: 0 32px 64px;
+  }
+}
+@media (min-width: 1536px) {
+  .page,
+  .app-header {
+    width: min(100%, 1360px);
+  }
+}
+@media (min-width: 1720px) {
   .page,
   .app-header {
     width: min(100%, 1440px);
@@ -601,7 +617,7 @@ body:has(dialog[open]) {
 }
 
 /* ───────── 6. Legacy module surfaces, restyled with the new tokens ───────── */
-.page
+:is(.page, .modal-surface, .popover-surface, [data-slot="drawer-content"])
   :is(
     input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
     select,
@@ -613,16 +629,18 @@ body:has(dialog[open]) {
   border-color: var(--line-strong);
   background-color: var(--surface);
 }
-.page :is(input, select, textarea):focus {
+:is(.page, .modal-surface, .popover-surface, [data-slot="drawer-content"])
+  :is(input, select, textarea):focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
 }
-.page :where(label, select, textarea, input) {
+:is(.page, .modal-surface, .popover-surface, [data-slot="drawer-content"])
+  :where(label, select, textarea, input) {
   min-width: 0;
   max-width: 100%;
 }
-.page :where(button:not(.student-detail-close, .student-filters-trigger), a.inline-flex) {
+.page :where(button:not(.student-detail-close, .student-filters-trigger, .calculation-help-trigger), a.inline-flex) {
   min-height: 44px;
 }
 .student-detail-close {
@@ -795,14 +813,6 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 520px) {
-  .page > section > header > .flex.flex-wrap {
-    width: 100%;
-  }
-  .page > section > header > .flex.flex-wrap > :is(a, button) {
-    flex: auto;
-    padding-inline: 8px;
-    justify-content: center;
-  }
   .page :is(form, section) > .flex.justify-end {
     flex-wrap: wrap;
   }
@@ -936,10 +946,7 @@ body:has(dialog[open]) {
   transition-duration: 120ms;
 }
 .notification-panel {
-  width: min(18rem, calc(100vw - 24px));
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: 0 16px 32px rgb(20 35 52 / 0.14);
+  width: min(380px, calc(100vw - 24px));
 }
 .menu-item {
   display: flex;
@@ -970,7 +977,7 @@ body:has(dialog[open]) {
 
 /* ───────── 9. Command palette ───────── */
 .palette-backdrop {
-  background: rgb(14 25 38 / 0.36);
+  background: var(--scrim);
 }
 .command-palette {
   position: fixed;
@@ -1022,7 +1029,7 @@ body:has(dialog[open]) {
   border: 0;
   outline: none;
   font: inherit;
-  font-size: clamp(15px, 2vw, 21px);
+  font-size: clamp(16px, 2vw, 21px);
 }
 .command-palette kbd {
   border: 1px solid var(--line-strong);
@@ -1108,6 +1115,27 @@ body:has(dialog[open]) {
 }
 .palette-footer span:last-child {
   margin-left: auto;
+}
+@media (max-width: 767px) {
+  .command-palette {
+    top: calc(12px + var(--safe-top));
+    translate: -50% 0;
+    height: min(568px, calc(100dvh - 24px - var(--safe-top)));
+    max-height: calc(100dvh - 24px - var(--safe-top));
+  }
+  .palette-search {
+    min-height: 56px;
+  }
+  .palette-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .palette-results {
+    border-right: 0;
+  }
+  .palette-preview,
+  .palette-footer {
+    display: none;
+  }
 }
 
 .model-review {
@@ -1811,7 +1839,8 @@ body:has(dialog[open]) {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.page :is(.input, select, textarea):not(:focus):not([aria-invalid="true"]) {
+:is(.page, .modal-surface, .popover-surface, [data-slot="drawer-content"])
+  :is(.input, select, textarea):not(:focus):not([aria-invalid="true"]) {
   border-color: var(--control-edge);
 }
 
@@ -1914,7 +1943,7 @@ body:has(dialog[open]) {
   color: var(--color-brand-yellow);
 }
 .dashboard-heading .dashboard-subtitle {
-  color: #dde5eb;
+  color: color-mix(in srgb, var(--on-primary) 86%, transparent);
 }
 .institutional-nav-active {
   box-shadow: none;
@@ -1925,9 +1954,4 @@ body:has(dialog[open]) {
 .analysis-panel > a:hover {
   color: var(--secondary);
   text-decoration-color: var(--color-brand-institutional);
-}
-.grading-templates {
-  --font-display: "Fredoka", sans-serif;
-  --font-sans: "Fredoka", sans-serif;
-  font-family: var(--font-sans);
 }

@@ -28,20 +28,25 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
   );
 }
 
+const CONFIRM_SIZE_CLASSES = {
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+} as const;
+
 /**
  * Confirmation for sensitive actions. The confirm button shows progress, blocks double submits
  * and the dialog stays open with the server's error if the action fails.
  */
-export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", onConfirm, children }: {
+export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", size = "sm", onConfirm, children }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode;
-  confirmLabel: string; tone?: "primary" | "danger"; onConfirm: () => Promise<void> | void; children?: ReactNode;
+  confirmLabel: string; tone?: "primary" | "danger"; size?: keyof typeof CONFIRM_SIZE_CLASSES; onConfirm: () => Promise<void> | void; children?: ReactNode;
 }) {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!busy) { onOpenChange(next); } }} presentation="auto">
       <DialogBackdrop className="modal-backdrop" />
-      <DialogContent className="modal-surface sm:max-w-sm">
+      <DialogContent className={`modal-surface ${CONFIRM_SIZE_CLASSES[size]}`}>
         <div className="modal-body pt-6 text-center sm:text-left">
           <span aria-hidden className="sheet-grabber modal-grabber mb-3" />
           <DialogTitle className="text-[20px] font-bold text-ink">{title}</DialogTitle>

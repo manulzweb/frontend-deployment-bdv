@@ -17,7 +17,7 @@ export function FloatingTabBar({ onMore }: { onMore: () => void }) {
   const pill = <motion.span layoutId="tab-active" transition={spring} className="absolute inset-x-1 inset-y-1.5 -z-10 rounded-[22px] bg-primary-soft" />;
   return (
     <nav aria-label="Navegación inferior" className="tab-bar glass">
-      <ul className="grid h-full grid-cols-5 px-1.5">
+      <ul className="grid h-full grid-flow-col auto-cols-fr px-1.5">
         {tabs.map((item) => {
           const active = isActive(item, pathname);
           const Icon = item.icon;
