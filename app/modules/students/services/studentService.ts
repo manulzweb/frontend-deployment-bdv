@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
-import { parsePage } from "~/shared/api/pagination";
+import { fetchAllPages, parsePage } from "~/shared/api/pagination";
 import type { Student, StudentListResponse, StudentQuery, StudentStatusPayload, StudentUpdatePayload } from "../types/student.types";
 
 const ENDPOINT = "/beneficiaries";
@@ -47,6 +47,11 @@ export const studentService = {
       data: students,
       pagination: { page: meta.page, limit: meta.limit, total: meta.total, totalPages: meta.totalPages },
     };
+  },
+
+  /** Every beneficiary matching the filters, in any status: `GET /beneficiaries` is paginated. */
+  listAll(query: Pick<StudentQuery, "iesId" | "programId">, signal?: AbortSignal): Promise<Student[]> {
+    return fetchAllPages(ENDPOINT, studentSchema, "beneficiarios", { iesId: query.iesId, programId: query.programId }, signal);
   },
 
   getById(id: string, signal?: AbortSignal): Promise<Student> {

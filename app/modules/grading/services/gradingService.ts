@@ -171,8 +171,8 @@ export const gradingService = {
   },
 
   /** Every model (small catalog): used to resolve version names and choose published versions. */
-  async listAllModels(): Promise<GradingModel[]> {
-    return fetchAllPages("/grading-models", modelSchema, "modelos de calificación");
+  async listAllModels(signal?: AbortSignal): Promise<GradingModel[]> {
+    return fetchAllPages("/grading-models", modelSchema, "modelos de calificación", {}, signal);
   },
 
   async getModel(id: string, signal?: AbortSignal): Promise<GradingModel> {
@@ -213,11 +213,11 @@ export const gradingService = {
     return parseOne(assignmentSchema, await httpClient.post<unknown>(`/ies/${enc(iesId)}/grading-model-assignments`, payload), "la asignación");
   },
 
-  async listPeriods(): Promise<PeriodOption[]> {
-    return fetchAllPages("/academic-periods", periodOptionSchema, "periodos");
+  async listPeriods(signal?: AbortSignal): Promise<PeriodOption[]> {
+    return fetchAllPages("/academic-periods", periodOptionSchema, "periodos", {}, signal);
   },
 
-  async listPrograms(iesId: string): Promise<ProgramOption[]> {
-    return fetchAllPages("/programs", programOptionSchema, "programas", { iesId });
+  async listPrograms(iesId: string, signal?: AbortSignal): Promise<ProgramOption[]> {
+    return fetchAllPages("/programs", programOptionSchema, "programas", { iesId }, signal);
   },
 };

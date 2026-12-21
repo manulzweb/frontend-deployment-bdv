@@ -40,6 +40,8 @@ export const entityLabels: Record<string, string> = {
   ENGLISH_RECORDS: "Registro de inglés",
   SELF_REPORTS: "Autorreporte",
   SELF_REPORT_FORMS: "Formulario de autorreporte",
+  CONDONATION_PLAN: "Plan de condonación",
+  CONDONATION_PLANS: "Plan de condonación",
 };
 
 /** `entity` is free text in the contract: compare names without case, `_`, `-` or spaces (AcademicPeriod = ACADEMIC_PERIOD). */

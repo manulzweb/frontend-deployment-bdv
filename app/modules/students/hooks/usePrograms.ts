@@ -24,13 +24,30 @@ export function loadPrograms(iesId = ""): Promise<Program[]> {
   const inFlight = pending.get(iesId);
   if (inFlight) return inFlight;
   const request = beneficiaryService.programs(undefined, iesId || undefined)
-    .then((list) => { cache.set(iesId, { at: Date.now(), list }); return list; })
-    .finally(() => { pending.delete(iesId); });
+    .then((list) => {
+      if (pending.get(iesId) === request) cache.set(iesId, { at: Date.now(), list });
+      return list;
+    })
+    .finally(() => {
+      if (pending.get(iesId) === request) pending.delete(iesId);
+    });
   pending.set(iesId, request);
   return request;
 }
 
-if (typeof window !== "undefined") onSesionCambia((usuario) => { if (!usuario) cache.clear(); });
+export function invalidatePrograms(iesId?: string) {
+  if (iesId === undefined) {
+    cache.clear();
+    pending.clear();
+    return;
+  }
+  cache.delete(iesId);
+  cache.delete("");
+  pending.delete(iesId);
+  pending.delete("");
+}
+
+if (typeof window !== "undefined") onSesionCambia((usuario) => { if (!usuario) invalidatePrograms(); });
 
 /**
  * Programs of one IES (or of every visible IES with `iesId = ""`), and their names by id.

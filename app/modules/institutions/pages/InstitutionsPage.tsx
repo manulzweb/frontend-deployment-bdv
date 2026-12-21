@@ -1,14 +1,15 @@
-﻿import { useCallback, useState } from "react";
+﻿import { lazy, Suspense, useCallback, useState } from "react";
 import { Plus } from "lucide-react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useUsuario } from "~/features/auth/session";
 import { Button, EmptyState, PageHeader } from "~/shared/ui/primitives";
 import { Directory } from "../components/Directory";
 import { InstitutionTable } from "../components/InstitutionTable";
-import { InstitutionFormModal } from "../components/InstitutionFormModal";
 import { INSTITUTION_STATUSES, INSTITUTION_STATUS_BADGES } from "../constants/institutionStatus";
 import { useDirectory, useResource } from "../hooks/useDirectory";
 import { institutionService } from "../services/institutionService";
+
+const InstitutionFormModal = lazy(() => import("../components/InstitutionFormModal").then(m => ({ default: m.InstitutionFormModal })));
 
 export function InstitutionsPage() {
   const user = useUsuario();
@@ -29,7 +30,7 @@ function InstitutionDirectory() {
   const filters = useDirectory();
   const { page, search, params, change } = filters;
   const status = INSTITUTION_STATUSES.find(value => value === params.get("status"));
-  const list = useResource(useCallback(() => institutionService.getPage(page, { search, status }),
+  const list = useResource(useCallback((signal: AbortSignal) => institutionService.getPage(page, { search, status }, signal),
     [page, search, status]), "No pudimos consultar las instituciones.");
 
   return <>
@@ -44,10 +45,12 @@ function InstitutionDirectory() {
       </select>}>
       {list.data && <InstitutionTable institutions={list.data.data} />}
     </Directory>
-    {canWrite && creating && <InstitutionFormModal institution={null} onClose={() => setCreating(false)}
-      onSaved={ies => {
-        setCreating(false);
-        void navigate(`/instituciones/${encodeURIComponent(ies.id)}/programas`, { state: { directorySearch: location.search } });
-      }} />}
+    {canWrite && creating && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <InstitutionFormModal institution={null} onClose={() => setCreating(false)}
+        onSaved={ies => {
+          setCreating(false);
+          void navigate(`/instituciones/${encodeURIComponent(ies.id)}/programas`, { state: { directorySearch: location.search } });
+        }} />
+    </Suspense>}
   </>;
 }

@@ -1,3 +1,4 @@
+import { apiProblems } from "./apiProblems";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
@@ -35,17 +36,6 @@ const STEP_LABEL: Record<StepId, string> = {
 
 const CREATE_STEPS: StepId[] = ["template", "parameters", "grades", "rules", "simulator", "review", "assign"];
 const EDIT_STEPS: StepId[] = ["parameters", "grades", "rules", "simulator", "review"];
-
-/** Every message the server returned (400 on publish lists each unmet rule). */
-export function apiProblems(error: unknown): string[] {
-  if (!(error instanceof ApiError)) return [error instanceof Error ? error.message : "No se pudo completar la acción."];
-  const details = error.details as { message?: unknown; errors?: unknown } | null;
-  const list = Array.isArray(details?.message) ? details.message : Array.isArray(details?.errors) ? details.errors : null;
-  const messages = (list ?? [])
-    .map((item) => (typeof item === "string" ? item : typeof item === "object" && item && "message" in item ? String((item as { message: unknown }).message) : ""))
-    .filter(Boolean);
-  return messages.length > 1 ? messages : [error.message];
-}
 
 type WizardProps =
   | { mode: "create"; onClose: () => void }
@@ -193,7 +183,7 @@ export function ModelWizard(props: WizardProps) {
           <Surface className="p-5 sm:p-7">
             <h2 className="mb-6 text-[22px]">{
               {
-                template: "¿Cómo quieres empezar?",
+                template: "Cómo quieres empezar?",
                 parameters: "Parámetros académicos",
                 grades: "Notas, componentes y pesos",
                 rules: "Reglas de promoción y de riesgo",
@@ -284,7 +274,7 @@ export function ModelWizard(props: WizardProps) {
 
       {created && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
-          title="¿Publicar la versión 1?"
+          title="Publicar la versión 1?"
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
           confirmLabel="Publicar"
           onConfirm={async () => {
