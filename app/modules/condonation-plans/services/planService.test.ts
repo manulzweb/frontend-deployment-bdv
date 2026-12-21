@@ -95,6 +95,77 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     expect(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/submit"))?.[1]?.method).toBe("POST");
   });
 
+  it("rejects a plan in review with its observations", async () => {
+    const urls = backend([{ ...detail, status: "REJECTED", reviewNotes: "Faltan horas", rejectionCount: 1 }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const reviewed = await (await loadService()).review("a", "REJECT", "  Faltan horas ");
+    expect(reviewed.status).toBe("REJECTED");
+    expect(urls).toEqual(["/condonation-plans/a/review"]);
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/review"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ decision: "REJECT", observations: "Faltan horas" });
+  });
+
+  it("approves without observations when the comment is empty", async () => {
+    backend([{ ...detail, status: "APPROVED" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    await (await loadService()).review("a", "APPROVE", "   ");
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/review"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ decision: "APPROVE" });
+  });
+
+  it("records an executed activity with POST /:id/activities and returns the progress", async () => {
+    const execution = {
+      id: "ex-1", planId: "a", planActivityId: "act-1", executedOn: "2026-12-20", hours: 4.5, description: "Tutoría",
+      createdAt: "2026-12-20T15:00:00.000Z", progress: { completedHours: 24.5, totalIntensityHours: 80, completionPercentage: 30.63 },
+    };
+    const urls = backend([execution]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const payload = { planActivityId: "act-1", executedOn: "2026-12-20", hours: 4.5, description: "Tutoría" };
+    const recorded = await (await loadService()).recordExecution("a", payload);
+    expect(recorded.progress.completedHours).toBe(24.5);
+    expect(urls).toEqual(["/condonation-plans/a/activities"]);
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/activities"))?.[1];
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual(payload);
+  });
+
+  it("presents the report with POST /:id/submit-report", async () => {
+    const urls = backend([{ ...detail, status: "REPORT_SUBMITTED" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const reported = await (await loadService()).submitReport("a");
+    expect(reported.status).toBe("REPORT_SUBMITTED");
+    expect(urls).toEqual(["/condonation-plans/a/submit-report"]);
+    expect(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/submit-report"))?.[1]?.method).toBe("POST");
+  });
+
+  it("evaluates the report with POST /:id/evaluate", async () => {
+    const urls = backend([{ ...detail, status: "PARTIAL", trafficLight: "YELLOW", reviewNotes: "Faltaron horas" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const evaluated = await (await loadService()).evaluate("a", "PARTIAL", " Faltaron horas ");
+    expect(evaluated.trafficLight).toBe("YELLOW");
+    expect(urls).toEqual(["/condonation-plans/a/evaluate"]);
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/evaluate"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ result: "PARTIAL", observations: "Faltaron horas" });
+  });
+
+  it("evaluates without observations when they are empty", async () => {
+    backend([{ ...detail, status: "COMPLETED", trafficLight: "GREEN" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    await (await loadService()).evaluate("a", "COMPLETED", "  ");
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/evaluate"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ result: "COMPLETED" });
+  });
+
+  it("sends the status, period and beneficiary filters", async () => {
+    const urls = backend([{ data: [], meta: meta(1, false, 0) }]);
+    await (await loadService()).page({ year: 2026, status: "IN_REVIEW", periodId: "per-1", beneficiaryId: "ben-1", page: 1, limit: 20 });
+    const params = new URLSearchParams(urls[0].split("?")[1]);
+    expect(params.get("status")).toBe("IN_REVIEW");
+    expect(params.get("periodId")).toBe("per-1");
+    expect(params.get("beneficiaryId")).toBe("ben-1");
+    expect(params.has("iesId")).toBe(false);
+  });
+
   it("rejects a response without the progress", async () => {
     backend([{ ...detail, progress: undefined }]);
     await expect((await loadService()).getById("a")).rejects.toThrow("formato esperado");

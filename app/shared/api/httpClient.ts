@@ -30,6 +30,13 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^A condonation plan cannot change from/i, "El plan ya no está en un estado que permita este paso. Actualiza la página."],
   [/^A condonation plan in \w+ cannot be edited/i, "El plan está bloqueado: solo se corrige en borrador o rechazado."],
   [/^The condonation plan status changed meanwhile/i, "Otra persona cambió el plan mientras tanto. Actualiza la página e intenta de nuevo."],
+  [/^Executed activities are recorded only in APPROVED or IN_PROGRESS plans/i, "Solo se registran actividades en planes aprobados o en ejecución. Actualiza la página."],
+  [/^Activity ".*" does not belong to condonation plan/i, "La actividad no pertenece a este plan. Actualiza la página."],
+  [/^Only the institution operator can correct a rejected plan/i, "Solo el operador de la institución puede corregir un plan rechazado."],
+  [/^A rejection requires observations/i, "Para rechazar el plan escribe las observaciones."],
+  [/^Catalog activity ".*" does not exist or is inactive/i, "Una de las actividades elegidas ya no está disponible en el catálogo. Elige otra."],
+  [/^Beneficiary ".*" does not exist/i, "El estudiante no existe o no está en tu alcance."],
+  [/^Condonation plan ".*" does not exist/i, "El plan de condonación no existe o no está en tu alcance."],
 ];
 
 /** Replaces backend messages that embed ids with Spanish text, and strips any UUID left. */
