@@ -18,12 +18,17 @@ interface ModalProps {
   wide?: boolean;
   closeDisabled?: boolean;
   size?: keyof typeof SIZE_CLASSES;
-  /** Adds the same subtle background blur used by the V1 follow-up form. */
+  /** @deprecated Every modal blurs the page behind it now (`.modal-backdrop`); kept so callers still compile. */
   blurBackdrop?: boolean;
   /** Lets long forms own their scrolling and sticky footer. */
   bodyClassName?: string;
   /** Keeps the title bar fixed; the body becomes a column whose children own the scroll. */
   fixedHeader?: boolean;
+  /**
+   * Same height whatever the content (loading, empty, unfolded sections): as tall as the screen
+   * allows, up to 760px. Use with `fixedHeader`, so the content scrolls inside.
+   */
+  fixedHeight?: boolean;
   children: ReactNode;
 }
 
@@ -31,7 +36,7 @@ interface ModalProps {
  * Layered modal surface. On small touch screens it presents as a native-feeling bottom sheet
  * (swipe down to close); elsewhere as a centered dialog that rises from slightly below.
  */
-export function Modal({ isOpen, onClose, title, description, children, wide = false, closeDisabled = false, size, blurBackdrop = false, bodyClassName = "modal-body", fixedHeader = false }: ModalProps) {
+export function Modal({ isOpen, onClose, title, description, children, wide = false, closeDisabled = false, size, bodyClassName = "modal-body", fixedHeader = false, fixedHeight = false }: ModalProps) {
   const resolvedSize = size ?? (wide ? "3xl" : "md");
   return (
     <Dialog
@@ -41,8 +46,8 @@ export function Modal({ isOpen, onClose, title, description, children, wide = fa
       closeOnOutsidePress={false}
       onOpenChange={(open) => { if (!open) onClose(); }}
     >
-      <DialogBackdrop className={`modal-backdrop ${blurBackdrop ? "modal-backdrop-blur" : ""}`} />
-      <DialogContent className={`modal-surface ${fixedHeader ? "modal-fixed" : ""} ${SIZE_CLASSES[resolvedSize]}`}>
+      <DialogBackdrop className="modal-backdrop" />
+      <DialogContent className={`modal-surface ${fixedHeader ? "modal-fixed" : ""} ${fixedHeight ? "h-[min(760px,calc(100dvh-48px))]" : ""} ${SIZE_CLASSES[resolvedSize]}`}>
         <div className="modal-head">
           <span aria-hidden className="sheet-grabber modal-grabber" />
           <div className="min-w-0">
