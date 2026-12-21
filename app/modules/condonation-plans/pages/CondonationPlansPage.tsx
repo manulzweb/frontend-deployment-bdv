@@ -218,9 +218,9 @@ export function CondonationPlansPage() {
         )}
       />
 
-      <Surface className="p-4 sm:p-5">
+      <Surface className="@container p-4 sm:p-5">
         <form onSubmit={applyFilters} noValidate
-          className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[9rem_repeat(3,minmax(0,1fr))]">
+          className="grid items-end gap-4 @[30rem]:grid-cols-2 @[58rem]:grid-cols-4">
           <label className="grid gap-1.5">
             <span className="field-label mb-0">Año <span aria-hidden className="text-danger">*</span></span>
             <input className="input" inputMode="numeric" required maxLength={4} value={draft.year} aria-invalid={!!yearError}
@@ -263,7 +263,7 @@ export function CondonationPlansPage() {
             </select>
           </label>}
           {!ownStudent && (
-            <div className="grid gap-1.5 sm:col-span-2" onFocus={filterStudents.request}>
+            <div className="grid gap-1.5 @[30rem]:col-span-2" onFocus={filterStudents.request}>
               <label htmlFor="plan-filter-student" className="field-label mb-0">Estudiante</label>
               <StudentCombobox id="plan-filter-student" key={`${draftIes}:${draft.programId}:${studentReset}`}
                 students={studentOptions} value={draft.beneficiaryId} invalid={false} describedBy="plan-filter-student-hint"
@@ -273,7 +273,7 @@ export function CondonationPlansPage() {
               </p>
             </div>
           )}
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-1 lg:col-start-4 lg:justify-end">
+          <div className="flex gap-2 @[30rem]:col-span-2 @[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end">
             {filtered && (
               <Button variant="secondary" disabled={loading} onClick={() => {
                 const reset = { ...initial, status: "" as const };

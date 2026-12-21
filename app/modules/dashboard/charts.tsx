@@ -9,7 +9,7 @@ import { useResolvedTheme } from "~/shared/theme/appearance";
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
 
-const nf = new Intl.NumberFormat("es-CO");
+const nf = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 
 /** Chart colors come from the CSS tokens, so both themes keep accessible palettes. */
 export function useChartTheme() {
@@ -65,7 +65,7 @@ export function DistributionDoughnut({ segments, total, centerLabel, onSelect }:
         callbacks: {
           label: (item: TooltipItem<"doughnut">) => {
             const value = Number(item.raw);
-            return ` ${nf.format(value)} · ${total ? Math.round((value / total) * 100) : 0} %`;
+            return ` ${nf.format(value)} · ${total ? nf.format(value * 100 / total) : 0} %`;
           },
         },
       },
@@ -80,11 +80,11 @@ export function DistributionDoughnut({ segments, total, centerLabel, onSelect }:
     },
   };
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[220px]">
+    <div className="relative mx-auto aspect-square @container w-full max-w-[220px]">
       <Doughnut className="relative z-10" data={data} options={options}
         aria-label={`${centerLabel}: ${visible.map((segment) => `${segment.label} ${nf.format(segment.value)}`).join(", ")}`} role="img" />
       <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-        <span className="tnum text-[34px] leading-none font-bold">{nf.format(total)}</span>
+        <span className="tnum text-[clamp(18px,15cqi,32px)] leading-none font-bold">{nf.format(total)}</span>
         <span className="mt-1 text-[13px] text-muted">{centerLabel}</span>
       </div>
     </div>
