@@ -27,10 +27,10 @@ export function RequestOtpPage() {
     finally { setBusy(false); }
   }
   return <AuthLayout title="Acceder con código" description="Recibe un código de acceso en tu correo institucional.">
-    <form className="login-form" onSubmit={submit}>
+    <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       <EmailField value={email} onChange={setEmail} readOnly={sent || busy} />
       {sent && <div className="field"><label className="field-label" htmlFor="otp-code">Código de acceso</label><div className="field-control"><input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code" enterKeyHint="done" className="otp-input" autoFocus value={code} onChange={(event) => setCode(event.target.value)} required /></div></div>}
-      <button className="submit-button" disabled={busy}>{sent ? "Verificar código" : "Enviar código"}</button>
+      <button className="submit-button" type="submit" disabled={busy}>{sent ? "Verificar código" : "Enviar código"}</button>
       <BackToLogin />
     </form>
   </AuthLayout>;

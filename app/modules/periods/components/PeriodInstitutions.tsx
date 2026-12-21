@@ -56,7 +56,7 @@ export function PeriodInstitutions({ period, pending, changed }: {
     const deadline = [day(c?.extendedDeadline), day(period.gradeDeadline)].sort()[1];
     const approve = global && user?.permisos.includes("periodo:cierre:aprobar");
     return [
-      <div key="name" className="grid min-w-0 gap-1 break-words">
+      <div key="name" className="grid min-w-0 justify-items-start gap-1 break-words">
         <strong>{name || "IES no disponible"}</strong>
         <StatusBadge status={status} options={badges} />
       </div>,
@@ -82,7 +82,7 @@ export function PeriodInstitutions({ period, pending, changed }: {
   return <PeriodData load={load}>{({ catalog, rows, meta }, refresh) =>
     <div className="grid min-w-0 gap-4">
       {!pending && global && <label className="grid gap-1">
-        <span className="field-label">Consultar o ampliar el plazo de una institución</span>
+        <span className="field-label mb-0">Consultar o ampliar el plazo de una institución</span>
         <select className="input min-w-0" value={selected} onChange={event => { setSelected(event.target.value); setPage(1); }}>
           <option value="">IES con cambios o solicitudes</option>
           {catalog.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
@@ -93,12 +93,20 @@ export function PeriodInstitutions({ period, pending, changed }: {
         id ? "Institución no disponible" : "Sin cambios por institución"} /> : <>
         <ul className="list-group lg:hidden">{rows.map(row =>
           <li key={row.iesId} className="grid gap-3 p-4">{cells(row)}</li>)}</ul>
-        <table className="hidden w-full table-fixed text-left lg:table [&_td]:py-4 [&_td]:pr-2">
-          <thead className="text-sm text-muted"><tr><th>Institución</th><th>Plazos y motivos</th><th className="text-right">Acciones</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.iesId} className="border-t border-line">
-            {cells(row).map(cell => <td key={cell.key}>{cell}</td>)}
-          </tr>)}</tbody>
-        </table>
+        <div className="hidden overflow-x-auto lg:block">
+          <table className="w-full table-fixed text-left [&_th]:px-3 [&_th]:py-3 [&_td]:px-3 [&_td]:py-4 [&_td]:align-top">
+            <thead className="text-sm text-muted">
+              <tr>
+                <th scope="col" className="w-[28%]">Institución</th>
+                <th scope="col" className="w-[42%]">Plazos y motivos</th>
+                <th scope="col" className="w-[30%] text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>{rows.map(row => <tr key={row.iesId} className="border-t border-line">
+              {cells(row).map(cell => <td key={cell.key}>{cell}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
       </>}
       {meta && <Pager meta={meta} onChange={setPage} />}
       {action && <PeriodAction period={period} action={action} cancel={() => setAction(undefined)}

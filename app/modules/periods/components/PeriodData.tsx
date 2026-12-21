@@ -40,7 +40,7 @@ export function PeriodData<T>({ load, children, dismiss }: {
     return children(result.data, refresh);
   }
   const content = result && result.load === load && result.version === version && "error" in result
-    ? <ErrorState message={result.error} onRetry={refresh} />
+    ? <div className="p-4"><ErrorState message={result.error} onRetry={refresh} /></div>
     : <div role="status" className="grid gap-3 p-4"><span className="sr-only">Cargando…</span>
       <Skeleton className="h-6 w-1/3" /><Skeleton className="h-12" /><Skeleton className="h-12" />
     </div>;
