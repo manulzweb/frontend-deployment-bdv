@@ -1,4 +1,5 @@
 import type { demoDetails } from "./dashboardDemo";
+import { DistributionDoughnut } from "./charts";
 import { CalculationHelp } from "./CalculationHelp";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -8,14 +9,37 @@ const fmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const ratio = (n: number, total: number) => (total ? (n * 100) / total : null);
 const percent = (n: number | null) =>
   n == null ? "Sin datos" : fmt.format(n) + "%";
-const colors = [
-  "var(--chart-2)",
-  "var(--chart-7)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-  "var(--chart-6)",
-];
-const levels = ["Mínimo", "Bajo", "Moderado", "Alto", "Sin información"];
+const levels = [
+  ["MINIMAL", "Mínimo", "--chart-2"],
+  ["LOW", "Bajo", "--chart-7"],
+  ["MODERATE", "Moderado", "--chart-4"],
+  ["HIGH", "Alto", "--chart-5"],
+] as const;
+
+type DistributionProps = Omit<React.ComponentProps<typeof DistributionDoughnut>, "onSelect">;
+
+function Distribution({
+  total,
+  centerLabel,
+  segments,
+}: DistributionProps) {
+  if (!total) return <p>Sin datos para los filtros seleccionados.</p>;
+  return (
+    <div className="analysis-distribution">
+      <DistributionDoughnut total={total} centerLabel={centerLabel} segments={segments} />
+      <div>
+        {segments.map(({ key, label, value, color }) => (
+          <div className="analysis-legend" key={key}>
+            <span><i style={{ background: `var(${color})` }} />{label}</span>
+            <b>{fmt.format(value)}</b>
+            <small>{percent(ratio(value, total))}</small>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const dimensions = {
   ACADEMIC: "Académico",
   WELLBEING: "Bienestar",
@@ -104,64 +128,49 @@ export function AnalyticsPanels({
 }) {
   const { beneficiaries, risk, tracking, plans } = data;
   const total = beneficiaries.total;
-  const counts = ["MINIMAL", "LOW", "MODERATE", "HIGH"].map(
-    (key) => risk.byLevel[key] ?? 0,
-  );
-  counts.push(Math.max(0, total - counts.reduce((a, b) => a + b, 0)));
-  let end = 0;
-  const stops = counts.map((count, i) => {
-    const start = end;
-    end += ratio(count, total) ?? 0;
-    return colors[i] + " " + start + "% " + end + "%";
-  });
+  const riskSegments: DistributionProps["segments"] = levels.map(([key, label, color]) => ({
+    key, label, color, value: risk.byLevel[key] ?? 0,
+  }));
+  const unclassified = Math.max(0, total - riskSegments.reduce((sum, s) => sum + s.value, 0));
+  riskSegments.push({ key: "NO_DATA", label: "Sin información", color: "--chart-6", value: unclassified });
   const assessed = tracking.passed + tracking.atRisk + tracking.failed;
-  const institutions = [...data.byInstitution].sort(
-    (a, b) =>
-      (ratio(b.highRisk, b.beneficiaries) ?? 0) -
-      (ratio(a.highRisk, a.beneficiaries) ?? 0),
+  const institutions = data.byInstitution.map((i) => ({
+    ...i,
+    riskPct: ratio(i.highRisk, i.beneficiaries),
+    pendingPct: ratio(i.pendingTracking, i.beneficiaries),
+  })).sort((a, b) => (b.riskPct ?? -1) - (a.riskPct ?? -1));
+  const peak = institutions.reduce(
+    (max, i) => Math.max(max, i.riskPct ?? 0, i.pendingPct ?? 0),
+    10,
   );
+  const scale = Math.ceil(peak / 10) * 10;
   return (
     <div className="analysis-grid">
       <Panel
         title="Riesgo y seguimiento por IES"
-        help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. La barra se llena al llegar al 10 %."
-        subtitle="Ordenado por riesgo alto · escala de 0 a 10%"
+        help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Ambas barras usan la misma escala."
+        subtitle={`Ordenado por riesgo alto · escala de 0 a ${scale}%`}
         action="Ver detalle por universidad"
         to="/instituciones"
       >
-        <table>
-          <thead>
-            <tr>
-              <th className="pl-4">Institución</th>
-              <th>Riesgo alto</th>
-              <th>Fichas pendientes</th>
-            </tr>
-          </thead>
-          <tbody>
-            {institutions.map((i) => (
-              <tr key={i.iesId}>
-                <td>
-                  <b>{i.name}</b>
-                  <small>{fmt.format(i.beneficiaries)} estudiantes</small>
-                </td>
-                <td>
-                  <Meter
-                    value={ratio(i.highRisk, i.beneficiaries)}
-                    max={10}
-                    color={colors[3]}
-                  />
-                </td>
-                <td>
-                  <Meter
-                    value={ratio(i.pendingTracking, i.beneficiaries)}
-                    max={10}
-                    color="var(--chart-1)"
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ies-key" aria-hidden="true">
+          <span><i style={{ background: "var(--chart-5)" }} />Riesgo alto</span>
+          <span><i style={{ background: "var(--chart-3)" }} />Fichas pendientes</span>
+        </div>
+        {institutions.map((i) => (
+          <div className="ies-row" key={i.iesId}>
+            <div>
+              <b>{i.name}</b>
+              <small>{fmt.format(i.beneficiaries)} estudiantes</small>
+            </div>
+            <div>
+              <span className="sr-only">Riesgo alto</span>
+              <Meter value={i.riskPct} max={scale} color="var(--chart-5)" />
+              <span className="sr-only">Fichas pendientes</span>
+              <Meter value={i.pendingPct} max={scale} color="var(--chart-3)" />
+            </div>
+          </div>
+        ))}
         {!institutions.length && <p>Sin datos</p>}
       </Panel>
       <Panel
@@ -170,37 +179,11 @@ export function AnalyticsPanels({
         subtitle={"Distribución actual · " + fmt.format(total) + " estudiantes"}
         action="Ver análisis de riesgo"
         detail={
-          fmt.format(counts[4]) +
+          fmt.format(unclassified) +
           " estudiantes sin clasificación general. Los porcentajes por dimensión corresponden a los estudiantes evaluados en cada dimensión."
         }
       >
-        <div className="analysis-distribution">
-          <div
-            className="analysis-ring"
-            style={{
-              background: total
-                ? "conic-gradient(" + stops.join(",") + ")"
-                : colors[4],
-            }}
-          >
-            <div>
-              <strong>{fmt.format(total)}</strong>
-              <small>Total</small>
-            </div>
-          </div>
-          <div>
-            {levels.map((label, i) => (
-              <div className="analysis-legend" key={label}>
-                <span>
-                  <i style={{ background: colors[i] }} />
-                  {label}
-                </span>
-                <b>{fmt.format(counts[i])}</b>
-                <small>{percent(ratio(counts[i], total))}</small>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Distribution total={total} centerLabel="Estudiantes" segments={riskSegments} />
         <p>Riesgo alto por dimensión · fase 2</p>
         <div className="analysis-dims">
           {Object.entries(dimensions).map(([key, label]) => {
@@ -235,9 +218,9 @@ export function AnalyticsPanels({
         </p>
         {(
           [
-            ["Aprobación", ratio(tracking.passed, assessed), colors[0]],
-            ["Reprobación", ratio(tracking.failed, assessed), colors[3]],
-            ["Asistencia promedio", tracking.attendancePct, colors[1]],
+            ["Aprobación", ratio(tracking.passed, assessed), "var(--chart-2)"],
+            ["Reprobación", ratio(tracking.failed, assessed), "var(--chart-5)"],
+            ["Asistencia promedio", tracking.attendancePct, "var(--chart-7)"],
           ] as const
         ).map(([label, value, color]) => (
           <div className="analysis-line" key={label}>
@@ -283,7 +266,7 @@ export function AnalyticsPanels({
               <b>{label}</b>
               <small>{detail}</small>
             </span>
-            <Meter value={value} color={colors[i % 2]} />
+            <Meter value={value} color={i % 2 ? "var(--chart-7)" : "var(--chart-2)"} />
           </div>
         ))}
       </Panel>
@@ -340,7 +323,7 @@ export function AnalyticsPanels({
       </Panel>
       <Panel
         title="Plan de condonación"
-        help="Cada segmento representa los planes de ese estado divididos entre todos los planes del periodo. El espacio restante corresponde a otros estados."
+        help="Cada segmento representa los planes de ese estado divididos entre todos los planes del periodo. «Otros estados» agrupa los planes que no están en ejecución ni por revisar."
         subtitle={plans.total + " planes del periodo"}
         action="Revisar planes pendientes"
         detail={
@@ -349,31 +332,15 @@ export function AnalyticsPanels({
             : "Sin planes pendientes de revisión."
         }
       >
-        {(
-          [
-            ["En ejecución", plans.inProgress, colors[0]],
-            ["Por revisar", plans.pendingReview, colors[2]],
-          ] as const
-        ).map(([label, n, color]) => (
-          <div className="analysis-legend" key={label}>
-            <span>
-              <i style={{ background: color }} />
-              {label}
-            </span>
-            <b>{fmt.format(n)}</b>
-          </div>
-        ))}
-        <div className="analysis-segments">
-          {[plans.inProgress, plans.pendingReview].map((n, i) => (
-            <i
-              key={i}
-              style={{
-                width: (ratio(n, plans.total) ?? 0) + "%",
-                background: colors[i * 2],
-              }}
-            />
-          ))}
-        </div>
+        <Distribution
+          total={plans.total}
+          centerLabel="Planes"
+          segments={[
+            { key: "inProgress", label: "En ejecución", value: plans.inProgress, color: "--chart-2" },
+            { key: "pendingReview", label: "Por revisar", value: plans.pendingReview, color: "--chart-4" },
+            { key: "other", label: "Otros estados", value: Math.max(0, plans.total - plans.inProgress - plans.pendingReview), color: "--chart-6" },
+          ]}
+        />
         <p>
           {preview
             ? `${preview.evidence} evidencias · ${preview.proposals} propuestas`
