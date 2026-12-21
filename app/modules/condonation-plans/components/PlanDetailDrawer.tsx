@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ClipboardCheck, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
+import { Check, ClipboardCheck, TriangleAlert, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Drawer,
@@ -352,7 +352,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
       />
 
       {evaluating && (
-        <EvaluateDialog studentName={context.studentName} planId={plan.id}
+        <EvaluateDialog studentName={context.studentName} planId={plan.id} completion={completionPercentage}
           summary={`${hours(completedHours)} ejecutadas de ${hours(totalIntensityHours)} comprometidas (${completionPercentage.toLocaleString("es-CO", { maximumFractionDigits: 1 })} %).`}
           onClose={() => setEvaluating(false)} onEvaluated={onSaved} onConflict={onConflict} />
       )}
@@ -418,13 +418,28 @@ function ReviewDialog({ decision, studentName, planId, onClose, onReviewed, onCo
 /** Traffic light of each result: the backend sets it, the dialog only shows it. */
 const RESULT_LIGHT: Record<EvaluationResult, { color: string; light: string }> = {
   COMPLETED: { color: "bg-risk-min", light: "Verde" },
-  PARTIAL: { color: "bg-risk-mod", light: "Amarillo" },
+  // The fill tone: `risk-mod` is darkened in the light theme for text contrast.
+  PARTIAL: { color: "bg-risk-mod-fill", light: "Amarillo" },
   NOT_COMPLETED: { color: "bg-risk-high", light: "Rojo" },
 };
 
 /** Final evaluation of the report (F9 step 8): the result sets the traffic light and closes the plan. */
-function EvaluateDialog({ studentName, planId, summary, onClose, onEvaluated, onConflict }: {
-  studentName: string; planId: string; summary: string;
+/**
+ * Least share of the committed hours each result expects. Below it the result can still be chosen
+ * (the evaluator weighs the report and the evidence), but the dialog warns about it.
+ */
+const RESULT_MIN_COMPLETION: Partial<Record<EvaluationResult, number>> = { COMPLETED: 100, PARTIAL: 50 };
+
+/** Warning for a result above what the executed hours reach; `null` when they reach it. */
+export function completionWarning(result: EvaluationResult | "", completion: number): string | null {
+  const min = result ? RESULT_MIN_COMPLETION[result] : undefined;
+  if (min === undefined || completion >= min) return null;
+  const pct = completion.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+  return `Se registrará como ${PLAN_STATUS_BADGES[result as EvaluationResult].label.toLowerCase()} con ${pct} % de las horas ejecutadas, por debajo del ${min} % esperado.`;
+}
+
+function EvaluateDialog({ studentName, planId, summary, completion, onClose, onEvaluated, onConflict }: {
+  studentName: string; planId: string; summary: string; completion: number;
   onClose: () => void; onEvaluated: (plan: CondonationPlanDetail) => void; onConflict: () => void;
 }) {
   const [result, setResult] = useState<EvaluationResult | "">("");
@@ -454,6 +469,12 @@ function EvaluateDialog({ studentName, planId, summary, onClose, onEvaluated, on
           </label>
         ))}
       </fieldset>
+      {completionWarning(result, completion) && (
+        <p role="status" className="mt-3 flex gap-2.5 rounded-[12px] border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm text-ink">
+          <TriangleAlert size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
+          {completionWarning(result, completion)}
+        </p>
+      )}
       <label className="field-label mt-4" htmlFor="evaluation-observations">Observaciones (opcional)</label>
       <textarea id="evaluation-observations" className="input min-h-24 resize-y py-3" maxLength={MAX_OBSERVATIONS}
         aria-describedby="evaluation-observations-hint"
