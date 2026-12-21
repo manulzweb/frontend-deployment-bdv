@@ -10,7 +10,7 @@ import { ROLE_LABELS, USER_STATUS_BADGES } from "~/modules/users/constants/userL
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
 import { userService } from "~/modules/users/services/userService";
 import { Skeleton } from "~/shared/ui/primitives";
-import { BottomSheet } from "~/shared/ui/Sheet";
+import { Modal } from "~/shared/components/Modal";
 import { auditChanges } from "./auditChanges";
 import { actionLabels, reasonLabel, type AuditEntry } from "./auditService";
 
@@ -100,10 +100,12 @@ export function AuditDetail({ entry, onClose, entityName, entityType, nameOf }: 
   entry: AuditEntry | null; onClose: () => void;
 }) {
   return (
-    <BottomSheet wide open={Boolean(entry)} onOpenChange={(open) => { if (!open) onClose(); }} title="Detalle del registro"
-      description={entry && <span className="font-semibold text-ink">{actionLabels[entry.action]}</span>}>
+    // Like the plan form: the title stays on top, the reason and date at the bottom, and only the
+    // content between them scrolls, so the scrollbar never reaches the rounded corners.
+    <Modal isOpen={Boolean(entry)} onClose={onClose} size="3xl" fixedHeader bodyClassName="bg-surface"
+      title="Detalle del registro" description={entry ? actionLabels[entry.action] : undefined}>
       {entry && <DetailBody key={entry.id} entry={entry} entityName={entityName} entityType={entityType} nameOf={nameOf} />}
-    </BottomSheet>
+    </Modal>
   );
 }
 
@@ -120,7 +122,8 @@ function DetailBody({ entry, entityName, entityType, nameOf }: DetailProps) {
     card ? [...card.rows, ...(card.iesId ? [["Institución", nameOf(card.iesId)] satisfies Row] : [])] : [];
 
   return (
-    <div className="grid gap-5 pt-2">
+    <>
+    <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto overscroll-contain px-6 pt-5 pb-6">
       <div className="grid gap-3 sm:grid-cols-2">
         <PersonCard title="Entidad afectada" name={entityName} badge={entityType}
           highlighted={entityType === "Beneficiario"} rows={rowsOf(entity)} loading={entity === undefined} />
@@ -153,12 +156,15 @@ function DetailBody({ entry, entityName, entityType, nameOf }: DetailProps) {
           </div>
         ) : <p className="text-[14px] text-muted">Este registro no incluye cambios en los datos.</p>}
       </section>
+    </div>
 
+    <div className="shrink-0 border-t border-line px-6 pt-4 pb-[calc(16px+var(--safe-bottom))]">
       <dl className="grid rounded-[16px] border border-line bg-surface-2 sm:grid-cols-2">
         <Fact label="Motivo">{reasonLabel(entry.reason, "Sin motivo registrado")}</Fact>
         <Fact label="Fecha y hora" className={FACT_DIVIDER}>{dateFormat.format(new Date(entry.createdAt))}</Fact>
       </dl>
     </div>
+    </>
   );
 }
 

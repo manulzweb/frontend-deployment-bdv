@@ -88,14 +88,13 @@ interface Loaded { forSearch: boolean; data: AuditEntry[]; total: number }
 type Draft = {
   action: "" | AuditAction;
   iesId: string;
-  entity: string;
   entityId: string;
   userId: string;
   studentId: string;
   dateFrom: string;
   dateTo: string;
 };
-const emptyDraft: Draft = { action: "", iesId: "", entity: "", entityId: "", userId: "", studentId: "", dateFrom: "", dateTo: "" };
+const emptyDraft: Draft = { action: "", iesId: "", entityId: "", userId: "", studentId: "", dateFrom: "", dateTo: "" };
 
 function draftToQuery(d: Draft, page: number, limit: number): AuditQuery {
   return {
@@ -103,7 +102,6 @@ function draftToQuery(d: Draft, page: number, limit: number): AuditQuery {
     limit,
     action: d.action || undefined,
     iesId: d.iesId.trim() || undefined,
-    entity: d.entity.trim() || undefined,
     entityId: d.entityId.trim() || undefined,
     userId: d.userId.trim() || undefined,
     studentId: d.studentId.trim() || undefined,
@@ -113,7 +111,7 @@ function draftToQuery(d: Draft, page: number, limit: number): AuditQuery {
 }
 
 function countActiveFilters(d: Draft): number {
-  return [d.action, d.iesId, d.entity, d.entityId, d.userId, d.studentId, d.dateFrom, d.dateTo].filter((v) => v.trim() !== "").length;
+  return [d.action, d.iesId, d.entityId, d.userId, d.studentId, d.dateFrom, d.dateTo].filter((v) => v.trim() !== "").length;
 }
 
 export function AuditPage() {
@@ -349,10 +347,6 @@ export function AuditPage() {
               <option value="">Todas las instituciones</option>
               {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
             </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Entidad</span>
-            <input className="input" value={draft.entity} onChange={(e) => setDraft((d) => ({ ...d, entity: e.target.value }))} placeholder="Ej. Usuario, Institución" maxLength={80} />
           </label>
           <label className="grid gap-1.5">
             <span className="field-label mb-0">Identificador de entidad</span>
