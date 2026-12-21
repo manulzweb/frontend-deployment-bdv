@@ -380,4 +380,4 @@
 .access-centered .submit-button:enabled:is(:hover, :active) { background: #193d56; }
 .access-centered .field-control input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px white inset; }
 .access-centered .form-error { color: #991b1b; }
-.access.access-centered a.text-link:hover { color: #00583b; }
+.access.access-centered :is(a.text-link, .login-help a, .secondary-link a):hover { color: #00583b; }
