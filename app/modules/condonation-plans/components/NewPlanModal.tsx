@@ -18,6 +18,11 @@ import { periodCode } from "../utils/search";
 import { StudentCombobox } from "./StudentCombobox";
 
 const MAX_LONG_TEXT = 5000;
+/**
+ * The backend still requires `objectives` (`min(1)`); optional observations left empty are sent as
+ * this text, and a correction shows it as an empty field again.
+ */
+export const NO_OBSERVATIONS = "Sin observaciones.";
 const MAX_EXTRA_ACTIVITY = 1000;
 /** A plan commits to at least 16 hours; the backend caps one activity at 2000. */
 const MIN_HOURS = 16;
@@ -70,7 +75,7 @@ function valuesOf({ plan }: EditedPlan, periods: AcademicPeriod[]): PlanFormValu
     moreActivities: more.map((activity) => ({
       catalogItemId: activity.catalogItemId, hours: String(activity.committedHours), extraActivity: activity.description ?? "",
     })),
-    observations: plan.objectives,
+    observations: plan.objectives.trim() === NO_OBSERVATIONS ? "" : plan.objectives,
   };
 }
 const wholeHours = (value: string) => (/^\d+$/.test(value) ? Number(value) : 0);
@@ -108,7 +113,7 @@ function buildSchema({ periods, catalog }: Options) {
         .test("hours", `Entre 1 y ${MAX_HOURS} horas.`, (v) => !!v && +v >= 1 && +v <= MAX_HOURS),
       extraActivity: otherNeedsText,
     })).max(MAX_MORE_ACTIVITIES, `Máximo ${MAX_MORE_ACTIVITIES} actividades adicionales.`),
-    observations: Yup.string().trim().required("Escribe las observaciones del plan.").max(MAX_LONG_TEXT, `Máximo ${MAX_LONG_TEXT} caracteres.`),
+    observations: Yup.string().trim().max(MAX_LONG_TEXT, `Máximo ${MAX_LONG_TEXT} caracteres.`),
   });
 }
 
@@ -125,7 +130,7 @@ function toPayload(values: PlanFormValues, periods: AcademicPeriod[]): CreatePla
     periodId: periodOf(periods, values.year, values.period)!.id,
     modality: values.modality,
     year: Number(values.year),
-    objectives: values.observations.trim(),
+    objectives: values.observations.trim() || NO_OBSERVATIONS,
     durationValue: total,
     durationUnit: "HOURS",
     startDate: values.startDate,
@@ -381,8 +386,8 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
                     </section>
                   )}</FieldArray>
 
-                  <Field name="observations" label="Observaciones" required
-                    hint="Describe brevemente qué busca el plan y cómo aportan las actividades a la modalidad elegida.">
+                  <Field name="observations" label="Observaciones"
+                    hint="Opcional. Describe brevemente qué busca el plan y cómo aportan las actividades a la modalidad elegida.">
                     {(props) => <TextArea name="observations" {...props} />}
                   </Field>
                 </div>

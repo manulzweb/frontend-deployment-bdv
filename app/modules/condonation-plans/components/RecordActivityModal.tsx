@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Form, Formik, useField } from "formik";
+import { TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import * as Yup from "yup";
 import { todayInBogota } from "~/modules/students/utils/format";
@@ -12,6 +13,11 @@ import { planService, type CondonationPlanDetail, type PlanExecution } from "../
 /** Limits of `recordExecutionSchema` in the backend. */
 const MAX_HOURS = 2000;
 const MAX_DESCRIPTION = 2000;
+/**
+ * The backend still requires a description (`min(1)`); an optional one left empty is sent as this
+ * text until the backend accepts it empty.
+ */
+export const NO_DESCRIPTION = "No se presentó una descripción de la actividad.";
 
 interface ActivityFormValues {
   planActivityId: string;
@@ -23,7 +29,20 @@ interface ActivityFormValues {
 /** "4,5" or "4.5" as a number; `NaN` when it is not a number. */
 const parseHours = (value: string) => (/^\d+([.,]\d+)?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : Number.NaN);
 
-const schema = Yup.object({
+const hoursText = (value: number) => `${value.toLocaleString("es-CO", { maximumFractionDigits: 2 })} h`;
+
+/**
+ * Hours the plan would have over the approved ones with `hours` more; 0 when it does not pass
+ * them. A plan without approved hours (`totalIntensityHours` 0) has nothing to exceed.
+ */
+export function excessHours(plan: Pick<CondonationPlanDetail, "progress">, hours: number): number {
+  const { completedHours, totalIntensityHours } = plan.progress;
+  if (!(totalIntensityHours > 0) || !(hours > 0)) return 0;
+  return Math.max(0, Math.round((completedHours + hours - totalIntensityHours) * 100) / 100);
+}
+
+/** Going over the approved hours is the operator's call, but then the description is required. */
+const buildSchema = (plan: CondonationPlanDetail) => Yup.object({
   planActivityId: Yup.string().required("Selecciona la actividad del plan."),
   executedOn: Yup.string()
     .required("Indica la fecha en que se realizó.")
@@ -34,11 +53,14 @@ const schema = Yup.object({
     .test("positive", "Las horas deben ser mayores que cero.", (value) => !value || !(parseHours(value) <= 0))
     .test("max", `No puedes registrar más de ${MAX_HOURS.toLocaleString("es-CO")} horas a la vez.`, (value) => !value || !(parseHours(value) > MAX_HOURS))
     .test("decimals", "Usa como máximo dos decimales.", (value) => !value || !/[.,]\d{3,}$/.test(value.trim())),
-  description: Yup.string().trim().required("Describe qué se hizo.").max(MAX_DESCRIPTION, `Máximo ${MAX_DESCRIPTION} caracteres.`),
+  description: Yup.string().trim().max(MAX_DESCRIPTION, `Máximo ${MAX_DESCRIPTION} caracteres.`)
+    .test("needed-over-hours", "La descripción es obligatoria cuando las horas registradas superan las aprobadas en el plan. Detalla las actividades realizadas.", function (value) {
+      return !!value?.trim() || excessHours(plan, parseHours(String(this.parent.hours ?? ""))) === 0;
+    }),
 });
 
-function Field({ name, label, hint, children }: {
-  name: keyof ActivityFormValues; label: string; hint?: string;
+function Field({ name, label, hint, required = true, children }: {
+  name: keyof ActivityFormValues; label: string; hint?: string; required?: boolean;
   children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
 }) {
   const [, meta] = useField(name);
@@ -47,7 +69,9 @@ function Field({ name, label, hint, children }: {
   const note = error || hint;
   return (
     <div className="grid min-w-0 content-start">
-      <label htmlFor={id} className="field-label"><span aria-hidden className="text-danger">* </span>{label}</label>
+      <label htmlFor={id} className="field-label">
+        {required ? <span aria-hidden className="text-danger">* </span> : null}{label}{required ? null : " (opcional)"}
+      </label>
       {children({ id, "aria-invalid": !!error, "aria-describedby": note ? `${id}-note` : undefined })}
       {note && <p id={`${id}-note`} role={error ? "alert" : undefined} className={error ? "field-error" : "field-hint"}>{note}</p>}
     </div>
@@ -75,6 +99,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
   const [busy, setBusy] = useState(false);
   const only = plan.activities.length === 1 ? plan.activities[0] : undefined;
   const initialValues: ActivityFormValues = { planActivityId: only?.id ?? "", executedOn: todayInBogota(), hours: "", description: "" };
+  const schema = useMemo(() => buildSchema(plan), [plan]);
 
   return (
     <Modal isOpen onClose={onClose} closeDisabled={busy} size="2xl" blurBackdrop title="Registrar actividad"
@@ -87,7 +112,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
               planActivityId: values.planActivityId,
               executedOn: values.executedOn,
               hours: parseHours(values.hours),
-              description: values.description.trim(),
+              description: values.description.trim() || NO_DESCRIPTION,
             });
             toast.success("Actividad registrada");
             onRecorded(execution);
@@ -100,7 +125,9 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
             setBusy(false);
           }
         })}>
-        {({ isSubmitting }) => (
+        {({ isSubmitting, values }) => {
+          const excess = excessHours(plan, parseHours(values.hours));
+          return (
           <Form noValidate className="grid gap-4">
             <Field name="planActivityId" label="Actividad del plan" hint="Una de las actividades comprometidas.">
               {(props) => (
@@ -122,7 +149,9 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
                 {(props) => <Input name="hours" inputMode="decimal" autoComplete="off" {...props} />}
               </Field>
             </div>
-            <Field name="description" label="Descripción" hint="Qué se hizo en esta sesión.">
+            {excess > 0 && <ExcessNotice excess={excess} />}
+            <Field name="description" label="Descripción" required={excess > 0}
+              hint={excess > 0 ? "Obligatoria: explica por qué se exceden las horas aprobadas del plan." : "Qué se hizo en esta sesión."}>
               {(props) => <TextArea {...props} />}
             </Field>
             <div className="modal-footer -mx-6 -mb-6">
@@ -130,9 +159,22 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
               <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Registrar"}</Button>
             </div>
           </Form>
-        )}
+          );
+        }}
       </Formik>
     </Modal>
+  );
+}
+
+/** Warning, not an error: recording more hours than approved is up to the operator. */
+function ExcessNotice({ excess }: { excess: number }) {
+  return (
+    <div role="status" className="flex gap-3 rounded-[12px] border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink">
+      <TriangleAlert size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
+      <p>
+        <span className="font-semibold">Este registro supera en {hoursText(excess)} las horas aprobadas del plan.</span>
+      </p>
+    </div>
   );
 }
 

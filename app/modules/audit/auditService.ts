@@ -1,4 +1,4 @@
-import { httpClient } from "~/shared/api/httpClient";
+import { httpClient, maskUuids } from "~/shared/api/httpClient";
 import { parsePage } from "~/shared/api/pagination";
 import { z } from "zod";
 
@@ -43,6 +43,19 @@ export const entityLabels: Record<string, string> = {
   CONDONATION_PLAN: "Plan de condonación",
   CONDONATION_PLANS: "Plan de condonación",
 };
+
+/** Reasons the backend writes by itself, in English; a reason typed by a user is shown as written. */
+const REASON_LABELS: Record<string, string> = {
+  "first activity execution recorded.": "Se registró la primera actividad ejecutada del plan.",
+  "password reset": "Restablecimiento de contraseña",
+};
+
+/** The reason of the entry in Spanish, without ids; `fallback` when it has none. */
+export function reasonLabel(reason: string | null | undefined, fallback = ""): string {
+  const text = reason?.trim();
+  if (!text) return fallback;
+  return REASON_LABELS[text.toLowerCase()] ?? maskUuids(text);
+}
 
 /** `entity` is free text in the contract: compare names without case, `_`, `-` or spaces (AcademicPeriod = ACADEMIC_PERIOD). */
 const compact = (value: string) => value.replace(/[^\p{L}\p{N}]/gu, "").toUpperCase();

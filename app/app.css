@@ -891,13 +891,12 @@ body:has(dialog[open]) {
 }
 
 /* ───────── 7. Layered modal surfaces (ui-sdk Dialog, presentation="auto") ───────── */
+/* Every modal blurs the page behind it. */
 .modal-backdrop {
   background: var(--scrim);
-  transition: opacity 240ms ease;
-}
-.modal-backdrop-blur {
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
+  transition: opacity 200ms ease;
 }
 .modal-backdrop:is([data-starting-style], [data-ending-style]) {
   opacity: 0;
@@ -924,22 +923,23 @@ body:has(dialog[open]) {
   max-height: calc(100dvh - var(--safe-top) - 24px);
   padding-bottom: var(--safe-bottom);
 }
+/* Centered modals grow from the center when they open and shrink back when they close: short,
+   so they never slow the user down (the exit is quicker than the entry). */
 .modal-surface:not([data-presentation="sheet"]) {
+  transform-origin: center;
   transition:
-    opacity 180ms var(--ease-out),
-    translate 240ms var(--ease-out),
-    scale 240ms var(--ease-out);
+    opacity 160ms var(--ease-out),
+    scale 200ms var(--ease-out);
 }
 .modal-surface:not([data-presentation="sheet"]):is(
     [data-starting-style],
     [data-ending-style]
   ) {
   opacity: 0;
-  translate: 0 10px;
-  scale: 0.97;
+  scale: 0.92;
 }
 .modal-surface:not([data-presentation="sheet"])[data-ending-style] {
-  transition-duration: 140ms;
+  transition-duration: 130ms;
 }
 .modal-grabber {
   display: none;
@@ -997,13 +997,16 @@ body:has(dialog[open]) {
     background: var(--surface);
     backdrop-filter: none;
   }
+  .modal-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .modal-surface:not([data-presentation="sheet"]):is(
       [data-starting-style],
       [data-ending-style]
     ) {
-    translate: none;
     scale: none;
   }
 }

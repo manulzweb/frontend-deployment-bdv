@@ -113,6 +113,9 @@ export function CondonationPlansPage() {
     submitReport: (status) => status === "IN_PROGRESS" && isOperatorEditor,
     // The Secretaría (Administrador, Supervisor) evaluates the presented report and closes the plan (F9 step 8).
     evaluate: (status) => status === "REPORT_SUBMITTED" && !!me?.permisos.includes("plan:aprobar"),
+    // A version is saved on each submission, so a DRAFT plan never sent has none. The backend lets
+    // the operator and the Secretaría read them, not the student.
+    versions: (status) => status !== "DRAFT" && (["plan:editar", "plan:aprobar"] as const).some((p) => !!me?.permisos.includes(p)),
   };
   const [searchParams] = useSearchParams();
   const isGlobal = me?.alcance.tipo === "GLOBAL";

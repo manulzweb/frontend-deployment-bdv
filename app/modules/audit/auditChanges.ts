@@ -137,6 +137,8 @@ const FIELD_LABELS: Record<string, string> = {
   event: "Evento",
   // Condonation plans: `objectives` holds the observations the operator writes.
   objectives: "Observaciones",
+  modality: "Modalidad",
+  activities: "Actividades",
   durationUnit: "Unidad de duración",
   durationValue: "Duración",
   intensityHours: "Intensidad (horas)",

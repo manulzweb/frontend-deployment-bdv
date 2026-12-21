@@ -65,6 +65,37 @@ function parseDetail(body: unknown): CondonationPlanDetail {
   return parsed.data;
 }
 
+/** The plan as it was sent to review (`planContentResponseSchema`). */
+const versionContentSchema = z.object({
+  periodId: z.string(),
+  modality: z.string(),
+  year: z.number().int(),
+  objectives: z.string(),
+  description: z.string().nullable(),
+  durationValue: z.number(),
+  durationUnit: z.enum(DURATION_UNITS),
+  intensityHours: z.number(),
+  startDate: z.string(),
+  endDate: z.string(),
+  activities: z.array(z.object({ catalogItemId: z.string(), description: z.string().nullable(), committedHours: z.number() })),
+});
+export type PlanVersionContent = z.infer<typeof versionContentSchema>;
+
+/** An item of `GET /condonation-plans/:id/versions`: one submission to review and its outcome. */
+const versionSchema = z.object({
+  id: z.string().min(1),
+  version: z.number().int(),
+  /** IN_REVIEW until reviewed, then APPROVED or REJECTED. */
+  status: z.enum(PLAN_STATUSES),
+  /** The reviewer's comment, or the rejection observations. */
+  comment: z.string().nullable(),
+  /** `null` for versions saved before the snapshot existed. */
+  content: versionContentSchema.nullable(),
+  submittedById: z.string().min(1),
+  submittedAt: z.string(),
+});
+export type PlanVersion = z.infer<typeof versionSchema>;
+
 /** An item of `GET /condonation-plans/activity-catalog`; "Other" (`isOther`) needs a description. */
 const catalogItemSchema = z.object({ id: z.string().min(1), name: z.string(), isOther: z.boolean() });
 export type CatalogItem = z.infer<typeof catalogItemSchema>;
@@ -119,7 +150,8 @@ export type PlanExecution = z.infer<typeof executionSchema>;
 
 /** Filters of `GET /condonation-plans` (`planQuerySchema`); the backend narrows them to the user scope. */
 export interface PlanQuery {
-  year: number;
+  /** Every year when left out (e.g. all the plans waiting for review). */
+  year?: number;
   iesId?: string;
   status?: PlanStatus;
   periodId?: string;
@@ -128,7 +160,7 @@ export interface PlanQuery {
 
 function filtersOf({ year, iesId, status, periodId, beneficiaryId }: PlanQuery): Record<string, string | undefined> {
   return {
-    year: String(year), iesId: iesId || undefined, status: status || undefined,
+    year: year === undefined ? undefined : String(year), iesId: iesId || undefined, status: status || undefined,
     periodId: periodId || undefined, beneficiaryId: beneficiaryId || undefined,
   };
 }
@@ -203,6 +235,14 @@ export const planService = {
     const parsed = executionSchema.safeParse(body);
     if (!parsed.success) throw new Error("La respuesta del registro de la actividad no tiene el formato esperado.");
     return parsed.data;
+  },
+
+  /**
+   * Every submission of the plan to review, newest first (`GET /condonation-plans/:id/versions`):
+   * an immutable copy of what was sent with the outcome of its review.
+   */
+  versions(id: string, signal?: AbortSignal): Promise<PlanVersion[]> {
+    return fetchAllPages(`${ENDPOINT}/${encodeURIComponent(id)}/versions`, versionSchema, "versiones del plan", {}, signal);
   },
 
   /** Active catalog activities, sorted by name with "Other" last. */

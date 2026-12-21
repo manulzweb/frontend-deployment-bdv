@@ -166,6 +166,22 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     expect(params.has("iesId")).toBe(false);
   });
 
+  it("lists the versions with GET /:id/versions", async () => {
+    const version = {
+      id: "v-2", version: 2, status: "APPROVED", comment: "Completo", submittedById: "u-1", submittedAt: "2026-12-21T14:44:00.000Z",
+      content: {
+        periodId: "per-1", modality: "Voluntariado", year: 2026, objectives: "Apoyar", description: null, durationValue: 28,
+        durationUnit: "HOURS", intensityHours: 28, startDate: "2026-12-21", endDate: "2026-12-31",
+        activities: [{ catalogItemId: "c-1", description: null, committedHours: 28 }],
+      },
+    };
+    const urls = backend([{ data: [version, { ...version, id: "v-1", version: 1, status: "REJECTED", content: null }], meta: meta(1, false, 2) }]);
+    const versions = await (await loadService()).versions("a");
+    expect(versions.map((v) => [v.version, v.status])).toEqual([[2, "APPROVED"], [1, "REJECTED"]]);
+    expect(versions[1].content).toBeNull();
+    expect(urls[0].startsWith("/condonation-plans/a/versions")).toBe(true);
+  });
+
   it("rejects a response without the progress", async () => {
     backend([{ ...detail, progress: undefined }]);
     await expect((await loadService()).getById("a")).rejects.toThrow("formato esperado");

@@ -76,9 +76,9 @@ it("de un registro anidado solo muestra lo que cambió", () => {
 it("traduce los campos de un plan de condonación", () => {
   expect(summary({
     entity: "condonation_plans",
-    newValue: { status: "DRAFT", objectives: "Observación", durationUnit: "HOURS", durationValue: 60, intensityHours: 60 },
+    newValue: { status: "DRAFT", modality: "Prácticas profesionales", objectives: "Observación", durationUnit: "HOURS", durationValue: 60, intensityHours: 60 },
   })).toEqual([
-    ["Estado", null, "Borrador"], ["Observaciones", null, "Observación"], ["Unidad de duración", null, "Horas"],
+    ["Estado", null, "Borrador"], ["Modalidad", null, "Prácticas profesionales"], ["Observaciones", null, "Observación"], ["Unidad de duración", null, "Horas"],
     ["Duración", null, "60"], ["Intensidad (horas)", null, "60"],
   ]);
 });
