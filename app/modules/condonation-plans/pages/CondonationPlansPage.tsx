@@ -18,7 +18,8 @@ import { durationLabel, planDate, PLAN_STATUS_BADGES } from "../constants/status
 import { useBeneficiaries } from "../hooks/useBeneficiaries";
 import { PLAN_STATUSES, planService, type CondonationPlan, type PlanStatus } from "../services/planService";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZES = [10, 20, 30] as const;
+type PageSize = (typeof PAGE_SIZES)[number];
 const YEAR_RANGE = { min: 2020, max: 2100 };
 const currentYear = () => new Date().getFullYear();
 
@@ -38,13 +39,13 @@ const validYear = (value: string) => /^\d{4}$/.test(value) && Number(value) >= Y
  * program, every matching plan is loaded and kept if its beneficiary belongs to the program; the
  * page is then cut here.
  */
-async function loadPlans(filters: Filters, page: number, signal: AbortSignal): Promise<Loaded> {
+async function loadPlans(filters: Filters, page: number, pageSize: PageSize, signal: AbortSignal): Promise<Loaded> {
   const query = {
     year: Number(filters.year), iesId: filters.iesId || undefined, status: filters.status || undefined,
     periodId: filters.periodId || undefined, beneficiaryId: filters.beneficiaryId || undefined,
   };
   if (!filters.programId) {
-    const { data, meta } = await planService.page({ ...query, page, limit: PAGE_SIZE }, signal);
+    const { data, meta } = await planService.page({ ...query, page, limit: pageSize }, signal);
     return { rows: data, total: meta.total };
   }
   const [students, plans] = await Promise.all([
@@ -53,7 +54,7 @@ async function loadPlans(filters: Filters, page: number, signal: AbortSignal): P
   ]);
   const inProgram = new Set(students.map((student) => student.id));
   const matching = plans.filter((plan) => inProgram.has(plan.beneficiaryId));
-  return { rows: matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: matching.length, students };
+  return { rows: matching.slice((page - 1) * pageSize, page * pageSize), total: matching.length, students };
 }
 
 function usePeriods(enabled: boolean) {
@@ -127,6 +128,7 @@ export function CondonationPlansPage() {
   const [draft, setDraft] = useState<Filters>(initial);
   const [applied, setApplied] = useState<Filters>(initial);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[0]);
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,7 +155,7 @@ export function CondonationPlansPage() {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    loadPlans({ ...applied, iesId: isGlobal ? applied.iesId : scopeIesId }, page, controller.signal).then(
+    loadPlans({ ...applied, iesId: isGlobal ? applied.iesId : scopeIesId }, page, pageSize, controller.signal).then(
       (loaded) => { if (!controller.signal.aborted) { setResult(loaded); setLoading(false); } },
       (cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -162,7 +164,7 @@ export function CondonationPlansPage() {
       },
     );
     return () => controller.abort();
-  }, [canView, applied, page, revision, isGlobal, scopeIesId]);
+  }, [canView, applied, page, pageSize, revision, isGlobal, scopeIesId]);
 
   const rows = result?.rows ?? [];
   // A student cannot read beneficiaries, and every plan listed is their own.
@@ -191,7 +193,7 @@ export function CondonationPlansPage() {
   }
 
   const total = result?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const student = (plan: CondonationPlan) => beneficiaries.get(plan.beneficiaryId);
   const studentName = (plan: CondonationPlan) => {
     if (ownStudent) return ownStudent.name;
@@ -264,13 +266,16 @@ export function CondonationPlansPage() {
           </label>}
           {!ownStudent && (
             <div className="grid gap-1.5 @[30rem]:col-span-2" onFocus={filterStudents.request}>
-              <label htmlFor="plan-filter-student" className="field-label mb-0">Estudiante</label>
+              <div className="flex items-center gap-2">
+                <label htmlFor="plan-filter-student" className="field-label mb-0">Estudiante</label>
+                <p id="plan-filter-student-hint" className="text-[13px] text-muted">
+                  {filterStudents.loading ? "Cargando estudiantes…" : "Escribe el nombre o el documento."}
+                </p>
+              </div>
               <StudentCombobox id="plan-filter-student" key={`${draftIes}:${draft.programId}:${studentReset}`}
                 students={studentOptions} value={draft.beneficiaryId} invalid={false} describedBy="plan-filter-student-hint"
                 onChange={(beneficiaryId) => setDraft((d) => ({ ...d, beneficiaryId }))} onBlur={() => undefined} />
-              <p id="plan-filter-student-hint" className="field-hint">
-                {filterStudents.loading ? "Cargando estudiantes…" : "Escribe el nombre o el documento."}
-              </p>
+
             </div>
           )}
           <div className="flex gap-2 @[30rem]:col-span-2 @[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end">
@@ -291,11 +296,28 @@ export function CondonationPlansPage() {
       {error && <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="border-b border-line px-5 py-4">
-          <p className="text-[15px] font-semibold text-ink">Planes</p>
-          <p role="status" className="text-[13px] text-muted">
-            {result ? `${total} plan${total === 1 ? "" : "es"} en ${applied.year}` : "Cargando…"}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div>
+            <p className="text-[15px] font-semibold text-ink">Planes</p>
+            <p role="status" className="text-[13px] text-muted">
+              {result ? `${total} plan${total === 1 ? "" : "es"} en ${applied.year}` : "Cargando…"}
+            </p>
+          </div>
+          <label className="flex items-center gap-2 text-[14px] text-muted">
+            Planes por página
+            <select
+              className="input w-20"
+              value={pageSize}
+              onChange={(event) => {
+                const size = PAGE_SIZES.find((value) => String(value) === event.target.value);
+                if (!size) return;
+                setPageSize(size);
+                setPage(1);
+              }}
+            >
+              {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+            </select>
+          </label>
         </div>
 
         {loading && !result ? (

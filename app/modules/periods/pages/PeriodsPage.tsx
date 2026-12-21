@@ -134,7 +134,7 @@ export function PeriodsPage() {
       {pending && <h2 className="text-xl font-bold">Solicitudes de cierre pendientes</h2>}
       <PeriodData key={version} load={list}>{({ data, meta }) => <>
         {pending ? <>
-          {data.length > 0 && <label className="grid gap-1">
+          {data.length > 0 && <label className="grid w-30 gap-1">
             <span className="field-label">Periodo abierto</span>
             <select className="input" value={id || data[0].id} onChange={e => navigate(true, e.target.value)}>
               {id && !data.some(p => p.id === id) && <option value={id}>Periodo del enlace</option>}

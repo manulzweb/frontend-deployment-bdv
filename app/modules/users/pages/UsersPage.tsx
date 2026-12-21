@@ -285,7 +285,7 @@ export function UsersPage() {
                         <td className="px-5 py-3 text-[14px] text-muted">{user.iesId ? nameOf(user.iesId) : "—"}</td>
                         <td className="px-5 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                         <td className="px-5 py-3 text-right">
-                          <div className="flex justify-end gap-1">
+                          <div className="grid grid-cols-[max-content_6rem] justify-end gap-1 text-center">
                             <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                             {!self && (
                               <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
