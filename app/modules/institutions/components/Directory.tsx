@@ -1,4 +1,4 @@
-﻿import { useField } from "formik";
+import { useField } from "formik";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, EmptyState, ErrorState, SearchField, Skeleton } from "~/shared/ui/primitives";
@@ -42,15 +42,15 @@ export function Directory({ filters, placeholder, children, controls, meta, erro
   </div>;
 }
 
-export function FormField({ name, label, type = "text", children, required }: {
-  name: string; label: string; type?: string; children?: ReactNode; required?: boolean;
+export function FormField({ name, label, type = "text", children, required, className }: {
+  name: string; label: string; type?: string; children?: ReactNode; required?: boolean; className?: string;
 }) {
   const [field, meta] = useField<string>(name);
   const error = meta.touched && meta.error;
   const props = { ...field, required, className: "input", "aria-invalid": Boolean(error), "aria-describedby": error ? name + "-error" : undefined };
-  return <label className="grid gap-1">
-    <span className="field-label">{label}</span>
+  return <label className={`grid min-w-0 content-start gap-1.5 ${className ?? ""}`}>
+    <span className="field-label mb-0">{label}</span>
     {children ? <select {...props}>{children}</select> : <input {...props} type={type} />}
-    {error && <span role="alert" className="field-error" id={name + "-error"}>{error}</span>}
+    {error && <span role="alert" className="field-error mt-0" id={name + "-error"}>{error}</span>}
   </label>;
 }

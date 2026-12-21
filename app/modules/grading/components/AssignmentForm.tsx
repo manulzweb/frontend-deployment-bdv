@@ -148,7 +148,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
       <div className="grid gap-2">
         <span className="field-label mb-0">Aplica a</span>
         <SegmentedControl label="Aplica a" value={scope}
-          options={[{ value: "ies", label: "Toda la institución" }, { value: "program", label: "Un programa" }]}
+          options={[{ value: "ies", label: "Toda la IES" }, { value: "program", label: "Un programa" }]}
           onChange={(next) => { setScope(next); setProgramId(""); }} />
       </div>
 

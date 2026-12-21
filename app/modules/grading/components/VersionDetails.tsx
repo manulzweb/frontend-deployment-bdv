@@ -10,15 +10,22 @@ import {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="list-row justify-between">
+    <div className="list-row flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <span className="text-[15px] text-muted">{label}</span>
-      <span className="min-w-0 text-right text-[15px] font-medium text-ink">{children}</span>
+      <span className="min-w-0 text-left text-[15px] font-medium text-ink sm:text-right">{children}</span>
     </div>
   );
 }
 
 type EditTarget = "parameters" | "grades" | "tracking" | "rules";
-const segmentColors = ["bg-primary", "bg-primary/90", "bg-primary/80", "bg-primary/75"];
+const segmentColors = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-7)",
+];
 
 /** Read-only configuration of a version (published versions are immutable). */
 export function VersionDetails({ content, modelType, review = false, onEdit }: {
@@ -61,7 +68,7 @@ export function VersionDetails({ content, modelType, review = false, onEdit }: {
         {heading((modelType === "CUTOFFS" ? "Cortes" : "Notas") + " · " + calc, "grades")}
         <div className="list-group">
           {content.components.map((component, index) => (
-            <div key={`${component.name}-${index}`} className="list-row justify-between">
+            <div key={`${component.name}-${index}`} className="list-row flex-wrap justify-between">
               <span className="min-w-0 text-[15px] text-ink">
                 {component.name}
                 {!component.required && <span className="ml-2 text-[13px] text-muted">Opcional</span>}
@@ -73,8 +80,8 @@ export function VersionDetails({ content, modelType, review = false, onEdit }: {
             <div className="flex flex-wrap items-center gap-3 py-3 text-sm font-semibold">
               <div className="tnum flex h-6 min-w-24 flex-1 overflow-hidden rounded-md text-xs text-on-primary" aria-hidden>
                 {content.components.map(({ weightPct }, index) => weightPct !== null && weightPct > 0 && (
-                  <span key={index} className={`@container grid min-w-0 place-items-center border-surface not-last:border-r ${segmentColors[index % segmentColors.length]}`}
-                    style={{ flex: `${weightPct} 1 0%` }}>
+                  <span key={index} className="@container grid min-w-0 place-items-center border-surface not-last:border-r"
+                    style={{ flex: `${weightPct} 1 0%`, background: segmentColors[index % segmentColors.length] }}>
                     <span className={`hidden whitespace-nowrap ${Number.isInteger(weightPct) ? "@min-[3rem]:block" : "@min-[4.25rem]:block"}`}>
                       {formatNumber(weightPct)} %
                     </span>
@@ -121,7 +128,7 @@ export function VersionDetails({ content, modelType, review = false, onEdit }: {
         {content.promotionRules.length ? (
           <div className="list-group">
             {content.promotionRules.map((rule, index) => (
-              <div key={index} className="list-row justify-between">
+              <div key={index} className="list-row flex-wrap justify-between">
                 <span className="min-w-0 text-[15px] text-ink">{describeRule(rule.indicator, rule.operator, rule.value)}</span>
                 <span className="shrink-0 text-[13px] text-muted">{rule.blocking ? "Bloqueante" : "Informativa"}</span>
               </div>

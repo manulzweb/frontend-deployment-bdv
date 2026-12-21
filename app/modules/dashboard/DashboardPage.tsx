@@ -174,8 +174,10 @@ function DashboardKpi({ icon: Icon, title, help, value, detail, badge, tone, loa
   icon: typeof Users; title: string; help: string; value: string | null; detail: string; badge?: string; tone: "green" | "mint" | "red" | "yellow" | "teal"; loading?: boolean; onClick?: () => void;
 }) {
   const content = <>
-    <span className={`dashboard-kpi-icon dashboard-tone-${tone}`}><Icon size={19} aria-hidden /></span>
-    {badge && <span className={`dashboard-kpi-badge dashboard-badge-${tone}`}>{badge}</span>}
+    <div className="dashboard-kpi-top">
+      <span className={`dashboard-kpi-icon dashboard-tone-${tone}`}><Icon size={19} aria-hidden /></span>
+      {badge && <span className={`dashboard-kpi-badge dashboard-badge-${tone}`}>{badge}</span>}
+    </div>
     <span className="dashboard-kpi-copy">
       <span className="flex items-center gap-1">
         {onClick ? <button type="button" onClick={onClick} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button> : title}

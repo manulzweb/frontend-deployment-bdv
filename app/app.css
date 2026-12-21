@@ -204,6 +204,7 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "tnum" 0;
@@ -499,17 +500,22 @@
   padding-top: 8px;
 }
 
-/* Compact sticky bar: the large title collapses into it while scrolling. */
-.app-header {
+/* Compact sticky bar: masks scrolled content behind the dock with the canvas background. */
+.app-header-dock {
   position: sticky;
   top: 0;
   z-index: 30;
-  margin: 8px 0;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0
+    calc(-1 * max(16px, env(safe-area-inset-left)));
+  padding: calc(8px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 8px
+    max(16px, env(safe-area-inset-left));
+  background: var(--canvas);
+}
+.app-header {
   border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
-  padding: calc(4px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 4px
-    max(16px, env(safe-area-inset-left));
+  padding: 4px 16px;
   transition:
     background-color 240ms ease,
     box-shadow 240ms ease;
@@ -575,9 +581,12 @@
   .shell-main {
     padding: 0 20px 64px;
   }
+  .app-header-dock {
+    margin: 0 -20px;
+    padding: 12px 20px 6px;
+  }
   .app-header {
-    top: 12px;
-    margin: 12px auto 6px;
+    margin: 0 auto;
     width: min(100%, 1240px);
     padding: 5px 14px;
   }
@@ -588,6 +597,10 @@
   }
   .shell-main {
     padding: 0 32px 64px;
+  }
+  .app-header-dock {
+    margin: 0 -32px;
+    padding: 12px 32px 6px;
   }
 }
 @media (min-width: 1536px) {
@@ -1276,13 +1289,18 @@ body:has(dialog[open]) {
 }
 .dashboard-kpis {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
   gap: 12px;
+}
+@container (min-width: 1080px) {
+  .dashboard-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 .dashboard-kpi-card {
   position: relative;
   display: grid;
-  grid-template-rows: 38px 1fr;
+  grid-template-rows: minmax(38px, auto) 1fr;
   gap: 12px;
   min-width: 0;
   padding: 16px;
@@ -1361,15 +1379,22 @@ body:has(dialog[open]) {
   font-size: 14px;
   font-weight: 500;
 }
+.dashboard-kpi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
 .dashboard-kpi-badge {
-  position: absolute;
-  top: 23px;
-  right: 14px;
+  max-width: 100%;
   border-radius: 999px;
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 14px;
+  text-align: right;
+  white-space: normal;
 }
 .dashboard-badge-green,
 .dashboard-badge-mint {
@@ -1514,17 +1539,7 @@ body:has(dialog[open]) {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-@container (max-width: 939px) {
-  .dashboard-kpis {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .dashboard-kpis > * {
-    grid-column: span 2;
-  }
-  .dashboard-kpis > :nth-child(n + 4) {
-    grid-column: span 3;
-  }
-}
+
 @container (max-width: 780px) {
   .dashboard-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1538,23 +1553,8 @@ body:has(dialog[open]) {
   }
 }
 @container (max-width: 565px) {
-  .dashboard-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dashboard-kpis > :nth-child(n) {
-    grid-column: auto;
-  }
-  .dashboard-kpis > :last-child {
-    grid-column: 1 / -1;
-  }
   .dashboard-kpi-card {
-    padding: 12px;
-  }
-  .dashboard-kpi-badge {
-    top: 18px;
-    right: 8px;
-    max-width: calc(100% - 62px);
-    line-height: 13px;
+    padding: 14px;
   }
 }
 @container (max-width: 330px) {
@@ -1588,9 +1588,6 @@ body:has(dialog[open]) {
   .model-review {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .model-review > :nth-child(3) {
-    grid-row: span 2;
-  }
 }
 
 .analysis-grid {
@@ -1617,12 +1614,12 @@ body:has(dialog[open]) {
   .analysis-panel:nth-child(2) {
     grid-column: span 5;
   }
-}
-.analysis-panel:nth-child(5) {
-  grid-column: span 7;
-}
-.analysis-panel:nth-child(6) {
-  grid-column: span 5;
+  .analysis-panel:nth-child(5) {
+    grid-column: span 7;
+  }
+  .analysis-panel:nth-child(6) {
+    grid-column: span 5;
+  }
 }
 .analysis-panel h2 {
   font-size: 19px;
@@ -1647,7 +1644,7 @@ body:has(dialog[open]) {
 }
 .analysis-panel > :is(button, a) {
   align-self: start;
-  min-height: 32px;
+  min-height: 44px;
   padding: 6px 0 0;
   font-size: 13px;
   font-weight: 650;
@@ -1668,9 +1665,12 @@ body:has(dialog[open]) {
   font-size: 11px;
   font-weight: 500;
   text-align: left;
+  overflow-wrap: break-word;
 }
 .analysis-panel :is(th, td) {
   padding: 6px 5px 6px 0;
+}
+.analysis-panel td {
   overflow-wrap: anywhere;
 }
 .analysis-panel:nth-child(5) th {
@@ -1688,6 +1688,7 @@ body:has(dialog[open]) {
 .metric-meter > span,
 .analysis-segments {
   background: var(--primary-soft);
+  border-radius: 999px;
   overflow: hidden;
   height: 8px;
 }
@@ -1759,7 +1760,7 @@ body:has(dialog[open]) {
 }
 .analysis-dims {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
   gap: 6px;
 }
 .analysis-dims > div {
@@ -1772,7 +1773,7 @@ body:has(dialog[open]) {
 }
 .analysis-line {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   align-items: center;
   gap: 12px;
   margin: 12px 0;
@@ -1783,7 +1784,7 @@ body:has(dialog[open]) {
   height: 12px;
   margin: 10px 0;
 }
-@container (max-width:780px) {
+@container (max-width: 900px) {
   .analysis-grid > article {
     grid-column: 1/-1;
   }

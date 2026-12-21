@@ -119,7 +119,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
         <div className="grid gap-3 pt-2 pb-6"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-5 w-1/3" /></div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Versiones">
           <h2 className="section-label">Versiones</h2>
           <ul className="list-group">
