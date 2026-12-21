@@ -1,5 +1,6 @@
 import type { demoDetails } from "./dashboardDemo";
 import { CalculationHelp } from "./CalculationHelp";
+import { PendingPlansModal } from "./PendingPlansModal";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { DashboardAnalytics } from "./dashboardService";
@@ -53,6 +54,7 @@ function Panel({
   subtitle,
   action,
   to,
+  onAction,
   detail,
   children,
 }: {
@@ -61,6 +63,8 @@ function Panel({
   subtitle: string;
   action: string;
   to?: string;
+  /** Runs the action (e.g. opens a modal) instead of unfolding `detail`, so the panel keeps its size. */
+  onAction?: () => void;
   detail?: string;
   children: ReactNode;
 }) {
@@ -76,6 +80,8 @@ function Panel({
       <div className="analysis-body">{children}</div>
       {to ? (
         <Link to={to}>{action} →</Link>
+      ) : onAction ? (
+        <button type="button" aria-haspopup="dialog" onClick={onAction}>{action} →</button>
       ) : (
         <>
           <button
@@ -103,6 +109,7 @@ export function AnalyticsPanels({
   preview?: typeof demoDetails;
 }) {
   const { beneficiaries, risk, tracking, plans } = data;
+  const [pendingOpen, setPendingOpen] = useState(false);
   const total = beneficiaries.total;
   const counts = ["MINIMAL", "LOW", "MODERATE", "HIGH"].map(
     (key) => risk.byLevel[key] ?? 0,
@@ -343,11 +350,8 @@ export function AnalyticsPanels({
         help="Cada segmento representa los planes de ese estado divididos entre todos los planes del periodo. El espacio restante corresponde a otros estados."
         subtitle={plans.total + " planes del periodo"}
         action="Revisar planes pendientes"
-        detail={
-          plans.pendingReview
-            ? "El listado individual de planes por revisar aún no está disponible."
-            : "Sin planes pendientes de revisión."
-        }
+        onAction={preview ? undefined : () => setPendingOpen(true)}
+        detail="Vista de demostración: los planes por revisar se listan con datos reales."
       >
         {(
           [
@@ -380,6 +384,7 @@ export function AnalyticsPanels({
             : "Evidencias y propuestas · Sin datos"}
         </p>
       </Panel>
+      {pendingOpen && <PendingPlansModal onClose={() => setPendingOpen(false)} />}
     </div>
   );
 }

@@ -119,7 +119,8 @@ export type PlanExecution = z.infer<typeof executionSchema>;
 
 /** Filters of `GET /condonation-plans` (`planQuerySchema`); the backend narrows them to the user scope. */
 export interface PlanQuery {
-  year: number;
+  /** Every year when left out (e.g. all the plans waiting for review). */
+  year?: number;
   iesId?: string;
   status?: PlanStatus;
   periodId?: string;
@@ -128,7 +129,7 @@ export interface PlanQuery {
 
 function filtersOf({ year, iesId, status, periodId, beneficiaryId }: PlanQuery): Record<string, string | undefined> {
   return {
-    year: String(year), iesId: iesId || undefined, status: status || undefined,
+    year: year === undefined ? undefined : String(year), iesId: iesId || undefined, status: status || undefined,
     periodId: periodId || undefined, beneficiaryId: beneficiaryId || undefined,
   };
 }
