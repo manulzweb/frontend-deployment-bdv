@@ -7,13 +7,16 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @import "@ui-sdk/core/web.css" layer(components);
 
-/* ───────── Official typeface (MIV Alcaldía de Barranquilla) ───────── */
+/* ───────── Official typeface (MIV Alcaldía de Barranquilla) ─────────
+   The unicode-range leaves out "¡" (U+00A1) and "¿" (U+00BF): their glyphs in this
+   font look malformed, so those two fall back to Arial. */
 @font-face {
   font-family: "Volkswagen Serial";
   src: url("/fonts/local/vw-serial-regular.ttf") format("truetype");
   font-weight: 400 500;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00A0, U+00A2-00BE, U+00C0-10FFFF;
 }
 @font-face {
   font-family: "Volkswagen Serial";
@@ -21,6 +24,7 @@
   font-weight: 600 800;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0000-00A0, U+00A2-00BE, U+00C0-10FFFF;
 }
 
 @layer components {
