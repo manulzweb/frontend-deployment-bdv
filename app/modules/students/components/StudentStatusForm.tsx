@@ -90,7 +90,7 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
           </fieldset>
           <FormField name="effectiveDate" label="Fecha efectiva" type="date" />
           <ReasonField />
-          <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
+          <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Cambiar estado"}</Button>
           </div>

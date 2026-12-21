@@ -22,12 +22,27 @@ const DOT_CLASSES: Record<StatusBadgeVariant, string> = {
 };
 
 /** Status as a colored dot and plain text: readable at a glance without a pill on every row. */
-export function StatusBadge<S extends string>({ status, options, dot = true }: StatusBadgeProps<S>) {
+export function StatusBadge<S extends string>({
+  status,
+  options,
+  dot = true,
+}: StatusBadgeProps<S>) {
   // If the backend sends an unmapped status, show it as-is with the neutral variant.
-  const option = options[status] ?? { label: "Sin información", variant: "neutral" };
+  const option = options[status] ?? {
+    label: "Sin información",
+    variant: "neutral",
+  };
   return (
-    <span data-tone={option.variant} className="institutional-status inline-flex items-center gap-2 text-[13px] font-medium whitespace-nowrap">
-      {dot && <span aria-hidden className={`size-2 shrink-0 rounded-full ${DOT_CLASSES[option.variant]}`} />}
+    <span
+      data-tone={option.variant}
+      className="institutional-status inline-flex w-fit shrink-0 items-center gap-2 text-[13px] font-medium whitespace-nowrap"
+    >
+      {dot && (
+        <span
+          aria-hidden
+          className={`size-2 shrink-0 rounded-full ${DOT_CLASSES[option.variant]}`}
+        />
+      )}
       {option.label}
     </span>
   );

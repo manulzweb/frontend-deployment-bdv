@@ -122,7 +122,7 @@ export function NotificationCenter() {
           {unread > 0 && (
             <motion.span key="badge" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.6, opacity: 0 }}
               transition={{ duration: duration.standard, ease: easeOut }}
-              className="tnum absolute top-0.5 right-0 grid min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[11px] leading-[18px] font-bold text-canvas ring-2 ring-canvas">
+              className="tnum absolute top-0.5 right-0 grid min-w-[18px] place-items-center rounded-full bg-danger px-1 text-[11px] leading-[18px] font-bold text-canvas ring-2 ring-surface">
               {unread > 9 ? "9+" : unread}
             </motion.span>
           )}
@@ -131,13 +131,13 @@ export function NotificationCenter() {
       <PopoverContent align="end" sideOffset={10} className="notification-panel popover-surface">
         <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
           <h2 className="text-base">Notificaciones</h2>
-          <div className="flex items-center">
+          <div className="flex items-center gap-1">
             <button type="button" onClick={() => void reload()} aria-label="Actualizar notificaciones"
-              className="grid size-10 place-items-center rounded-full text-muted hover:bg-primary-soft hover:text-ink">
+              className="grid size-11 place-items-center rounded-full text-muted hover:bg-primary-soft hover:text-ink">
               <RefreshCw size={17} aria-hidden className={state === "loading" ? "animate-spin" : ""} />
             </button>
             <button type="button" onClick={markAllRead} disabled={!unread}
-              className="flex min-h-10 items-center gap-1 whitespace-normal rounded-full px-1 text-xs font-semibold text-secondary disabled:text-faint">
+              className="flex min-h-11 items-center gap-1 whitespace-normal rounded-full px-2.5 text-xs font-semibold text-secondary disabled:text-faint">
               <CheckCheck size={17} aria-hidden /> Marcar todas
             </button>
           </div>

@@ -6,8 +6,7 @@ import type { FollowUpFormValues, GradingModelContext, IndicatorValues } from ".
 import { componentLabel, formatGrade } from "../utils/followUpPreview";
 
 export const cardClassName = "rounded-xl border border-line bg-surface p-4";
-export const inputClassName =
-  "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:bg-canvas aria-[invalid=true]:border-risk-high";
+export const inputClassName = "input";
 export const labelClassName = "mb-1.5 block text-xs font-bold text-ink";
 const errorClassName = "mt-1 text-xs text-risk-high";
 
@@ -33,7 +32,7 @@ interface CutoffPickerProps {
 }
 
 const momentClassName = (selected: boolean) =>
-  `rounded-lg border px-3 py-2 text-left motion-safe:transition-colors ${
+  `min-h-11 rounded-lg border px-3 py-2 text-left motion-safe:transition-colors ${
     selected ? "border-primary bg-primary-soft" : "border-line bg-surface hover:bg-canvas"
   }`;
 
@@ -53,7 +52,7 @@ export function CutoffPicker({ model, currentPosition, progress }: CutoffPickerP
       <div
         role="radiogroup"
         aria-labelledby="follow-up-cutoffs-title"
-        className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2"
+        className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(140px,1fr))]"
       >
         {model.components.map((component) => {
           const selected = values.cutoffPosition === String(component.position);
@@ -74,7 +73,7 @@ export function CutoffPicker({ model, currentPosition, progress }: CutoffPickerP
               className={momentClassName(selected)}
             >
               <span className="block text-[13px] font-bold text-ink">{componentLabel(model, component)}</span>
-              <span className="block text-[11px] text-muted">{details.join(" · ") || " "}</span>
+              <span className="block text-xs text-muted">{details.join(" · ") || " "}</span>
             </button>
           );
         })}
@@ -86,7 +85,7 @@ export function CutoffPicker({ model, currentPosition, progress }: CutoffPickerP
           className={momentClassName(values.cutoffPosition === FINAL_MOMENT)}
         >
           <span className="block text-[13px] font-bold text-ink">Nota final</span>
-          <span className="block text-[11px] text-muted">Cierre de periodo</span>
+          <span className="block text-xs text-muted">Cierre de periodo</span>
         </button>
       </div>
       <FieldError name="cutoffPosition" id="follow-up-cutoff" />
@@ -106,22 +105,22 @@ export function IndicatorSection({ title, group, indicators }: IndicatorSectionP
   return (
     <section className={cardClassName} aria-labelledby={`follow-up-${group}-title`}>
       <h3 id={`follow-up-${group}-title`} className="text-lg text-ink">{title}</h3>
-      <p className="mb-3 text-[11px] text-muted">Registre únicamente indicadores observados. «Sin información» no afecta el cálculo.</p>
+      <p className="mb-3 text-xs text-muted">Registre únicamente indicadores observados. «Sin información» no afecta el cálculo.</p>
       <div className="flex flex-col gap-4">
         {indicators.map((indicator) => {
           const base = `${group}.${indicator.key}`;
           const id = `follow-up-${group}-${indicator.key}`;
           return (
-            <div key={indicator.key} className="grid gap-3 md:grid-cols-[1fr_180px_1.3fr] md:items-start">
+            <div key={indicator.key} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_minmax(0,1.3fr)] md:items-start">
               <div>
                 <p className="text-[13px] font-bold text-ink">{indicator.title}</p>
-                <p className="text-[11px] text-muted">{indicator.hint}</p>
+                <p className="text-xs text-muted">{indicator.hint}</p>
               </div>
               <div>
                 <label htmlFor={`${id}-rating`} className="mb-1.5 block text-xs text-muted">
                   Valoración <span aria-hidden="true">*</span>
                 </label>
-                <Field as="select" name={`${base}.rating`} className={inputClassName} {...a11y(`${base}.rating`, `${id}-rating`)}>
+                <Field as="select" name={`${base}.rating`} className="input" {...a11y(`${base}.rating`, `${id}-rating`)}>
                   <option value="">Selecciona…</option>
                   {RATING_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -134,7 +133,7 @@ export function IndicatorSection({ title, group, indicators }: IndicatorSectionP
                 <Field
                   name={`${base}.observation`}
                   placeholder="Describe lo observado..."
-                  className={inputClassName}
+                  className="input"
                   {...a11y(`${base}.observation`, `${id}-observation`)}
                 />
                 <FieldError name={`${base}.observation`} id={`${id}-observation`} />
@@ -151,9 +150,9 @@ export function IndicatorSection({ title, group, indicators }: IndicatorSectionP
 export function DimensionFooter({ level }: { level: RiskLevel }) {
   const a11y = useFieldA11y();
   return (
-    <div className="grid gap-3 md:grid-cols-[1fr_2fr]">
+    <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className={cardClassName}>
-        <p className="mb-1.5 text-[11px] text-muted">Riesgo de la dimensión</p>
+        <p className="mb-1.5 text-xs text-muted">Riesgo de la dimensión</p>
         <RiskBadge level={level} />
       </div>
       <div className={cardClassName}>
@@ -161,7 +160,7 @@ export function DimensionFooter({ level }: { level: RiskLevel }) {
         <Field
           name="recommendations"
           placeholder="Describe la acción de seguimiento sugerida..."
-          className={inputClassName}
+          className="input"
           {...a11y("recommendations", "follow-up-recommendations")}
         />
         <FieldError name="recommendations" id="follow-up-recommendations" />
@@ -179,7 +178,7 @@ interface SummaryCardProps {
 export function SummaryCard({ label, value, level }: SummaryCardProps) {
   return (
     <div className="rounded-xl border border-line bg-surface p-3.5">
-      <p className="text-[11px] text-muted">{label}</p>
+      <p className="text-xs text-muted">{label}</p>
       <p className="mb-2 font-display text-lg font-bold text-ink">{value}</p>
       <RiskBadge level={level} />
     </div>

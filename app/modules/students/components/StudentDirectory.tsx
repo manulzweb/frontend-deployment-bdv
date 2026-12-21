@@ -46,13 +46,17 @@ export function StudentList({ students, institutionName, programName, onOpen, so
                 <button type="button" data-student-row={student.id} aria-label={`Abrir ficha de ${student.fullName}, ${student.documentNumber}`} onClick={() => onOpen(student)}
                   className="list-row press min-h-[68px]">
                   <Avatar name={student.fullName} size={44} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-semibold text-ink">{student.fullName}</span>
-                    <span className="mt-0.5 block truncate text-[14px] text-muted">{institutionName(student.iesId)}</span>
-                    {sortBy && sortBy !== "institution" && (
-                      <span className="block truncate text-sm text-muted">{sortDetail(student)}</span>
-                    )}
-                    <span className="mt-1 block"><StudentStatusBadge status={student.status} /></span>
+                  <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-3">
+                    <span className="block min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold text-ink">{student.fullName}</span>
+                      <span className="mt-0.5 block truncate text-[14px] text-muted">
+                        <span className="tnum">{student.documentNumber}</span> · {institutionName(student.iesId)}
+                      </span>
+                      {sortBy && sortBy !== "institution" && (
+                        <span className="block truncate text-sm text-muted">{sortDetail(student)}</span>
+                      )}
+                    </span>
+                    <span className="mt-1.5 block shrink-0 sm:mt-0"><StudentStatusBadge status={student.status} /></span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
                 </button>
@@ -73,26 +77,26 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
   const typeLabel = studentTypeLabel(students[0]?.status ?? "ACTIVE");
   return (
     <div className="surface min-w-0 overflow-x-auto">
-      <table className="w-full min-w-[1024px] table-fixed text-left">
-        <caption className="sr-only">Estudiantes beneficiarios</caption>
+      <table className="w-full table-fixed text-left">
+        <caption className="sr-only">{typeLabel}</caption>
         <thead>
           <tr className="border-b border-line text-[13px] font-semibold text-muted">
-            <th scope="col" className="w-[22%] px-4 py-3">Estudiante</th>
+            <th scope="col" className="w-[28%] xl:w-[26%] px-4 py-2">Estudiante</th>
             {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
               const selected = sortBy === field;
               const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
               const width = {
-                institution: "w-[25%]", program: "", semester: "w-[100px] text-right", cohortYear: "w-[132px] text-right",
+                institution: "xl:w-[21%]", program: "hidden xl:table-cell", semester: "w-[96px] text-right", cohortYear: "w-[124px] text-right",
               }[field];
-              return <th key={field} scope="col" className={`px-2 py-1 ${width}`}
+              return <th key={field} scope="col" className={`px-2 py-2 ${width}`}
                 aria-sort={selected ? direction === "asc" ? "ascending" : "descending" : "none"}>
                 <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink" onClick={() => onSort(field)}>
                   {SORT_FIELDS[field]}<Icon size={14} className={selected ? "text-secondary" : ""} aria-hidden />
                 </button>
               </th>;
             })}
-            <th scope="col" className="w-[145px] px-3 py-3">Estado</th>
-            <th scope="col" className="w-9"><span className="sr-only">Abrir ficha</span></th>
+            <th scope="col" className="w-[132px] px-3 py-2">Estado</th>
+            <th scope="col" className="w-10 py-2"><span className="sr-only">Abrir ficha</span></th>
           </tr>
         </thead>
         <tbody>
@@ -111,11 +115,11 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
                 </button>
               </th>
               <td className="px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{institutionName(student.iesId)}</td>
-              <td className="px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
+              <td className="hidden xl:table-cell px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
               <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
               <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
               <td className="px-3 py-3 [&>span]:whitespace-normal"><StudentStatusBadge status={student.status} /></td>
-              <td><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
+              <td className="pr-3"><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
             </tr>
           ))}
         </tbody>

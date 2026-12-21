@@ -3,24 +3,20 @@ import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import { motion } from "motion/react";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, GraduationCap, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { maskUuids } from "~/shared/api/httpClient";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
-import type { AcademicPeriod } from "~/modules/periods/types/period.types";
-import { duration, easeOut, stagger } from "~/shared/motion";
-import { ChartCard, EmptyState, ErrorState, MetricCard, Skeleton } from "~/shared/ui/primitives";
+import { EmptyState, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import {
   currentPeriod, formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
-  type Deadline, type PendingClosure,
+  type PendingClosure,
 } from "~/shell/data";
 import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const nf = new Intl.NumberFormat("es-CO");
-const PERIOD_STATUS = { OPEN: "Abierto", SCHEDULED: "Programado", CLOSED: "Cerrado" } as const;
 type Async<T> = { data?: T; error?: string; loading: boolean };
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : "No se pudo cargar la información.");
 
@@ -55,59 +51,6 @@ function useBlock<T>(load: (force: boolean) => Promise<T>, enabled = true) {
     };
   }, [run]);
   return { ...state, retry: () => run(true) };
-}
-
-function greeting(name: string) {
-  const hour = Number(new Intl.DateTimeFormat("es-CO", { hour: "numeric", hourCycle: "h23", timeZone: "America/Bogota" }).format(new Date()));
-  const salute = hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
-  return `${salute}, ${name.split(/\s+/)[0]}`;
-}
-
-function Reveal({ index, children, className }: { index: number; children: ReactNode; className?: string }) {
-  return (
-    <motion.div className={className} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: duration.medium, ease: easeOut, ...stagger(index) }}>
-      {children}
-    </motion.div>
-  );
-}
-
-/** Wallet-style pass for the academic period people work in, with real dates only. */
-function PeriodPass({ period, deadlines }: { period: AcademicPeriod; deadlines: Deadline[] }) {
-  const start = Date.parse(period.startDate);
-  const end = Date.parse(period.endDate);
-  const progress = Math.min(1, Math.max(0, (Date.now() - start) / Math.max(1, end - start)));
-  const next = deadlines.find((deadline) => deadline.period.id === period.id && Date.parse(deadline.date) >= Date.now());
-  return (
-    <Link to={`/periods?id=${encodeURIComponent(period.id)}`}
-      className="press group relative block overflow-hidden rounded-[24px] bg-[radial-gradient(ellipse_at_65%_38%,#2dd4bf30,transparent_65%),linear-gradient(142deg,#053327,#065f46_55%,#207c3a)] p-5 text-white shadow-[0_12px_32px_rgb(20_35_52/.18)] sm:p-6">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--color-brand-green)_0_33%,var(--color-brand-yellow)_33%_66%,var(--color-brand-green)_66%)] opacity-90" />
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[13px] font-semibold text-white/75">Periodo académico</p>
-          <p className="tnum mt-1 text-[32px] leading-none font-bold">{period.code}</p>
-        </div>
-        <span className="rounded-full bg-white/12 px-3 py-1 text-[13px] font-semibold">{PERIOD_STATUS[period.status]}</span>
-      </div>
-      <div className="mt-6">
-        <div className="flex justify-between text-[13px] text-white/75">
-          <span>{formatDate(period.startDate, { day: "numeric", month: "short", year: "numeric" })}</span>
-          <span>{formatDate(period.endDate, { day: "numeric", month: "short", year: "numeric" })}</span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
-          <motion.div className="h-full origin-left rounded-full bg-white" initial={{ scaleX: 0 }} animate={{ scaleX: progress }}
-            transition={{ duration: 0.7, ease: easeOut, delay: 0.1 }} />
-        </div>
-      </div>
-      <div className="mt-5 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] text-white/75">Próximo hito</p>
-          <p className="truncate text-[16px] font-semibold">{next ? next.label.replace(` · ${period.code}`, "") : "Sin fechas próximas"}</p>
-        </div>
-        {next && <p className="shrink-0 text-right text-[15px] font-semibold text-brand-yellow">{relativeTime(next.date)}</p>}
-      </div>
-    </Link>
-  );
 }
 
 function ListRowLink({ to, icon, title, detail, trailing }: { to: string; icon: ReactNode; title: string; detail: string; trailing?: string }) {
@@ -176,13 +119,13 @@ export function DashboardPage() {
 
       {analytics.data && <AnalyticsPanels data={analytics.data} preview={demo ? demoDetails : undefined} />}
       </>}<div className="dashboard-panels dashboard-panels-bottom">
-
         <div className="grid gap-5">
           {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periods?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periods?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}
           <section aria-labelledby="deadlines-title"><h2 id="deadlines-title" className="px-1 pb-2 text-[20px]">Próximos vencimientos</h2>{periods.loading && !periods.data ? <Skeleton className="h-32 rounded-[20px]" /> : deadlines.length ? <div className="list-group">{deadlines.slice(0, 4).map((deadline) => <ListRowLink key={deadline.id} to={`/periods?id=${encodeURIComponent(deadline.period.id)}`} icon={<span className="tnum text-[13px] font-bold">{formatDate(deadline.date, { day: "numeric" })}</span>} title={deadline.label} detail={formatDate(deadline.date, { weekday: "long", day: "numeric", month: "long" })} trailing={relativeTime(deadline.date)} />)}</div> : <div className="list-group"><EmptyState title="Nada en las próximas semanas" description="No hay vencimientos en las próximas semanas." /></div>}</section>
+          {!canApprove && quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}
         </div>
       </div>
-      {quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}
+      {canApprove && quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}
     </div>
   );
 }
@@ -191,8 +134,10 @@ function DashboardKpi({ icon: Icon, title, help, value, detail, badge, tone, loa
   icon: typeof Users; title: string; help: string; value: string | null; detail: string; badge?: string; tone: "green" | "mint" | "red" | "yellow" | "teal"; loading?: boolean; onClick?: () => void;
 }) {
   const content = <>
-    <span className={`dashboard-kpi-icon dashboard-tone-${tone}`}><Icon size={19} aria-hidden /></span>
-    {badge && <span className={`dashboard-kpi-badge dashboard-badge-${tone}`}>{badge}</span>}
+    <div className="dashboard-kpi-top">
+      <span className={`dashboard-kpi-icon dashboard-tone-${tone}`}><Icon size={19} aria-hidden /></span>
+      {badge && <span className={`dashboard-kpi-badge dashboard-badge-${tone}`}>{badge}</span>}
+    </div>
     <span className="dashboard-kpi-copy">
       <span className="flex items-center gap-1">
         {onClick ? <button type="button" onClick={onClick} className="text-left after:absolute after:inset-0 after:rounded-2xl">{title}</button> : title}
@@ -203,18 +148,4 @@ function DashboardKpi({ icon: Icon, title, help, value, detail, badge, tone, loa
     </span>
   </>;
   return <div className={onClick ? "dashboard-kpi-card press" : "dashboard-kpi-card"}>{content}</div>;
-}
-
-function DashboardUnavailable({ message }: { message: string }) {
-  return <div className="dashboard-unavailable"><AlertCircle size={16} aria-hidden className="shrink-0" /><p>{message}</p></div>;
-}
-
-function riskLabel(value: string) {
-  const labels: Record<string, string> = { LOW: "Riesgo bajo", MODERATE: "Riesgo moderado", HIGH: "Riesgo alto", NO_DATA: "Sin información" };
-  return labels[value.toUpperCase()] ?? value.replaceAll("_", " ").toLocaleLowerCase("es-CO");
-}
-
-function AnalyticsStats({ fields }: { fields: Array<[string, number | string | null | undefined]> }) {
-  if (!fields.length) return <DashboardUnavailable message="No hay datos disponibles para estos filtros." />;
-  return <dl className="dashboard-analytics-stats">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd data-empty={value == null}>{value == null ? "Sin datos" : typeof value === "number" ? nf.format(value) : value}</dd></div>)}</dl>;
 }

@@ -148,8 +148,8 @@ export function UsersPage() {
       />
 
       <Surface className="p-4 sm:p-5">
-        <div className="grid min-w-0 grid-cols-1 items-end gap-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_200px_180px_220px]">
-          <div className="flex min-w-0 items-center gap-2">
+        <div className="grid min-w-0 grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_180px_160px_210px]">
+          <div className="flex min-w-0 items-center gap-2 md:col-span-3 xl:col-span-1">
             <SearchField
               className="flex-1"
               label="Buscar usuarios"
@@ -158,13 +158,13 @@ export function UsersPage() {
               value={search}
               onChange={(value) => { setSearch(value); setPage(1); }}
             />
-            <button type="button" className="btn btn-secondary px-3 lg:hidden" aria-expanded={filtersOpen} aria-controls="user-filters"
+            <button type="button" className="btn btn-secondary px-3 md:hidden" aria-expanded={filtersOpen} aria-controls="user-filters"
               aria-label={`Filtros${activeFilters ? `, ${activeFilters} activos` : ""}`} onClick={() => setFiltersOpen((open) => !open)}>
               <SlidersHorizontal size={18} aria-hidden />{activeFilters > 0 && <span className="tnum">{activeFilters}</span>}
             </button>
           </div>
-          {/* Phones show the selects on demand; on wide screens they join the row. */}
-          <div id="user-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-3 lg:contents`}>
+          {/* Phones show the selects on demand; tablet/desktop place them in the grid. */}
+          <div id="user-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-3 md:contents`}>
           <label className="grid min-w-0 gap-1.5">
             <span className="field-label mb-0">Rol</span>
             <select className="input" value={role} onChange={(e) => { setRole(e.target.value as UserRole | ""); setPage(1); }}>
@@ -172,7 +172,7 @@ export function UsersPage() {
               {ROLE_ORDER.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
             </select>
           </label>
-          <label className="grid gap-1.5">
+          <label className="grid min-w-0 gap-1.5">
             <span className="field-label mb-0">Estado</span>
             <select className="input" value={status} onChange={(e) => { setStatus(e.target.value as UserStatus | ""); setPage(1); }}>
               <option value="">Todos los estados</option>
@@ -180,7 +180,7 @@ export function UsersPage() {
               <option value="INACTIVE">Inactivos</option>
             </select>
           </label>
-          <label className="grid gap-1.5">
+          <label className="grid min-w-0 gap-1.5">
             <span className="field-label mb-0">Institución</span>
             <select className="input" value={iesId} onChange={(e) => { setIesId(e.target.value); setPage(1); }}>
               <option value="">Todas las instituciones</option>
@@ -202,7 +202,7 @@ export function UsersPage() {
       {error && <ErrorState message={error} onRetry={() => void load()} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
           <div>
             <p className="text-[15px] font-semibold text-ink">Cuentas</p>
             <p className="text-[13px] text-muted">{result ? `${result.meta.total} usuario${result.meta.total === 1 ? "" : "s"}` : "Cargando…"}</p>
@@ -220,7 +220,7 @@ export function UsersPage() {
           />
         ) : (
           <>
-            <div className="grid gap-4 p-4 @min-[920px]:hidden">
+            <div className="grid gap-4 p-4 sm:px-5 @min-[700px]:hidden">
               {groups.map((group) => (
                 <section key={group.role} className="grid gap-2">
                   <p className="section-label px-1">{ROLE_LABELS[group.role]}</p>
@@ -256,15 +256,15 @@ export function UsersPage() {
               ))}
             </div>
 
-            <div className="hidden overflow-x-auto @min-[920px]:block">
-              <table className="w-full min-w-[920px] text-left text-sm">
+            <div className="hidden overflow-x-auto @min-[700px]:block">
+              <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="px-5 py-3">Nombre</th>
-                    <th className="px-5 py-3">Rol</th>
-                    <th className="px-5 py-3">Institución</th>
-                    <th className="px-5 py-3">Estado</th>
-                    <th className="px-5 py-3 text-right">Acciones</th>
+                    <th className="w-[29%] px-4 py-3 sm:px-5">Nombre</th>
+                    <th className="w-[16%] px-3 py-3">Rol</th>
+                    <th className="w-[22%] px-3 py-3">Institución</th>
+                    <th className="w-[12%] px-3 py-3">Estado</th>
+                    <th className="w-[21%] px-4 py-3 text-right sm:px-5">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -272,7 +272,7 @@ export function UsersPage() {
                     const self = user.id === me?.id;
                     return (
                       <tr key={user.id} className="border-t border-line align-middle text-ink">
-                        <td className="px-5 py-3">
+                        <td className="px-4 py-3 sm:px-5">
                           <div className="flex items-center gap-3">
                             <Avatar name={user.name} size={38} />
                             <div className="min-w-0">
@@ -281,11 +281,11 @@ export function UsersPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="whitespace-nowrap px-5 py-3 text-[14px]">{ROLE_LABELS[user.role]}</td>
-                        <td className="px-5 py-3 text-[14px] text-muted">{user.iesId ? nameOf(user.iesId) : "—"}</td>
-                        <td className="px-5 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
-                        <td className="px-5 py-3 text-right">
-                          <div className="flex justify-end gap-1">
+                        <td className="px-3 py-3 text-[14px] wrap-anywhere">{ROLE_LABELS[user.role]}</td>
+                        <td className="truncate px-3 py-3 text-[14px] text-muted" title={user.iesId ? nameOf(user.iesId) : undefined}>{user.iesId ? nameOf(user.iesId) : "—"}</td>
+                        <td className="px-3 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
+                        <td className="px-4 py-3 text-right sm:px-5">
+                          <div className="flex flex-wrap justify-end gap-1 @min-[1000px]:grid @min-[1000px]:grid-cols-[max-content_6rem]">
                             <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                             {!self && (
                               <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
@@ -303,7 +303,7 @@ export function UsersPage() {
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px]">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5">
           <span className="text-muted">
             {result ? `Página ${result.meta.page} de ${Math.max(1, result.meta.totalPages)} · ${result.meta.total} usuarios` : "—"}
           </span>

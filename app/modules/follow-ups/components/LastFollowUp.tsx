@@ -27,7 +27,7 @@ export function NewFollowUpButton({ studentName, onClick }: { studentName: strin
       type="button"
       aria-label={`Nuevo seguimiento de ${studentName}`}
       onClick={onClick}
-      className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-ink hover:bg-canvas"
+      className="grid size-11 place-items-center rounded-lg border border-line bg-surface text-ink hover:bg-canvas"
     >
       <FileText size={15} aria-hidden="true" />
     </button>

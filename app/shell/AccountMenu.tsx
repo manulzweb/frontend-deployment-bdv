@@ -78,6 +78,8 @@ export function AccountMenu({ compact = false, sidebar = false }: { compact?: bo
   const usuario = useUsuario();
   const [open, setOpen] = useState(false);
   if (!usuario) return null;
+  const side = sidebar ? (compact ? "right" : "top") : "bottom";
+  const align = sidebar ? (compact ? "end" : "start") : "end";
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger aria-label={`Cuenta de ${usuario.nombre}`}
@@ -91,7 +93,7 @@ export function AccountMenu({ compact = false, sidebar = false }: { compact?: bo
           </span>
         )}
       </PopoverTrigger>
-      <PopoverContent side={compact ? "bottom" : "top"} align={compact ? "end" : "start"} sideOffset={10}
+      <PopoverContent side={side} align={align} sideOffset={10}
         className="popover-surface w-[min(340px,calc(100vw-24px))]">
         <AccountPanel showLogout={!sidebar} onNavigate={() => setOpen(false)} />
       </PopoverContent>

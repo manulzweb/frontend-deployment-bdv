@@ -112,7 +112,8 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
       <div className="palette-search">
         <Search size={21} aria-hidden />
         <CommandInput aria-label="Buscar estudiantes, IES, programas y módulos" placeholder="Buscar estudiantes, IES, programas..." />
-        <button type="button" onClick={onClose} aria-label="Cerrar búsqueda"><kbd>Esc</kbd></button>
+        <button type="button" onClick={onClose} aria-label="Cerrar búsqueda"
+          className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-[10px] text-muted transition-colors hover:bg-primary-soft hover:text-ink"><kbd>Esc</kbd></button>
       </div>
       <CommandStatus className="sr-only">{state => state.loading ? "Buscando…" : `${state.count} resultados`}</CommandStatus>
       <div className="palette-body">

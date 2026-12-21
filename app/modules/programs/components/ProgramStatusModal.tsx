@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ApiError } from "~/shared/api/httpClient";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -28,7 +28,9 @@ export function ProgramStatusModal({ program, onSaved, onClose }: {
       toast.success(program.active ? "Programa desactivado" : "Programa activado");
       onSaved();
     }}>
-    <label htmlFor="program-reason" className="field-label">Motivo (opcional)</label>
-    <textarea className="input" id="program-reason" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+    <div className="grid gap-1.5">
+      <label htmlFor="program-reason" className="field-label mb-0">Motivo (opcional)</label>
+      <textarea className="input min-h-[88px] resize-y" rows={3} id="program-reason" maxLength={500} value={reason} onChange={e => setReason(e.target.value)} />
+    </div>
   </ConfirmationDialog>;
 }

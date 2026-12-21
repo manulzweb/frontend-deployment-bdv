@@ -36,12 +36,12 @@ export function WeightBar({ items }: { items: Array<{ key: string; name: string;
             transition={{ duration: duration.medium, ease: easeOut }} />
         ))}
         {state === "over" && (
-          <span className="absolute inset-y-0 w-0.5 bg-danger" style={{ left: `${(100 / scale) * 100}%` }} />
+          <span className="absolute inset-y-0 w-0.5 bg-ink ring-2 ring-surface" style={{ left: `${(100 / scale) * 100}%` }} />
         )}
       </div>
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
         {items.map((item, index) => (
-          <li key={item.key} className="inline-flex items-center gap-1.5">
+          <li key={item.key} className="inline-flex min-w-0 items-center gap-1.5 wrap-anywhere">
             <span aria-hidden className="size-2 rounded-full" style={{ background: SEGMENT_COLORS[index % SEGMENT_COLORS.length] }} />
             {item.name || `Componente ${index + 1}`} <span className="tnum">{formatNumber(item.weight)} %</span>
           </li>

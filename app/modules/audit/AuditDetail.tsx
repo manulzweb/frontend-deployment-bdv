@@ -134,26 +134,45 @@ function DetailBody({ entry, entityName, entityType, nameOf }: DetailProps) {
       <section className="grid gap-2.5">
         <h3 className="text-[16px] font-bold text-ink">Cambios realizados</h3>
         {changes.length > 0 ? (
-          <div className="overflow-x-auto rounded-[16px] border border-line">
-            <table className="w-full min-w-[420px] table-fixed text-left text-[14px]">
-              <thead className="bg-(--table-head) text-[13px] text-ink">
-                <tr>
-                  <th scope="col" className={`${hasBefore ? "w-[30%]" : "w-[40%]"} px-4 py-3 font-semibold`}>Campo</th>
-                  {hasBefore && <th scope="col" className="px-4 py-3 font-semibold">Antes</th>}
-                  <th scope="col" className="px-4 py-3 font-semibold">Cambio realizado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {changes.map(({ key, label, before, after }) => (
-                  <tr key={key} className="border-t border-line align-top">
-                    <th scope="row" className="px-4 py-3.5 font-semibold text-ink wrap-anywhere">{label}</th>
-                    {hasBefore && <td className="px-4 py-3.5 whitespace-pre-wrap text-muted wrap-anywhere">{before ?? "Sin valor"}</td>}
-                    <td className="px-4 py-3.5 font-semibold whitespace-pre-wrap text-ink wrap-anywhere">{after ?? "Sin valor"}</td>
+          <>
+            <div className="grid gap-2.5 sm:hidden">
+              {changes.map(({ key, label, before, after }) => (
+                <article key={key} className="grid gap-2 rounded-[16px] border border-line bg-surface-2 p-3.5 text-[14px]">
+                  <p className="font-semibold text-ink wrap-anywhere">{label}</p>
+                  {hasBefore && (
+                    <div className="grid gap-0.5">
+                      <span className={OVERLINE}>Antes</span>
+                      <span className="whitespace-pre-wrap text-muted wrap-anywhere">{before ?? "Sin valor"}</span>
+                    </div>
+                  )}
+                  <div className="grid gap-0.5">
+                    <span className={OVERLINE}>Cambio realizado</span>
+                    <span className="font-semibold whitespace-pre-wrap text-ink wrap-anywhere">{after ?? "Sin valor"}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto rounded-[16px] border border-line sm:block">
+              <table className="w-full min-w-[420px] table-fixed text-left text-[14px]">
+                <thead className="bg-(--table-head) text-[13px] text-ink">
+                  <tr>
+                    <th scope="col" className={`${hasBefore ? "w-[30%]" : "w-[40%]"} px-4 py-3 font-semibold`}>Campo</th>
+                    {hasBefore && <th scope="col" className="px-4 py-3 font-semibold">Antes</th>}
+                    <th scope="col" className="px-4 py-3 font-semibold">Cambio realizado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {changes.map(({ key, label, before, after }) => (
+                    <tr key={key} className="border-t border-line align-top">
+                      <th scope="row" className="px-4 py-3.5 font-semibold text-ink wrap-anywhere">{label}</th>
+                      {hasBefore && <td className="px-4 py-3.5 whitespace-pre-wrap text-muted wrap-anywhere">{before ?? "Sin valor"}</td>}
+                      <td className="px-4 py-3.5 font-semibold whitespace-pre-wrap text-ink wrap-anywhere">{after ?? "Sin valor"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : <p className="text-[14px] text-muted">Este registro no incluye cambios en los datos.</p>}
       </section>
     </div>
@@ -179,7 +198,7 @@ function PersonCard({ title, name, badge, highlighted = false, rows, loading }: 
       <p className={OVERLINE}>{title}</p>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="min-w-0 text-[16px] leading-tight font-bold text-ink wrap-anywhere">{name}</p>
-        <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${highlighted ? "bg-secondary-soft text-secondary" : "bg-ink/6 text-ink"}`}>{badge}</span>
+        <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${highlighted ? "bg-secondary-soft text-secondary" : "bg-primary-soft text-ink"}`}>{badge}</span>
       </div>
       {loading ? (
         <div role="status" aria-label="Cargando datos" className="mt-2 grid gap-2">
@@ -201,7 +220,7 @@ function PersonCard({ title, name, badge, highlighted = false, rows, loading }: 
 
 function Fact({ label, className = "", children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div className={`px-4 py-3 ${className}`}>
+    <div className={`min-w-0 px-4 py-3 ${className}`}>
       <dt className={OVERLINE}>{label}</dt>
       <dd className="mt-0.5 text-[14px] text-ink wrap-anywhere">{children}</dd>
     </div>
