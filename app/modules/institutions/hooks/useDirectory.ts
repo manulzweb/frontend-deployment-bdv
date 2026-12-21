@@ -13,16 +13,16 @@ export function requestError(error: unknown, fallback: string) {
   return fallback;
 }
 
-export function useResource<T>(load: () => Promise<T>, fallback: string) {
+export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, fallback: string) {
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ load: typeof load; revision: number; data?: T; error?: string }>();
   useEffect(() => {
-    let cancelled = false;
-    load().then(
-      data => { if (!cancelled) setResult({ load, revision, data }); },
-      cause => { if (!cancelled) setResult({ load, revision, error: requestError(cause, fallback) }); },
+    const controller = new AbortController();
+    load(controller.signal).then(
+      data => { if (!controller.signal.aborted) setResult({ load, revision, data }); },
+      cause => { if (!controller.signal.aborted) setResult({ load, revision, error: requestError(cause, fallback) }); },
     );
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, [load, revision, fallback]);
   const current = result?.load === load && result.revision === revision ? result : undefined;
   function replaceData(data: T) {

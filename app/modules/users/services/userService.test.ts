@@ -31,6 +31,21 @@ async function loadService() {
 afterEach(() => { globalThis.fetch = fetchOriginal; });
 
 describe("userService (BDV-021, /api/v1/users)", () => {
+  it("propaga la cancelación de una consulta de usuarios", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      if (String(input).endsWith("/auth/refresh")) return json(200, { token: "t" });
+      expect(init?.signal).toBe(controller.signal);
+      return json(200, { data: [usuario], meta });
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+    const service = await loadService();
+    await service.list({}, controller.signal);
+    controller.abort();
+    await expect(service.list({}, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("lista con filtros y valida la página", async () => {
     const calls = backend(json(200, { data: [usuario], meta }));
     const page = await (await loadService()).list({ page: 2, role: "IES_OPERATOR", search: " ana " });

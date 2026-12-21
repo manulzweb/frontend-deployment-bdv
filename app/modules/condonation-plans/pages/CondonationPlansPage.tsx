@@ -10,6 +10,7 @@ import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import type { Student } from "~/modules/students/types/student.types";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
+import { notifyDataChanged } from "~/shell/data";
 import { NewPlanModal } from "../components/NewPlanModal";
 import { PlanDetailDrawer, type PlanActions } from "../components/PlanDetailDrawer";
 import { StudentCombobox } from "../components/StudentCombobox";
@@ -385,13 +386,13 @@ export function CondonationPlansPage() {
           ? { studentName: studentName(shownPlan), institutionName: nameOf(shownPlan.iesId), programName: programOf(shownPlan), periodCode: periodOf(shownPlan) }
           : { studentName: "", institutionName: "", programName: "", periodCode: "" }}
         can={planActions}
-        onUpdated={() => setRevision((value) => value + 1)}
+        onUpdated={() => { notifyDataChanged(); setRevision((value) => value + 1); }}
         onClose={() => setViewing(false)}
       />
 
       {creating && (
         <NewPlanModal iesId={isGlobal ? "" : scopeIesId} ownStudent={ownStudent} onClose={() => setCreating(false)}
-          onSaved={() => { setCreating(false); setPage(1); setRevision((value) => value + 1); }} />
+          onSaved={() => { notifyDataChanged(); setCreating(false); setPage(1); setRevision((value) => value + 1); }} />
       )}
     </div>
   );

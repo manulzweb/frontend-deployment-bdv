@@ -326,7 +326,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
       <ConfirmationDialog
         open={confirmingSubmit}
         onOpenChange={setConfirmingSubmit}
-        title="¿Enviar el plan a revisión?"
+        title="Enviar el plan a revisión?"
         description={plan.status === "REJECTED"
           ? "El plan corregido vuelve a revisión como una nueva versión y queda bloqueado hasta que la Secretaría lo apruebe o lo rechace."
           : "El plan queda bloqueado hasta que la Secretaría lo apruebe o lo rechace. Revisa que esté completo antes de enviarlo."}

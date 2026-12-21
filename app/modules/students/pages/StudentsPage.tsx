@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SearchX, FileSpreadsheet, UserPlus, Users } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { EmptyState, ErrorState, PageHeader, SearchField, Skeleton } from "~/shared/ui/primitives";
-import { StudentDetailDrawer } from "../components/StudentDetailDrawer";
 import { Pager, StudentList, StudentTable } from "../components/StudentDirectory";
 import { StudentFiltersSheet } from "../components/StudentFiltersSheet";
 import { isStudentStatus, STUDENT_STATUSES, STUDENT_STATUS_BADGES, STUDENTS_PAGE_SIZE } from "../constants/status";
@@ -14,6 +13,8 @@ import { SORT_FIELDS, type SortField } from "../types/student.types";
 import type { Student, StudentDirectoryFilters, StudentListResponse } from "../types/student.types";
 import { errorText } from "../utils/errors";
 import { plural } from "../utils/format";
+
+const StudentDetailDrawer = lazy(() => import("../components/StudentDetailDrawer").then(m => ({ default: m.StudentDetailDrawer })));
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -285,15 +286,17 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
         total={loading || error ? null : total}
       />
 
-      <StudentDetailDrawer
-        isOpen={Boolean(verId)}
-        studentId={shownId}
-        initial={initialRow}
-        institutionName={nameOf}
-        canManage={beneficiaries && canManage}
-        onClose={closeStudent}
-        onUpdated={handleUpdated}
-      />
+      {(verId || shownId) && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+        <StudentDetailDrawer
+          isOpen={Boolean(verId)}
+          studentId={shownId}
+          initial={initialRow}
+          institutionName={nameOf}
+          canManage={beneficiaries && canManage}
+          onClose={closeStudent}
+          onUpdated={handleUpdated}
+        />
+      </Suspense>}
     </div>
   );
 }

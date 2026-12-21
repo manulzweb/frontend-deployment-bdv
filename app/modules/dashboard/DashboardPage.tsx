@@ -1,7 +1,7 @@
 import { demoAnalytics, demoDetails } from "./dashboardDemo";
 import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, GraduationCap, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
@@ -16,7 +16,7 @@ import {
   currentPeriod, formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
   type Deadline, type PendingClosure,
 } from "~/shell/data";
-import { loadDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
+import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 
 const pct = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 const nf = new Intl.NumberFormat("es-CO");
@@ -27,18 +27,33 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : "N
 /** Loads one block independently: a failing block shows its own retry, the rest still render. */
 function useBlock<T>(load: (force: boolean) => Promise<T>, enabled = true) {
   const [state, setState] = useState<Async<T>>({ loading: enabled });
-  const run = useCallback((force = false) => {
-    if (!enabled) return () => undefined;
-    let active = true;
-    setState((current) => ({ ...current, loading: true, error: undefined }));
-    load(force).then(
-      (data) => { if (active) setState({ data, loading: false }); },
-      (cause) => { if (active) setState({ error: message(cause), loading: false }); },
-    );
-    return () => { active = false; };
-  }, [load, enabled]);
-  useEffect(() => run(), [run]);
-  useEffect(() => onDataChanged(() => { run(true); }), [run]);
+  const request = useRef(0);
+  const run = useCallback(
+    (force = false) => {
+      if (!enabled) return;
+      const currentRequest = ++request.current;
+      setState((current) => ({ ...current, loading: true, error: undefined }));
+      load(force).then(
+        (data) => {
+          if (request.current === currentRequest) setState({ data, loading: false });
+        },
+        (cause) => {
+          if (request.current === currentRequest) setState({ error: message(cause), loading: false });
+        },
+      );
+    },
+    [load, enabled],
+  );
+  useEffect(() => {
+    run();
+    const unsubscribe = onDataChanged(() => {
+      run(true);
+    });
+    return () => {
+      request.current++;
+      unsubscribe();
+    };
+  }, [run]);
   return { ...state, retry: () => run(true) };
 }
 
@@ -123,10 +138,11 @@ export function DashboardPage() {
   const period = periods.data ? currentPeriod(periods.data) : null;
   const periodId = period?.id;
   const [demo, setDemo] = useState(false);
+  const waitingForPeriod = periods.loading && !periods.data;
   const live = useBlock<DashboardAnalytics>(useCallback(
-    () => loadDashboardAnalytics({ iesId, periodId }), [iesId, periodId],
-  ));
-  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : live;
+    (force) => loadCachedDashboardAnalytics({ iesId, periodId }, force), [iesId, periodId],
+  ), !waitingForPeriod);
+  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : { ...live, loading: waitingForPeriod || live.loading || (!live.data && !live.error) };
   const moderateRisk = analytics.data?.risk.byLevel.MODERATE ?? analytics.data?.risk.byLevel.MEDIUM ?? 0;
   const deadlines = periods.data ? upcomingDeadlines(periods.data, 45) : [];
 
