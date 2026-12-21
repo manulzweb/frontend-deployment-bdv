@@ -76,13 +76,13 @@ export function StudentDetailDrawer({
         if (!open && !busy) onClose();
       }}
     >
-      <DrawerBackdrop className="bg-black/30" />
+      <DrawerBackdrop className="modal-backdrop" />
       <DrawerContent
         initialFocus="content"
         className={
           isDesktop
-            ? "flex h-dvh max-h-dvh w-[600px] max-w-full flex-col gap-0 overflow-hidden rounded-l-[24px] border border-line bg-surface p-0 text-ink shadow-[-12px_0_40px_rgb(10_20_35/.12)]"
-            : "flex max-h-[92dvh] w-full flex-col gap-0 overflow-hidden rounded-t-[28px] border-0 bg-surface p-0 text-ink"
+            ? "flex h-dvh max-h-dvh w-[600px] max-w-full flex-col gap-0 overflow-hidden rounded-l-[24px] border border-line bg-surface p-0 text-ink shadow-[var(--shadow-float)]"
+            : "flex max-h-[92dvh] w-full max-w-none flex-col gap-0 overflow-hidden rounded-t-[28px] border-0 bg-surface p-0 text-ink shadow-[var(--shadow-float)] sm:max-w-2xl"
         }
         {...(isDesktop ? { "data-drawer-no-drag": "" } : {})}
       >
@@ -155,7 +155,7 @@ function StudentDetail({
           <DrawerClose
             type="button"
             aria-label="Cerrar ficha"
-            className="student-detail-close grid place-items-center rounded-full bg-primary-soft text-muted hover:text-ink"
+            className="student-detail-close grid size-11 place-items-center rounded-full bg-primary-soft text-muted hover:text-ink"
           >
             <X size={18} aria-hidden />
           </DrawerClose>
@@ -206,7 +206,7 @@ const riskStyles = {
 };
 
 const sectionTitle =
-  "font-display text-[18px] leading-tight font-bold text-ink";
+  "font-display text-[17px] leading-tight font-bold text-ink";
 
 function LoadedDetail({
   student,
@@ -269,12 +269,12 @@ function LoadedDetail({
           type="button"
           disabled={busy}
           aria-label="Cerrar ficha"
-          className="student-detail-close grid place-items-center rounded-[10px] border border-line text-muted hover:bg-surface-2"
+          className="student-detail-close grid size-11 place-items-center rounded-[10px] border border-line text-muted hover:bg-surface-2"
         >
           <X size={16} aria-hidden />
         </DrawerClose>
       </div>
-      <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 sm:px-[22px]">
+      <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(24px+var(--safe-bottom))] sm:px-[22px]">
         <div className="mb-3.75 flex flex-wrap items-center gap-3.5">
           <span
             data-tone={STUDENT_STATUS_BADGES[student.status].variant}
@@ -283,7 +283,7 @@ function LoadedDetail({
             {getInitials(student.fullName)}
           </span>
           <div className="min-w-[145px] flex-1 [overflow-wrap:anywhere]">
-            <h3 className="font-display text-2xl leading-tight font-bold">
+            <h3 className="font-display text-lg leading-tight font-bold">
               {student.fullName}
             </h3>
             <DrawerDescription className="mt-1 text-[13px] text-muted">
@@ -302,7 +302,7 @@ function LoadedDetail({
             className="grid min-w-0 grid-cols-1 gap-3.5"
           >
             {title && (
-              <h3 className="text-[20px] font-bold text-ink">{title}</h3>
+              <h3 className="text-[18px] font-bold text-ink">{title}</h3>
             )}
 
             {mode === "view" && (
@@ -315,7 +315,7 @@ function LoadedDetail({
                   ].map(([label, value]) => (
                     <div
                       key={label}
-                      className="min-w-0 px-2 [overflow-wrap:anywhere] @min-[440px]:px-4"
+                      className="flex min-w-0 flex-col justify-between px-2 [overflow-wrap:anywhere] @min-[440px]:px-4"
                     >
                       <dt className="text-xs font-medium text-muted">
                         {label}
@@ -469,7 +469,7 @@ function DetailGroup({
   return (
     <section aria-label={title} className="border-t border-line pt-4">
       <h3 className={sectionTitle}>{title}</h3>
-      <dl className="mt-2 grid gap-x-5 gap-y-3 @min-[370px]:grid-cols-2">
+      <dl className="mt-2 grid gap-x-5 gap-y-3 @min-[440px]:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-xs text-muted">{label}</dt>

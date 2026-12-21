@@ -657,8 +657,8 @@ body:has(dialog[open]) {
   min-height: 44px;
 }
 .student-detail-close {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   min-height: 0;
 }
 .student-filters-trigger {
