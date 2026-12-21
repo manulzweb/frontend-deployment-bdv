@@ -25,7 +25,7 @@ function Registration() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow={<Link to="/beneficiarios" className="inline-flex min-h-11 items-center hover:text-ink">Beneficiarios</Link>}
+        eyebrow={<Link to="/beneficiarios" className="inline-block py-1 hover:text-ink">Beneficiarios</Link>}
         title="Registrar beneficiario"
         subtitle="Incorpora a un estudiante al programa de becas. Para varios a la vez, usa la plantilla de Excel."
         actions={canManage && (

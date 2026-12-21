@@ -41,7 +41,7 @@ function SelectField({ name, label, hint, disabled, children, onChange }: {
   const [field, meta, helpers] = useField<string>(name);
   const invalid = Boolean(meta.touched && meta.error);
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={name} className="field-label">{label}</label>
       <select {...field} id={name} className="input" disabled={disabled}
         aria-invalid={invalid} aria-describedby={invalid ? `${name}-error` : hint ? `${name}-hint` : undefined}
@@ -167,7 +167,7 @@ export function BeneficiaryForm({ institutions, scopeIesId, institutionName, onS
                         <option value="FEMALE">Femenino</option><option value="MALE">Masculino</option>
                         <option value="OTHER">Otro</option><option value="NOT_REPORTED">Sin informar</option>
                       </SelectField>
-                      <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="off" maxLength={254} className="sm:col-span-2" />
+                      <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="off" maxLength={254} />
                       <FormField name="originSchool" label="Colegio de procedencia" maxLength={200} className="sm:col-span-2" />
                     </div>
                   </FormSection>

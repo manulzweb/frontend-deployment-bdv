@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -25,14 +25,18 @@ function defaultPeriod(periods: PeriodOption[]) {
  * Puts a published version in force for an IES (or one of its programs) from a period.
  * The server closes the previous assignment of the same destination.
  */
-export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, cancelLabel = "Cancelar" }: {
+export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, cancelLabel = "Cancelar", formId, hideActions = false }: {
   /** One fixed version or the list of published versions to choose from. */
   versions: VersionChoice[];
   fixedIesId?: string;
   onAssigned: (assignment: GradingAssignment) => void;
   onCancel?: () => void;
   cancelLabel?: string;
+  formId?: string;
+  hideActions?: boolean;
 }) {
+  const autoId = useId();
+  const resolvedFormId = formId ?? autoId;
   const usuario = useUsuario();
   const scopedIes = usuario?.alcance.tipo === "IES" ? usuario.alcance.iesId : undefined;
   const lockedIes = scopedIes ?? fixedIesId;
@@ -115,7 +119,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   if (loadError) return <ErrorState message={loadError} onRetry={() => setReload((value) => value + 1)} />;
 
   return (
-    <form noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <form id={resolvedFormId} noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       {versions.length === 1 ? (
         <div>
           <span className="field-label">Versión</span>
@@ -186,10 +190,12 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
         )}
       </Field>
 
-      <div className="grid gap-2 sm:flex sm:flex-row-reverse">
-        <Button type="submit" className="w-full sm:w-auto" disabled={versions.length === 0}>Asignar modelo</Button>
-        {onCancel && <Button variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>{cancelLabel}</Button>}
-      </div>
+      {!hideActions && (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {onCancel && <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>{cancelLabel}</Button>}
+          <Button type="submit" className="w-full sm:w-auto" disabled={versions.length === 0}>Asignar modelo</Button>
+        </div>
+      )}
 
       <ConfirmationDialog
         open={confirming}

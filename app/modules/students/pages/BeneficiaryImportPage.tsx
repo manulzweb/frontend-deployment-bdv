@@ -208,9 +208,9 @@ export function BeneficiaryImportPage() {
                 </div>
               </Surface>
               {phase.report.rejectedRows > 0 && <RejectedRows rows={phase.report.rejected} />}
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <Button variant="secondary" onClick={restart}><FileSpreadsheet size={18} aria-hidden />Cargar otro archivo</Button>
-                <Link to="/beneficiarios" className="btn btn-primary">Ver beneficiarios</Link>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <Button variant="secondary" className="w-full sm:w-auto" onClick={restart}><FileSpreadsheet size={18} aria-hidden />Cargar otro archivo</Button>
+                <Link to="/beneficiarios" className="btn btn-primary w-full sm:w-auto">Ver beneficiarios</Link>
               </div>
             </>
           )}
@@ -277,11 +277,11 @@ function FileSummary({ file, onReplace }: { file: File; onReplace: () => void })
   return (
     <Surface className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
       <FileSpreadsheet size={24} aria-hidden className="shrink-0 text-secondary" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-[180px] flex-1">
         <p className="truncate text-[16px] font-semibold text-ink">{file.name}</p>
         <p className="text-[14px] text-muted">{formatSize(file.size)} · Validado, aún sin importar</p>
       </div>
-      <Button variant="secondary" onClick={onReplace}><RefreshCw size={18} aria-hidden />Reemplazar</Button>
+      <Button variant="secondary" className="w-full sm:w-auto" onClick={onReplace}><RefreshCw size={18} aria-hidden />Reemplazar</Button>
     </Surface>
   );
 }
@@ -290,7 +290,7 @@ function Counts({ items }: { items: Array<[string, number, "default" | "accent" 
   return (
     <dl className="surface grid grid-cols-3 divide-x divide-line">
       {items.map(([label, value, tone]) => (
-        <div key={label} className="min-w-0 px-3 py-4 sm:px-5">
+        <div key={label} className="flex min-w-0 flex-col justify-between px-3 py-4 sm:px-5">
           <dt className="text-[13px] font-semibold text-muted sm:text-[14px]">{label}</dt>
           <dd className={`tnum mt-1 text-[26px] leading-none font-bold sm:text-[30px] ${
             tone === "accent" ? "text-secondary" : tone === "danger" ? "text-danger" : "text-ink"}`}>{formatNumber(value)}</dd>

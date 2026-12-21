@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ClipboardList, Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
@@ -28,6 +28,7 @@ export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
 
   useEffect(() => {
@@ -163,9 +164,18 @@ export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
       )}
 
       {canConfigure && (
-        <BottomSheet open={assignOpen} onOpenChange={setAssignOpen} title="Nueva asignación"
-          description={`Elige la versión publicada que regirá para ${institutionName}.`}>
-          <AssignmentForm versions={publishedChoices} fixedIesId={iesId}
+        <BottomSheet
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          title="Nueva asignación"
+          description={`Elige la versión publicada que regirá para ${institutionName}.`}
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="submit" form={assignFormId} className="w-full sm:w-auto" disabled={publishedChoices.length === 0}>Asignar modelo</Button>
+            </div>
+          }>
+          <AssignmentForm formId={assignFormId} hideActions versions={publishedChoices} fixedIesId={iesId}
             onCancel={() => setAssignOpen(false)}
             onAssigned={() => { setAssignOpen(false); setReload((value) => value + 1); }} />
         </BottomSheet>

@@ -1,4 +1,4 @@
-﻿import { ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Surface } from "~/shared/ui/primitives";
@@ -21,24 +21,26 @@ export function ProgramTable({ programs, onView }: { programs: Program[]; onView
   </button>;
   return <>
     <ul className="list-group lg:hidden">
-      {programs.map(p => <li key={p.id} className="list-row flex-col items-stretch gap-0">
+      {programs.map(p => <li key={p.id} className="list-row flex-col items-stretch gap-1 py-3">
         {title(p)}
-        <div className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           {PROGRAM_SCHEDULE_LABELS[p.schedule]} · {p.durationSemesters} {p.durationSemesters === 1 ? "semestre" : "semestres"} {badge(p)}
         </div>
         <BeneficiariesLink program={p} />
       </li>)}
     </ul>
     <Surface className="hidden overflow-hidden p-0 lg:block">
-      <table aria-label="Programas académicos" className="w-full table-fixed text-left [&_th]:px-3 [&_td]:p-3">
-        <thead className="bg-surface-2 text-sm text-muted"><tr className="h-12">
-          <th className="w-[32%]">Programa</th><th>Jornada</th><th>Semestres</th><th>Estado</th><th className="w-[22%]">Beneficiarios</th>
-        </tr></thead>
-        <tbody className="divide-y divide-line">{programs.map(p => <tr key={p.id} className="hover:bg-surface-2">
-          <th scope="row" className="py-2">{title(p)}</th><td>{PROGRAM_SCHEDULE_LABELS[p.schedule]}</td>
-          <td className="tnum">{p.durationSemesters}</td><td>{badge(p)}</td><td><BeneficiariesLink program={p} /></td>
-        </tr>)}</tbody>
-      </table>
+      <div className="overflow-x-auto">
+        <table aria-label="Programas académicos" className="w-full min-w-[720px] table-fixed text-left [&_th]:px-3 [&_td]:p-3">
+          <thead className="bg-surface-2 text-sm text-muted"><tr className="h-12">
+            <th className="w-[30%]">Programa</th><th className="w-[14%]">Jornada</th><th className="w-[13%]">Semestres</th><th className="w-[17%]">Estado</th><th className="w-[26%]">Beneficiarios</th>
+          </tr></thead>
+          <tbody className="divide-y divide-line">{programs.map(p => <tr key={p.id} className="hover:bg-surface-2">
+            <th scope="row" className="py-2">{title(p)}</th><td>{PROGRAM_SCHEDULE_LABELS[p.schedule]}</td>
+            <td className="tnum">{p.durationSemesters}</td><td>{badge(p)}</td><td><BeneficiariesLink program={p} /></td>
+          </tr>)}</tbody>
+        </table>
+      </div>
     </Surface>
   </>;
 }

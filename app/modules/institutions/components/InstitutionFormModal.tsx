@@ -37,12 +37,14 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
     {({ isSubmitting, dirty }) => <Modal isOpen size="3xl" closeDisabled={isSubmitting} title={title}
       onClose={() => { if (!isSubmitting) onClose(); }}
       description={!institution ? "La institución se crea en borrador. Para activarla se requiere un modelo publicado." : undefined}
-      footer={<>
-        <Button variant="secondary" className="flex-1 sm:flex-none" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
-        <Button type="submit" form={formId} className="flex-1 sm:flex-none" disabled={isSubmitting || !dirty}>
-          {isSubmitting ? "Guardando…" : institution ? "Guardar cambios" : "Crear institución"}
-        </Button>
-      </>}>
+      footer={
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={isSubmitting || !dirty}>
+            {isSubmitting ? "Guardando…" : institution ? "Guardar cambios" : "Crear institución"}
+          </Button>
+        </div>
+      }>
       <Form id={formId} noValidate className="grid gap-4">
         <div className="grid gap-3.5 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <FormField name="name" label="Nombre de la institución" required />

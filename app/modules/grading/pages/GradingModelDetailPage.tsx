@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const [reloadModel, setReloadModel] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
+  const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
 
   const sortedVersions = model ? [...model.versions].sort((a, b) => b.version - a.version) : [];
@@ -189,9 +190,20 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       )}
 
       {version && model && isPublished && (
-        <BottomSheet open={assignOpen} onOpenChange={setAssignOpen} title="Asignar a una institución"
-          description="La versión rige desde el periodo que elijas, para toda la institución o un programa.">
+        <BottomSheet
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          title="Asignar a una institución"
+          description="La versión rige desde el periodo que elijas, para toda la institución o un programa."
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="submit" form={assignFormId} className="w-full sm:w-auto">Asignar modelo</Button>
+            </div>
+          }>
           <AssignmentForm
+            formId={assignFormId}
+            hideActions
             versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
             onCancel={() => setAssignOpen(false)}
             onAssigned={(assignment) => {

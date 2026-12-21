@@ -1,8 +1,8 @@
-﻿import { useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { notifyDataChanged } from "~/shell/data";
-import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
+import { Button, ErrorState, Skeleton, Surface } from "~/shared/ui/primitives";
 import { Directory } from "~/modules/institutions/components/Directory";
 import { InstitutionDetail } from "~/modules/institutions/components/InstitutionDetail";
 import { useDirectory, useResource } from "~/modules/institutions/hooks/useDirectory";
@@ -51,14 +51,16 @@ function Programs({ iesId, name }: { iesId: string; name: string }) {
       {canWrite && <Button onClick={() => setAction({ type: "create" })}><Plus size={18} />Nuevo programa</Button>}
     </div>
     {stats.error ? <ErrorState message={stats.error} onRetry={stats.retry} /> : stats.data ?
-      <dl aria-label="Totales de la institución" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {Object.entries({ Programas: stats.data.total, Activos: stats.data.active, Inactivos: stats.data.inactive,
-          "Beneficiarios vinculados": stats.data.linkedBeneficiaries }).map(([label, value]) =>
-          <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="tnum text-2xl font-bold">{value.toLocaleString("es-CO")}</dd>
-          </div>)}
-      </dl> : <Skeleton className="h-16" />}
+      <Surface className="p-4 sm:p-5">
+        <dl aria-label="Totales de la institución" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {Object.entries({ Programas: stats.data.total, Activos: stats.data.active, Inactivos: stats.data.inactive,
+            "Beneficiarios vinculados": stats.data.linkedBeneficiaries }).map(([label, value]) =>
+            <div key={label} className="flex flex-col-reverse justify-end">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="tnum text-2xl font-bold">{value.toLocaleString("es-CO")}</dd>
+            </div>)}
+        </dl>
+      </Surface> : <Skeleton className="h-16" />}
     <Directory filters={filters} placeholder="Buscar programa" filtered={Boolean(search || schedule || active !== undefined)}
       meta={list.data?.meta} error={list.error} retry={list.retry} empty="Esta institución aún no tiene programas"
       controls={<>

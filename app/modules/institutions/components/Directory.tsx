@@ -14,7 +14,7 @@ export function Directory({ filters, placeholder, children, controls, meta, erro
   const { input, setInput, change, reset } = filters;
   return <div className="grid min-w-0 gap-4">
     <div className="flex flex-wrap items-center gap-2">
-      <SearchField className="basis-60 grow [&>button]:size-11" label={placeholder} placeholder={placeholder}
+      <SearchField className="basis-60 grow [&>input]:pr-12 [&>button]:size-11" label={placeholder} placeholder={placeholder}
         value={input} onChange={setInput} maxLength={150} />
       {controls}
       {(filtered || input) && <Button variant="ghost" onClick={reset}>Limpiar filtros</Button>}
