@@ -25,7 +25,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
 
   return (
     <header className="app-header" data-scrolled={scrolled}>
-      <div className="mx-auto flex min-h-11 w-full max-w-[1440px] items-center gap-2">
+      <div className="app-header-bar flex min-h-11 items-center gap-2">
         <div className="relative flex min-w-0 flex-1 items-center">
           {/* Phones: city mark until the page scrolls, then the compact page title. */}
           <AnimatePresence initial={false} mode="popLayout">

@@ -34,12 +34,12 @@ async function loadService() {
 afterEach(() => { globalThis.fetch = fetchOriginal; });
 
 describe("planService (GET /api/v1/condonation-plans)", () => {
-  it("pide una página con el año y la IES", async () => {
+  it.each([10, 20, 30])("pide %i planes por página con el año y la IES", async (limit) => {
     const urls = backend([{ data: [plan("a")], meta: meta(1, false, 1) }]);
-    const { data, meta: pageMeta } = await (await loadService()).page({ year: 2026, iesId: "ies-1", page: 1, limit: 20 });
+    const { data, meta: pageMeta } = await (await loadService()).page({ year: 2026, iesId: "ies-1", page: 1, limit });
     expect(data.map((p) => p.id)).toEqual(["a"]);
     expect(pageMeta.total).toBe(1);
-    expect(urls).toEqual(["/condonation-plans?page=1&limit=20&year=2026&iesId=ies-1"]);
+    expect(urls).toEqual([`/condonation-plans?page=1&limit=${limit}&year=2026&iesId=ies-1`]);
   });
 
   it("une todas las páginas y omite la IES vacía", async () => {

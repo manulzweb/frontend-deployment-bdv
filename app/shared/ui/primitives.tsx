@@ -37,7 +37,7 @@ export function PageHeader({ title, subtitle, eyebrow, actions }: {
   title: string; subtitle?: ReactNode; eyebrow?: ReactNode; actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-2 pb-6">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-2">
       <div className="min-w-0">
         {eyebrow && <p className="mb-1 text-[13px] font-semibold text-muted">{eyebrow}</p>}
         <h1 data-page-title className="text-[30px] leading-[1.1] sm:text-[36px]">{title}</h1>
