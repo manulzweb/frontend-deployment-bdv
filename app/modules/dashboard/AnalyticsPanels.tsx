@@ -1,4 +1,4 @@
-import { DistributionDoughnut } from "./charts";
+import { DistributionDoughnut, InstitutionBars } from "./charts";
 import { CalculationHelp } from "./CalculationHelp";
 import { PendingPlansModal } from "./PendingPlansModal";
 import { useId, useState, type ReactNode } from "react";
@@ -148,30 +148,12 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
     <div className="analysis-grid">
       <Panel
         title="Riesgo y seguimiento por IES"
-        help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Ambas barras usan la misma escala."
+        help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Desde el cero, el riesgo alto crece hacia arriba y las fichas pendientes hacia abajo. Ambos porcentajes usan la misma escala."
         subtitle={`Ordenado por riesgo alto · escala de 0 a ${scale}%`}
         action="Ver detalle por universidad"
         to="/instituciones"
       >
-        <div className="ies-key" aria-hidden="true">
-          <span><i style={{ background: "var(--chart-5)" }} />Riesgo alto</span>
-          <span><i style={{ background: "var(--chart-3)" }} />Fichas pendientes</span>
-        </div>
-        {institutions.map((i) => (
-          <div className="ies-row" key={i.iesId}>
-            <div>
-              <b>{i.name}</b>
-              <small>{fmt.format(i.beneficiaries)} estudiantes</small>
-            </div>
-            <div>
-              <span className="sr-only">Riesgo alto</span>
-              <Meter value={i.riskPct} max={scale} color="var(--chart-5)" />
-              <span className="sr-only">Fichas pendientes</span>
-              <Meter value={i.pendingPct} max={scale} color="var(--chart-3)" />
-            </div>
-          </div>
-        ))}
-        {!institutions.length && <p>Sin datos</p>}
+        {institutions.length ? <InstitutionBars rows={institutions} scale={scale} /> : <p>Sin datos</p>}
       </Panel>
       <Panel
         title="Semáforo general"

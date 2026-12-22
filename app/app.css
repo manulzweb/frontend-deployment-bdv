@@ -1564,28 +1564,6 @@ body:has(dialog[open]) {
     @starting-style { width: 0 !important; }
   }
 }
-.ies-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  color: var(--muted);
-  font-size: 13px;
-  margin: 8px 0;
-}
-.ies-row {
-  display: grid;
-  grid-template-columns: 35% 1fr;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-  border-top: 1px solid var(--line);
-}
-.ies-row .metric-meter b {
-  min-width: 48px;
-  text-align: right;
-}
 .metric-meter b,
 .analysis-legend b {
   font-variant-numeric: tabular-nums;
@@ -1604,10 +1582,6 @@ body:has(dialog[open]) {
     grid-template-columns: minmax(0, 250px);
     gap: 10px;
   }
-  .ies-row {
-    grid-template-columns: 1fr;
-    gap: 5px;
-  }
 }
 .analysis-body p strong {
   font-size: clamp(20px, 2vw, 30px);
@@ -1625,7 +1599,6 @@ body:has(dialog[open]) {
 .analysis-legend span {
   flex: 1;
 }
-.ies-key i,
 .analysis-legend i {
   display: inline-block;
   width: 9px;

@@ -178,3 +178,89 @@ export function ProgramsByIesBars({ rows, onSelect }: {
     </div>
   );
 }
+
+type InstitutionRow = {
+  name: string;
+  beneficiaries: number;
+  riskPct: number | null;
+  pendingPct: number | null;
+};
+
+export function InstitutionBars({ rows, scale }: { rows: InstitutionRow[]; scale: number }) {
+  const chart = useChartTheme();
+  const reduce = useReducedMotion();
+  const percent = (value: number | null) => value == null ? "Sin datos" : `${nf.format(Math.abs(value))}%`;
+  const data: ChartData<"bar"> = {
+    labels: rows.map((row) => row.name),
+    datasets: [
+      {
+        label: "Riesgo alto",
+        data: rows.map((row) => row.riskPct),
+        backgroundColor: chart.color("--chart-1"),
+        borderRadius: { topLeft: 5, topRight: 5 },
+      },
+      {
+        label: "Fichas pendientes",
+        // Only the direction is negative. Both indicators are shares of the same population.
+        data: rows.map((row) => row.pendingPct == null ? null : -row.pendingPct),
+        backgroundColor: chart.color("--chart-2"),
+        borderRadius: { bottomLeft: 5, bottomRight: 5 },
+      },
+    ],
+  };
+  const options: ChartOptions<"bar"> = {
+    responsive: true, maintainAspectRatio: false,
+    animation: reduce ? false : { duration: 450, easing: "easeOutQuart" },
+    interaction: { mode: "index", intersect: false, axis: "x" },
+    datasets: { bar: { maxBarThickness: 42, barPercentage: 0.78, borderSkipped: false } },
+    scales: {
+      x: {
+        stacked: true, grid: { display: false }, border: { display: false },
+        ticks: {
+          color: chart.muted, font: { ...chart.font, size: 11 }, maxRotation: 0, autoSkip: false,
+          callback(value) {
+            const width = this.width / rows.length - 6;
+            const label = this.getLabelForValue(Number(value))
+              .replace(/^Universidad\s+/i, "U. ")
+              .replace(/^Institución Universitaria\s+/i, "I. U. ")
+              .replace(/^Instituto\s+/i, "Inst. ");
+            return wrapLabel(this.chart.ctx, label, width, `11px ${chart.font.family}`, 2);
+          },
+        },
+      },
+      y: {
+        stacked: true, min: -scale, max: scale, border: { display: false },
+        grid: { drawTicks: false, color: (ctx) => ctx.tick.value === 0 ? chart.muted : chart.grid },
+        ticks: {
+          stepSize: scale / 2, color: chart.muted, font: { ...chart.font, size: 11 },
+          padding: 8, callback: (value) => percent(Number(value)),
+        },
+      },
+    },
+    plugins: {
+      legend: {
+        align: "end", onClick: () => {},
+        labels: { color: chart.ink, font: chart.font, boxWidth: 9, boxHeight: 9, padding: 16, useBorderRadius: true, borderRadius: 2 },
+      },
+      tooltip: {
+        ...tooltipBase(chart),
+        callbacks: {
+          title(items) {
+            const { ctx, width } = this.chart;
+            return wrapLabel(ctx, items[0]?.label ?? "", width - 44, `700 14px ${chart.font.family}`);
+          },
+          afterTitle: ([item]) => item ? `${nf.format(rows[item.dataIndex].beneficiaries)} estudiantes` : "",
+          label: (item) => ` ${item.dataset.label}: ${percent(item.parsed.y)}`,
+        },
+      },
+    },
+  };
+  return (
+    <div className="overflow-x-auto">
+      <div className="relative h-[300px]" style={{ minWidth: rows.length * 68 + 48 }}>
+        <Bar data={data} options={options} role="img"
+          aria-label={rows.map((row) => `${row.name}, ${nf.format(row.beneficiaries)} estudiantes, riesgo alto ${percent(row.riskPct)}, fichas pendientes ${percent(row.pendingPct)}`).join("; ")} />
+      </div>
+    </div>
+  );
+}

@@ -39,3 +39,16 @@ it("omite las donas vacías y evita porcentajes indefinidos", () => {
   expect(html).not.toMatch(/<canvas|NaN|Infinity/);
   expect(html.match(/Sin datos para los filtros seleccionados/g)).toHaveLength(2);
 });
+
+it("presenta ambas series por IES como porcentajes positivos en orden de riesgo", () => {
+  const html = render({
+    ...demoAnalytics,
+    byInstitution: [
+      { iesId: "1", name: "Universidad del Norte", beneficiaries: 100, highRisk: 5, pendingTracking: 40 },
+      { iesId: "2", name: "Universidad de la Costa", beneficiaries: 50, highRisk: 10, pendingTracking: 6 },
+      { iesId: "3", name: "Instituto Central", beneficiaries: 0, highRisk: 0, pendingTracking: 0 },
+    ],
+  });
+  expect(html).toContain("Universidad de la Costa, 50 estudiantes, riesgo alto 20%, fichas pendientes 12%; Universidad del Norte, 100 estudiantes, riesgo alto 5%, fichas pendientes 40%");
+  expect(html).toContain("Instituto Central, 0 estudiantes, riesgo alto Sin datos, fichas pendientes Sin datos");
+});
