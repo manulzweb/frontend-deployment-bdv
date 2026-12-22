@@ -26,7 +26,6 @@ export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
-  { label: "Fichas de seguimiento", icon: "tracking-records", to: "/seguimientos" },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
 ];
 
@@ -52,9 +51,6 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   }
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
   if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => usuario.permisos.includes(permiso))) return false;
-  // The backend lets the record's author, its reviewer and "reportes:ver" read it; students have their own views.
-  const records: Permiso[] = ["ficha:registrar", "ficha:revisar", "reportes:ver"];
-  if (matchPath("/seguimientos", destino) && (usuario.rol === "ESTUDIANTE" || !records.some((permiso) => usuario.permisos.includes(permiso)))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [

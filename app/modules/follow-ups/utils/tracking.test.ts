@@ -5,7 +5,6 @@ import {
   closureBlockers,
   cutoffFormValues,
   cutoffPayload,
-  cutoffsInline,
   indicatorValueLabel,
   validateCutoff,
   warningText,
@@ -119,14 +118,6 @@ describe("closureBlockers", () => {
 });
 
 describe("display helpers", () => {
-  it("puts the cutoffs on one line and marks drafts", () => {
-    const draft = { ...submitted("c-2", 3.85), status: "DRAFT" as const };
-    expect(cutoffsInline(model().components, [submitted("c-1", 4), draft])).toEqual([
-      { id: "c-1", label: "C1", value: "4", draft: false },
-      { id: "c-2", label: "C2", value: "3,85", draft: true },
-    ]);
-  });
-
   it("translates the backend warnings", () => {
     expect(warningText({ code: "SHARP_GRADE_DROP", message: "x", previousGrade: 4.5, currentGrade: 3.2 }, 1))
       .toBe("La nota bajó de 4,5 a 3,2 frente al corte anterior.");

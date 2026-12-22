@@ -10,17 +10,7 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/seguimientos", "/plan-condonacion", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
-  });
-});
-
-describe("fichas de seguimiento", () => {
-  it("lets the operator, the Administrator and the Supervisor in, not the student", () => {
-    const supervisor = usuarioSchema.parse(meSupervisor);
-    expect(puedeNavegar(operador, "/seguimientos")).toBe(true);
-    expect(puedeNavegar(admin, "/seguimientos")).toBe(true);
-    expect(puedeNavegar(supervisor, "/seguimientos")).toBe(true);
-    expect(puedeNavegar(estudiante, "/seguimientos")).toBe(false);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 

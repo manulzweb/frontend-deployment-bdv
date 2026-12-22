@@ -22,11 +22,6 @@ export function formatGrade(value: number, decimals: number): string {
   return value.toLocaleString("es-CO", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
-/** A grade when the model's decimals are unknown (list rows): up to two decimals, "3,85". */
-export function formatLooseGrade(value: number): string {
-  return value.toLocaleString("es-CO", { maximumFractionDigits: 2 });
-}
-
 /** Today in Colombia (`America/Bogota`) as `YYYY-MM-DD`. */
 export function todayInBogota(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(now);
@@ -214,24 +209,6 @@ export function cutoffPayload(values: CutoffFormValues, model: TrackingGradingMo
     notGradedReason: values.notGraded ? values.notGradedReason.trim() : null,
     notes: values.notes.trim() || null,
   };
-}
-
-/** "3,8 · 4,1 · —": the cutoffs of a row on one line (functional design, F12 risk report). */
-export function cutoffsInline(
-  components: readonly TrackingComponent[],
-  cutoffs: readonly CutoffGrade[],
-): Array<{ id: string; label: string; value: string; draft: boolean }> {
-  const cutoffModel = components.length > 1;
-  return sortedComponents(components).map((component) => {
-    const cutoff = cutoffs.find((item) => item.componentId === component.id);
-    const value = cutoff ? cutoffValue(cutoff) : null;
-    return {
-      id: component.id,
-      label: cutoffModel ? `C${component.position}` : "Nota",
-      value: cutoff?.notGraded ? "Sin nota" : value === null ? "—" : formatLooseGrade(value),
-      draft: cutoff?.status === "DRAFT",
-    };
-  });
 }
 
 /** Display text of an indicator value: "Medio", "4 de 5"; legacy rows show what was stored. */
