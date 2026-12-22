@@ -29,7 +29,7 @@ export default function Protected() {
 
   if (!ready) return (
     <main className="grid min-h-dvh place-content-center justify-items-center gap-4 bg-canvas" role="status">
-      <img src="/dashboard/barranquilla.svg" alt="" className="h-12 w-auto opacity-90 dark:brightness-0 dark:invert" />
+      <img src="/dashboard/barranquilla.svg" alt="" className="h-12 w-auto opacity-90" />
       <span className="size-6 animate-spin rounded-full border-2 border-line-strong border-t-accent motion-reduce:animate-none" aria-hidden />
       <span className="text-[15px] text-muted">Verificando sesión…</span>
     </main>

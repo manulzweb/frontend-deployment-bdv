@@ -36,6 +36,7 @@ import {
 import { StudentEditForm } from "./StudentEditForm";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
+import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
 import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
 
 interface StudentDetailDrawerProps {
@@ -351,6 +352,10 @@ function LoadedDetail({
                     />
                   </div>
                 )}
+                <AcademicResultsSection
+                  beneficiaryId={student.id}
+                  titleClassName={sectionTitle}
+                />
                 <section>
                   <h3 className={sectionTitle}>
                     Nivel de riesgo por dimensión
