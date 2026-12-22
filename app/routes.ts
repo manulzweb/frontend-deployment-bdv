@@ -14,6 +14,7 @@ export default [
       route("beneficiarios/cargar-excel", "routes/beneficiary-import.tsx"),
       route("estudiantes", "routes/students.tsx"),
       route("plan-condonacion", "routes/condonation-plans.tsx"),
+      route("cierres", "routes/closures.tsx"),
       route("usuarios", "routes/users.tsx"),
       route("instituciones", "layouts/institutions-layout.tsx", [
         index("routes/institutions.tsx"),
