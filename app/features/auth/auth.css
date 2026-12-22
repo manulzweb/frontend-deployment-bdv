@@ -390,3 +390,9 @@
 .access.access-centered :is(a.text-link, .login-help a, .secondary-link a):hover { color: #00583b; }
 /* Keys on white: the light surface and hairline the light theme already uses. */
 .access-centered .help-shortcuts kbd { background: #f3f6f8; border: 1px solid #dbe2e6; }
+/* Password strength on white: visible track, and colors dark enough to read. */
+.access-centered .strength-meter { background: #dbe2e6; }
+.access-centered .strength-meter span { background: #dc2626; }
+.access-centered .strength-meter span[data-score="3"] { background: #b45309; }
+.access-centered .strength-meter span:is([data-score="4"], [data-score="5"]) { background: var(--a-accent); }
+.access-centered .password-rules li[data-valid="true"] { color: var(--a-accent); }
