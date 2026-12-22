@@ -31,14 +31,3 @@ export const demoAnalytics: DashboardAnalytics = {
   },
   plans: { total: 180, inProgress: 114, pendingReview: 42 },
 };
-
-export const demoDetails = {
-  reports: 76, english: 84.5, interviews: 62,
-  cases: [
-    ["Estudiante 01", "Litoral", "Asistencia", "↑ Sube", 18, "Contactar"],
-    ["Estudiante 02", "Horizonte", "Notas", "→ Igual", 13, "Tutoría"],
-    ["Estudiante 03", "Sierra", "Bienestar", "↓ Baja", 9, "Entrevista"],
-    ["Estudiante 04", "Río", "Inglés", "↑ Sube", 5, "Refuerzo"],
-  ],
-  evidence: 96, proposals: 34,
-};

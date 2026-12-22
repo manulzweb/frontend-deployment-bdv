@@ -1,4 +1,3 @@
-import type { demoDetails } from "./dashboardDemo";
 import { DistributionDoughnut } from "./charts";
 import { CalculationHelp } from "./CalculationHelp";
 import { PendingPlansModal } from "./PendingPlansModal";
@@ -125,13 +124,7 @@ function Panel({
   );
 }
 
-export function AnalyticsPanels({
-  data,
-  preview,
-}: {
-  data: DashboardAnalytics;
-  preview?: typeof demoDetails;
-}) {
+export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
   const { beneficiaries, risk, tracking, plans } = data;
   const [pendingOpen, setPendingOpen] = useState(false);
   const total = beneficiaries.total;
@@ -254,17 +247,17 @@ export function AnalyticsPanels({
             [
               "Autorreportes",
               "Cobertura del periodo",
-              preview?.reports ?? null,
+              null,
             ],
             [
               "Inglés",
               "Aprobación · población aplicable",
-              preview?.english ?? null,
+              null,
             ],
             [
               "Entrevistas",
               "Cobertura por rol · fase 2",
-              preview?.interviews ?? null,
+              null,
             ],
           ] as const
         ).map(([label, detail, value], i) => (
@@ -283,44 +276,10 @@ export function AnalyticsPanels({
         subtitle={
           risk.high + " casos de riesgo alto · ordenados por antigüedad"
         }
-        action={preview ? "Ver alcance de la muestra" : "Ver todos los casos"}
-        detail={
-          preview
-            ? "Se muestran cuatro ejemplos ficticios de los casos de riesgo alto."
-            : "El resumen disponible contiene conteos por institución. El detalle individual por antigüedad aún no está disponible."
-        }
+        action="Ver todos los casos"
+        detail="El resumen disponible contiene conteos por institución. El detalle individual por antigüedad aún no está disponible."
       >
-        <div className="grid gap-2.5 sm:hidden">
-          {preview ? (
-            preview.cases.map(
-              ([student, ies, reason, trend, days, action]) => (
-                <article
-                  key={student}
-                  className="grid gap-1.5 rounded-xl border border-line bg-surface-2 p-3 text-[13px]"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <b className="block text-ink">{student}</b>
-                      <small className="text-muted">{ies}</small>
-                    </div>
-                    <span className="shrink-0 text-xs font-medium text-muted">
-                      {days}
-                    </span>
-                  </div>
-                  <p className="m-0 text-ink">{reason}</p>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                    <span>{trend}</span>
-                    <span className="font-medium text-ink">{action}</span>
-                  </div>
-                </article>
-              ),
-            )
-          ) : (
-            <p className="m-0 py-2 text-[13px] text-muted">
-              Sin datos individuales para estos filtros.
-            </p>
-          )}
-        </div>
+        <p className="sm:hidden">Sin datos individuales para estos filtros.</p>
         <div className="hidden overflow-x-auto sm:block">
           <table className="min-w-[480px]">
             <thead>
@@ -337,26 +296,9 @@ export function AnalyticsPanels({
               </tr>
             </thead>
             <tbody>
-              {preview ? (
-                preview.cases.map(
-                  ([student, ies, reason, trend, days, action]) => (
-                    <tr key={student}>
-                      <td>
-                        <b>{student}</b>
-                        <small>{ies}</small>
-                      </td>
-                      <td>{reason}</td>
-                      <td>{trend}</td>
-                      <td>{days}</td>
-                      <td>{action}</td>
-                    </tr>
-                  ),
-                )
-              ) : (
-                <tr>
-                  <td colSpan={5}>Sin datos individuales para estos filtros.</td>
-                </tr>
-              )}
+              <tr>
+                <td colSpan={5}>Sin datos individuales para estos filtros.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -366,8 +308,7 @@ export function AnalyticsPanels({
         help="Cada segmento representa los planes de ese estado divididos entre todos los planes del periodo. «Otros estados» agrupa los planes que no están en ejecución ni por revisar."
         subtitle={plans.total + " planes del periodo"}
         action="Revisar planes pendientes"
-        onAction={preview ? undefined : () => setPendingOpen(true)}
-        detail="Vista de demostración: los planes por revisar se listan con datos reales."
+        onAction={() => setPendingOpen(true)}
       >
         <Distribution
           total={plans.total}
@@ -378,11 +319,7 @@ export function AnalyticsPanels({
             { key: "other", label: "Otros estados", value: Math.max(0, plans.total - plans.inProgress - plans.pendingReview), color: "--chart-6" },
           ]}
         />
-        <p>
-          {preview
-            ? `${preview.evidence} evidencias · ${preview.proposals} propuestas`
-            : "Evidencias y propuestas · Sin datos"}
-        </p>
+        <p>Evidencias y propuestas · Sin datos</p>
       </Panel>
       {pendingOpen && <PendingPlansModal onClose={() => setPendingOpen(false)} />}
     </div>

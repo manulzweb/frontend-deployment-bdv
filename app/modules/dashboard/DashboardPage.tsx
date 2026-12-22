@@ -1,4 +1,3 @@
-import { demoAnalytics, demoDetails } from "./dashboardDemo";
 import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -80,12 +79,11 @@ export function DashboardPage() {
 
   const period = periods.data ? currentPeriod(periods.data) : null;
   const periodId = period?.id;
-  const [demo, setDemo] = useState(false);
   const waitingForPeriod = periods.loading && !periods.data;
   const live = useBlock<DashboardAnalytics>(useCallback(
     (force) => loadCachedDashboardAnalytics({ iesId, periodId }, force), [iesId, periodId],
   ), !waitingForPeriod);
-  const analytics = demo ? { ...live, data: demoAnalytics, loading: false, error: undefined } : { ...live, loading: waitingForPeriod || live.loading || (!live.data && !live.error) };
+  const analytics = { ...live, loading: waitingForPeriod || live.loading || (!live.data && !live.error) };
   const moderateRisk = analytics.data?.risk.byLevel.MODERATE ?? analytics.data?.risk.byLevel.MEDIUM ?? 0;
   const deadlines = periods.data ? upcomingDeadlines(periods.data, 45) : [];
 
@@ -99,25 +97,16 @@ export function DashboardPage() {
   return (
     <div className="dashboard-view">
       <h1 className="sr-only">Inicio</h1>
-      {import.meta.env.DEV && (
-        <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
-          {demo && <span role="status" className="font-semibold text-ink">Datos simulados · Solo indicadores y gráficas</span>}
-          <button type="button" className="rounded-xl bg-primary-soft px-4 font-semibold text-ink"
-            onClick={() => setDemo(!demo)}>
-            {demo ? "Volver a datos reales" : "Ver datos simulados"}
-          </button>
-        </div>
-      )}
       {analytics.error ? <ErrorState message="No se pudieron cargar los indicadores del programa." onRetry={analytics.retry} /> : analytics.loading ? <section role="status" aria-label="Cargando indicadores" className="dashboard-kpis">{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-40 rounded-xl" />)}</section> : <><section className="dashboard-kpis" aria-label="Indicadores del programa">
-        <DashboardKpi icon={Users} title="Estudiantes activos" help="Cuenta solo a los beneficiarios con estado activo en las instituciones que puedes consultar." value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={demo ? undefined : () => navigate("/beneficiarios")} />
+        <DashboardKpi icon={Users} title="Estudiantes activos" help="Cuenta solo a los beneficiarios con estado activo en las instituciones que puedes consultar." value={analytics.data ? nf.format(analytics.data.beneficiaries.active) : null} detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`} tone="green" loading={analytics.loading} onClick={() => navigate("/beneficiarios")} />
         <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" help="Se divide el número de fichas cerradas entre el total de fichas del periodo y se multiplica por 100. Las demás fichas quedan pendientes." value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
         <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" help="Cuenta a los estudiantes cuya última evaluación general del periodo indica riesgo alto. El porcentaje se calcula sobre todos los beneficiarios, incluidos quienes aún no tienen evaluación." value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
-        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} onClick={demo || !puedeNavegar(usuario, "/plan-condonacion") ? undefined : () => navigate(usuario?.permisos.includes("plan:aprobar") ? "/plan-condonacion?estado=IN_REVIEW" : "/plan-condonacion")} />
+        <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} onClick={!puedeNavegar(usuario, "/plan-condonacion") ? undefined : () => navigate(usuario?.permisos.includes("plan:aprobar") ? "/plan-condonacion?estado=IN_REVIEW" : "/plan-condonacion")} />
         <DashboardKpi icon={GraduationCap} title="Total beneficiarios" help="Suma los beneficiarios de todos los estados y convocatorias de las instituciones que puedes consultar. Incluye a los estudiantes activos." value={analytics.data ? nf.format(analytics.data.beneficiaries.total) : null} detail="Todos los estados y convocatorias" tone="teal" />
       </section>
       
 
-      {analytics.data && <AnalyticsPanels data={analytics.data} preview={demo ? demoDetails : undefined} />}
+      {analytics.data && <AnalyticsPanels data={analytics.data} />}
       </>}<div className="dashboard-panels dashboard-panels-bottom">
         <div className="grid gap-5">
           {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periods?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periods?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}

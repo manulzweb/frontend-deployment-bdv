@@ -558,37 +558,38 @@
   padding-top: 8px;
 }
 
-/* Compact sticky bar: masks scrolled content behind the dock with the canvas background. */
-.app-header-dock {
+/* Compact sticky bar: the large title collapses into it while scrolling. */
+.app-header {
   position: sticky;
   top: 0;
   z-index: 30;
-  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0
-    calc(-1 * max(16px, env(safe-area-inset-left)));
-  padding: calc(8px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 8px
-    max(16px, env(safe-area-inset-left));
-  background: var(--canvas);
+  padding-top: 8px;
+  margin-bottom: 8px;
+  overflow: clip;
 }
-.app-header {
+.app-header-bar {
   border-radius: 22px;
   background: var(--surface);
   border: 1px solid var(--line);
-  padding: 4px 16px;
-  box-shadow: var(--specular), var(--shadow-ambient);
+  padding: calc(4px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 4px
+    max(16px, env(safe-area-inset-left));
+  /* Cover only the gap and corners outside the glass, clipped by the header. */
+  box-shadow: 0 0 0 24px var(--canvas);
   transition:
     background-color 240ms ease,
     box-shadow 240ms ease;
 }
-.app-header-dock[data-scrolled="true"] .app-header {
-  box-shadow: var(--specular), var(--shadow-float);
+.app-header[data-scrolled="true"] .app-header-bar {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 0.5px 0 var(--line-strong), 0 0 0 24px var(--canvas);
 }
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not (prefers-reduced-transparency: reduce) {
-    .app-header-dock[data-scrolled="true"] .app-header {
-      background: color-mix(in srgb, var(--surface) 62%, transparent);
-      -webkit-backdrop-filter: blur(16px) saturate(180%);
-      backdrop-filter: blur(16px) saturate(180%);
-    }
+@media (prefers-reduced-transparency: reduce) {
+  .app-header[data-scrolled="true"] .app-header-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -616,9 +617,8 @@
 
 @media (min-width: 1024px) {
   .shell {
-    --sidebar-w: 228px;
     display: grid;
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-w, 248px) minmax(0, 1fr);
     transition: grid-template-columns 320ms var(--ease-out);
   }
   .shell[data-collapsed="true"] {
@@ -638,37 +638,18 @@
     display: none;
   }
   .shell-main {
-    padding: 0 20px 64px;
-  }
-  .app-header-dock {
-    margin: 0 -20px;
-    padding: 12px 20px 6px;
+    padding: 0 32px 64px;
   }
   .app-header {
-    margin: 0 auto;
+    padding-top: 12px;
+    margin: 0 auto 6px;
     width: min(100%, 1240px);
+  }
+  .app-header-bar {
     padding: 5px 14px;
   }
 }
-@media (min-width: 1280px) {
-  .shell {
-    --sidebar-w: 248px;
-  }
-  .shell-main {
-    padding: 0 32px 64px;
-  }
-  .app-header-dock {
-    margin: 0 -32px;
-    padding: 12px 32px 6px;
-  }
-}
-@media (min-width: 1536px) {
-  .page,
-  .app-header {
-    width: min(100%, 1360px);
-  }
-}
-@media (min-width: 1720px) {
+@media (min-width: 1920px) {
   .page,
   .app-header {
     width: min(100%, 1440px);
@@ -1461,12 +1442,12 @@ body:has(dialog[open]) {
   .analysis-panel:nth-child(2) {
     grid-column: span 5;
   }
-  .analysis-panel:nth-child(5) {
-    grid-column: span 7;
-  }
-  .analysis-panel:nth-child(6) {
-    grid-column: span 5;
-  }
+}
+.analysis-panel:nth-child(5) {
+  grid-column: span 7;
+}
+.analysis-panel:nth-child(6) {
+  grid-column: span 5;
 }
 .analysis-panel h2 {
   font-size: 19px;
@@ -1501,6 +1482,11 @@ body:has(dialog[open]) {
 }
 .analysis-panel > :is(button, a):hover {
   text-decoration: underline;
+}
+@container (width > 900px) {
+  .analysis-panel > :is(button, a) {
+    min-height: 32px;
+  }
 }
 .analysis-panel table {
   width: 100%;

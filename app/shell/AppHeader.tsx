@@ -7,10 +7,7 @@ import { AccountMenu } from "./AccountMenu";
 import { NotificationCenter } from "./NotificationCenter";
 import { breadcrumbsFor } from "./navigation";
 
-/**
- * Sticky bar: transparent over the large page title, turning to glass with a compact title once
- * the page scrolls (iOS large-title behavior). Breadcrumbs on desktop, brand on phones.
- */
+/** Keep the navigation visible and cover the content scrolling behind its rounded corners. */
 export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { pathname } = useLocation();
   const crumbs = breadcrumbsFor(pathname);
@@ -24,8 +21,8 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const title = crumbs.at(-1)?.label ?? "Beca de tu Vida";
 
   return (
-    <header className="app-header-dock" data-scrolled={scrolled}>
-      <div className="app-header flex min-h-11 items-center gap-2">
+    <header className="app-header" data-scrolled={scrolled}>
+      <div className="app-header-bar flex min-h-11 items-center gap-2">
         <div className="relative flex min-w-0 flex-1 items-center">
           {/* Phones: city mark until the page scrolls, then the compact page title. */}
           <AnimatePresence initial={false} mode="popLayout">
