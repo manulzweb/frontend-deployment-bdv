@@ -1294,10 +1294,6 @@ body:has(dialog[open]) {
   color: #805300;
   background: #fff3d9;
 }
-.dashboard-tone-teal {
-  color: #148b8d;
-  background: #e2f5f4;
-}
 .dashboard-kpi-copy {
   display: grid;
   grid-template-rows: 1fr auto auto;
@@ -1368,9 +1364,41 @@ body:has(dialog[open]) {
   background: #fff3d9;
   color: #805300;
 }
-.dashboard-badge-teal {
-  background: #e2f5f4;
-  color: #148b8d;
+.dashboard-semester {
+  border: 0;
+  box-shadow: 0 4px 10px rgb(0 28 51 / 18%), 0 1px 3px rgb(0 28 51 / 12%);
+  background: linear-gradient(
+    142deg,
+    #02100c,
+    #064e3b 35%,
+    #047857 65%,
+    var(--color-brand-institutional)
+  );
+}
+.dashboard-semester-progress {
+  display: block;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 25%);
+}
+.dashboard-semester-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: white;
+}
+.dashboard-semester .dashboard-kpi-copy > * {
+  color: white;
+  overflow-wrap: anywhere;
+}
+.dashboard-semester .dashboard-kpi-icon,
+.dashboard-semester .dashboard-kpi-badge {
+  color: white;
+  background: rgb(255 255 255 / 13%);
+  border: 0;
+  box-shadow: none;
 }
 .dashboard-panels {
   display: grid;
@@ -1713,12 +1741,9 @@ body:has(dialog[open]) {
 [data-tone="neutral"] {
   --tone: var(--tone-slate);
 }
+.dashboard-badge-green,
 .dashboard-tone-green {
   --tone: var(--tone-blue);
-}
-.dashboard-tone-teal,
-.dashboard-badge-teal {
-  --tone: var(--tone-teal);
 }
 .analysis-dims > div:nth-child(1) {
   --tone: var(--tone-blue);
