@@ -135,7 +135,7 @@ const FIELD_LABELS: Record<string, string> = {
   filters: "Filtros",
   rows: "Filas",
   event: "Evento",
-  // Condonation plans: `objectives` holds the observations the operator writes.
+  // Condonation plans: entries saved before `objectives` was renamed to `observations`.
   objectives: "Observaciones",
   modality: "Modalidad",
   activities: "Actividades",

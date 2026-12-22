@@ -148,7 +148,7 @@ function VersionCard({ version, previous, current, submitter, names }: {
               transition={unfold}>
             <dl id={contentId} className="mt-2 grid gap-x-5 gap-y-2.5 rounded-[12px] bg-surface-2 px-3.5 py-3 sm:grid-cols-2">
               {versionFields(version.content, names).map(({ label, value }) => (
-                <div key={label} className={`min-w-0 ${label === "Actividades" || label === "Observaciones" || label === "Descripción" ? "sm:col-span-2" : ""}`}>
+                <div key={label} className={`min-w-0 ${label === "Actividades" || label === "Observaciones" ? "sm:col-span-2" : ""}`}>
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd className="mt-0.5 text-sm font-medium whitespace-pre-line [overflow-wrap:anywhere]">{value}</dd>
                 </div>

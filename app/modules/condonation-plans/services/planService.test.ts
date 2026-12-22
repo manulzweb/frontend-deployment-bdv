@@ -7,7 +7,7 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 /** A plan as `GET /api/v1/condonation-plans` returns it (`planSummaryResponseSchema`). */
 const plan = (id: string, status = "IN_REVIEW") => ({
   id, iesId: "ies-1", beneficiaryId: `ben-${id}`, periodId: "per-1", modality: "Voluntariado", year: 2026,
-  objectives: "Apoyar", description: null, durationValue: 12, durationUnit: "WEEKS", intensityHours: 80,
+  observations: "Apoyar", durationValue: 12, durationUnit: "WEEKS", intensityHours: 80,
   startDate: "2026-04-06", endDate: "2026-06-04", status, isLocked: true, reviewNotes: null, version: 1,
   rejectionCount: 0, trafficLight: null, createdById: "u-1", approvedById: null, approvedAt: null,
   createdAt: "2026-04-01T13:00:00.000Z", updatedAt: "2026-04-01T13:00:00.000Z",
@@ -73,6 +73,11 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     expect(found.progress.completionPercentage).toBe(25);
     expect(found.evidenceCounts.ACCEPTED).toBe(2);
     expect(urls).toEqual(["/condonation-plans/a"]);
+  });
+
+  it("reads a plan without observations", async () => {
+    backend([{ ...detail, observations: null }]);
+    expect((await (await loadService()).getById("a")).observations).toBeNull();
   });
 
   it("corrects the plan with PATCH and returns the updated detail", async () => {
@@ -170,7 +175,7 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     const version = {
       id: "v-2", version: 2, status: "APPROVED", comment: "Completo", submittedById: "u-1", submittedAt: "2026-12-21T14:44:00.000Z",
       content: {
-        periodId: "per-1", modality: "Voluntariado", year: 2026, objectives: "Apoyar", description: null, durationValue: 28,
+        periodId: "per-1", modality: "Voluntariado", year: 2026, observations: "Apoyar", durationValue: 28,
         durationUnit: "HOURS", intensityHours: 28, startDate: "2026-12-21", endDate: "2026-12-31",
         activities: [{ catalogItemId: "c-1", description: null, committedHours: 28 }],
       },

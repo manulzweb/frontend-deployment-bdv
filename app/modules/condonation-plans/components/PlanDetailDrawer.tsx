@@ -18,6 +18,7 @@ import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { catalogLabel } from "../constants/catalog";
 import { durationLabel, planDate, PLAN_STATUS_BADGES, TRAFFIC_LIGHT_LABELS } from "../constants/status";
+import { NO_OBSERVATIONS } from "../utils/observations";
 import {
   EVALUATION_RESULTS, planService, type CatalogItem, type CondonationPlan, type CondonationPlanDetail, type EvaluationResult,
   type PlanStatus, type ReviewDecision,
@@ -279,7 +280,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
 
           <section aria-label="Observaciones" className="border-t border-line pt-3">
             <h3 className={sectionTitle}>Observaciones</h3>
-            <p className="mt-2 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{plan.objectives || "Sin observaciones."}</p>
+            <p className="mt-2 text-sm whitespace-pre-line [overflow-wrap:anywhere]">{plan.observations || NO_OBSERVATIONS}</p>
           </section>
 
           <DetailGroup title="Evidencias" columns={3} rows={[
