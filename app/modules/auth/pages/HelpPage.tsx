@@ -12,7 +12,8 @@ const SHORTCUTS = [
 /** Access help that works without a session: no invented contact data, only real paths. */
 export function HelpPage() {
   return (
-    <AuthLayout title="Necesitas ayuda?" description="Respuestas rápidas para ingresar y usar la plataforma.">
+    // Same centered light layout as Login: no illustration, one column.
+    <AuthLayout centered title="Necesitas ayuda?" description="Respuestas rápidas para ingresar y usar la plataforma.">
       <div className="login-form grid gap-5">
         <section>
           <h2 className="help-title">No puedo ingresar</h2>
