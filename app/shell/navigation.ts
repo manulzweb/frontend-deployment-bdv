@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
+  BadgeCheck, Building2, CalendarRange, ClipboardCheck, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -36,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Instituciones", short: "IES", to: "/instituciones", icon: Building2, keywords: ["ies", "universidades", "programas"] },
       { label: "Plantilla de modelo", short: "Plantillas", to: "/modelos", icon: SlidersHorizontal, keywords: ["notas", "cortes", "pesos", "escala"] },
       { label: "Periodos académicos", short: "Periodos", to: "/periods", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
+      { label: "Cierre de fichas", short: "Cierres", to: "/cierres", icon: ClipboardCheck, keywords: ["fichas", "seguimiento", "aprobar", "devolver", "cortes"] },
     ],
   },
   {
