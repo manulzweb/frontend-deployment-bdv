@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ChevronRight,
   FilePlus2,
+  HeartPulse,
   PencilLine,
   X,
 } from "lucide-react";
@@ -36,7 +37,8 @@ import {
 import { StudentEditForm } from "./StudentEditForm";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
-import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
+import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
+import { useUsuario } from "~/features/auth/session";
 
 interface StudentDetailDrawerProps {
   isOpen: boolean;
@@ -227,7 +229,18 @@ function LoadedDetail({
   setBusy: (busy: boolean) => void;
   onSaved: (student: Student) => void;
 }) {
-  const [followUpOpen, setFollowUpOpen] = useState(false);
+  // The section stays set while the modal closes, so its title does not change during the exit animation.
+  const [section, setSection] = useState<TrackingSection>("academic");
+  const [recordOpen, setRecordOpen] = useState(false);
+  const openSection = (next: TrackingSection) => {
+    setSection(next);
+    setRecordOpen(true);
+  };
+  const me = useUsuario();
+  // The operator fills the record, the Administrator reviews it; the backend also lets "reportes:ver" read it.
+  const canOpenRecord = !!me && me.rol !== "ESTUDIANTE" &&
+    (["ficha:registrar", "ficha:revisar", "reportes:ver"] as const).some((permiso) => me.permisos.includes(permiso));
+  const canSeeWellbeing = canOpenRecord && me.permisos.includes("bienestar:ver");
   const { programName } = usePrograms(student.iesId);
   const [period, setPeriod] = useState("…");
   useEffect(() => {
@@ -344,11 +357,26 @@ function LoadedDetail({
                         Este estado es definitivo: no admite más cambios.
                       </p>
                     )}
-                    <ActionRow
-                      icon={<FilePlus2 size={20} aria-hidden />}
-                      label="Nuevo seguimiento individual"
-                      onClick={() => setFollowUpOpen(true)}
-                    />
+                  </div>
+                )}
+                {canOpenRecord && (
+                  <div className={`grid gap-2 ${canSeeWellbeing ? "@min-[460px]:grid-cols-2" : ""}`}>
+                    <div className="list-group">
+                      <ActionRow
+                        icon={<FilePlus2 size={20} aria-hidden />}
+                        label="Ficha de seguimiento"
+                        onClick={() => openSection("academic")}
+                      />
+                    </div>
+                    {canSeeWellbeing && (
+                      <div className="list-group">
+                        <ActionRow
+                          icon={<HeartPulse size={20} aria-hidden />}
+                          label="Proyecto de vida"
+                          onClick={() => openSection("wellbeing")}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
                 <section>
@@ -427,11 +455,13 @@ function LoadedDetail({
         </AnimatePresence>
       </div>
 
-      <FollowUpModal
-        isOpen={followUpOpen}
-        onClose={() => setFollowUpOpen(false)}
-        student={student}
+      <TrackingRecordModal
+        isOpen={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        section={section}
+        beneficiary={student}
         institutionName={institutionName}
+        programName={programName(student.programId)}
       />
     </>
   );

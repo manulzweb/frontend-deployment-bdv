@@ -962,6 +962,10 @@ body:has(dialog[open]) {
   flex-direction: column;
   min-height: 0;
 }
+/* A footer filled by a portal hides while it has nothing to show. */
+.modal-footer:has(> .modal-footer-slot:empty) {
+  display: none;
+}
 .modal-footer {
   position: sticky;
   bottom: 0;
