@@ -129,7 +129,7 @@ export function NotificationCenter() {
         </AnimatePresence>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={10} className="notification-panel popover-surface">
-        <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">
+        <header className="flex items-center justify-between gap-2 px-3 pt-3">
           <h2 className="text-base">Notificaciones</h2>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => void reload()} aria-label="Actualizar notificaciones"
@@ -142,7 +142,7 @@ export function NotificationCenter() {
             </button>
           </div>
         </header>
-        <div className="max-h-[min(70dvh,520px)] overflow-y-auto overscroll-contain px-2 pb-2">
+        <div className="max-h-[min(70dvh,520px)] overflow-y-auto overscroll-contain px-2">
           {state === "error" && (
             <div role="alert" className="m-2 rounded-[16px] bg-danger-soft p-3 text-[14px] text-danger">
               No se pudieron cargar las notificaciones. <button type="button" className="font-semibold underline" onClick={() => void reload()}>Reintentar</button>
@@ -189,7 +189,7 @@ export function NotificationCenter() {
           ))}
         </div>
         <p className="border-t border-line px-4 py-2.5 text-[12px] text-faint">
-          El estado de lectura se guarda solo en este navegador: la API aún no almacena notificaciones.
+          El estado de lectura se guarda solo en este navegador.
         </p>
       </PopoverContent>
     </Popover>

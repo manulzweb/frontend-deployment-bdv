@@ -7,7 +7,7 @@ import { AccountMenu } from "./AccountMenu";
 import { NotificationCenter } from "./NotificationCenter";
 import { breadcrumbsFor } from "./navigation";
 
-/** Keep the navigation visible and cover the content scrolling behind its rounded corners. */
+/** Keep navigation visible while the page scrolls behind the floating mobile header. */
 export function AppHeader({ onSearch }: { onSearch: () => void }) {
   const { pathname } = useLocation();
   const crumbs = breadcrumbsFor(pathname);
