@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { passwordChecks, passwordScore, validPassword, resetPassword } from "~/features/auth/auth";
@@ -27,7 +28,8 @@ export function ResetPasswordPage() {
     catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo cambiar la contraseña."); }
     finally { setBusy(false); }
   }
-  return <AuthLayout title="Cambiar contraseña" description="Crea una contraseña segura para tu cuenta.">
+  // Same centered light layout as Login: no illustration, one column.
+  return <AuthLayout centered title="Cambiar contraseña" description="Crea una contraseña segura para tu cuenta.">
     <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       {!token && <p className="form-error" role="alert">{linkError ? "El enlace de recuperación es inválido, ya fue utilizado o ha expirado. Solicita uno nuevo." : "El enlace de recuperación no es válido."}</p>}
       <PasswordField id="new-password" label="Nueva contraseña" value={password} onChange={setPassword} autoComplete="new-password" />
@@ -42,7 +44,11 @@ export function ResetPasswordPage() {
       </ul>
       <PasswordField id="confirm-password" label="Confirmar contraseña" value={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       {confirmation && password !== confirmation && <p className="form-error" role="alert">Las contraseñas no coinciden.</p>}
-      <button className="submit-button" type="submit" disabled={busy || !token || !validPassword(password) || password !== confirmation}>Cambiar contraseña</button>
+      <button className="submit-button" type="submit" disabled={busy || !token || !validPassword(password) || password !== confirmation}>
+        {busy
+          ? <><LoaderCircle className="spin" size={19} aria-hidden />Guardando…</>
+          : <>Cambiar contraseña<ArrowRight className="submit-arrow" size={19} aria-hidden /></>}
+      </button>
       <BackToLogin />
     </form>
   </AuthLayout>;

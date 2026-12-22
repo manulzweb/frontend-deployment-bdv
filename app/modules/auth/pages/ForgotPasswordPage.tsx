@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { requestPasswordReset } from "~/features/auth/auth";
 import { forgotPasswordFormSchema } from "~/features/auth/schemas";
@@ -23,11 +24,16 @@ export function ForgotPasswordPage() {
     catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo solicitar la recuperación."); }
     finally { setBusy(false); }
   }
-  return <AuthLayout title="Recuperar contraseña" description="Ingresa tu correo institucional para recibir un enlace de recuperación.">
+  // Same centered light layout as Login: no illustration, one column.
+  return <AuthLayout centered title="Recuperar contraseña" description="Ingresa tu correo institucional para recibir un enlace de recuperación.">
     <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       <EmailField value={email} onChange={setEmail} />
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="submit-button" type="submit" disabled={busy}>Enviar correo</button>
+      <button className="submit-button" type="submit" disabled={busy}>
+        {busy
+          ? <><LoaderCircle className="spin" size={19} aria-hidden />Enviando…</>
+          : <>Enviar correo<ArrowRight className="submit-arrow" size={19} aria-hidden /></>}
+      </button>
       <BackToLogin />
     </form>
   </AuthLayout>;
