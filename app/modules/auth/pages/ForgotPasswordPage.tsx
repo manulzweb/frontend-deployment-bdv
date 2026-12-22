@@ -26,7 +26,7 @@ export function ForgotPasswordPage() {
   }
   // Same centered light layout as Login: no illustration, one column.
   return <AuthLayout centered title="Recuperar contraseña" description="Ingresa tu correo institucional para recibir un enlace de recuperación.">
-    <form className="login-form" onSubmit={submit} aria-busy={busy}>
+    <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       <EmailField value={email} onChange={setEmail} />
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="submit-button" type="submit" disabled={busy}>

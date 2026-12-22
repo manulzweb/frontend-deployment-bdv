@@ -1,5 +1,5 @@
 import { useCalendarOptions } from "../utils/useCalendarOptions";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
@@ -8,15 +8,17 @@ import { notifyDataChanged as notify } from "~/shell/data";
 import { Modal } from "~/shared/components/Modal";
 import { BottomSheet } from "~/shared/ui/Sheet";
 import { Button, EmptyState, PageHeader, SearchField, SegmentedControl, Surface } from "~/shared/ui/primitives";
-import { PeriodAction, type Action } from "../components/PeriodAction";
+import type { Action } from "../components/PeriodAction";
 import { Pager, PeriodData } from "../components/PeriodData";
-import { PeriodFormModal } from "../components/PeriodFormModal";
 import { PeriodInstitutions } from "../components/PeriodInstitutions";
 import { PeriodStatusBadge } from "../components/PeriodStatusBadge";
 import { PeriodTable } from "../components/PeriodTable";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, PeriodStatus } from "../types/period.types";
 import { displayWindowName, formatDisplayDate as date } from "../utils/date";
+
+const PeriodAction = lazy(() => import("../components/PeriodAction").then(m => ({ default: m.PeriodAction })));
+const PeriodFormModal = lazy(() => import("../components/PeriodFormModal").then(m => ({ default: m.PeriodFormModal })));
 
 function Detail({ period, close, saved }: {
   period: AcademicPeriod; close: () => void; saved: () => void;
@@ -28,8 +30,8 @@ function Detail({ period, close, saved }: {
   const [action, setAction] = useState<Action>();
   const [pending, setPending] = useState(false);
   const back = () => setView("summary");
-  if (view === "edit" && configure) return <PeriodFormModal period={period} cancel={back} saved={saved} />;
-  if (view === "ies") return <Modal isOpen wide onClose={close} title="Gestión por institución">
+  if (view === "edit" && configure) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><PeriodFormModal period={period} cancel={back} saved={saved} /></Suspense>;
+  if (view === "ies") return <Modal isOpen size="4xl" onClose={close} title="Gestión por institución">
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button variant="secondary" onClick={back}>Volver al periodo</Button>
@@ -43,7 +45,23 @@ function Detail({ period, close, saved }: {
   </Modal>;
 
   return <>
-    <BottomSheet open onOpenChange={open => { if (!open && !action) close(); }} title="Detalle del periodo">
+    <BottomSheet
+      open
+      onOpenChange={open => { if (!open && !action) close(); }}
+      title="Detalle del periodo"
+      footer={
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
+          {(global || user?.alcance.tipo === "IES") &&
+            <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}
+          {configure && <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setView("edit")}>{period.status === "CLOSED" ? "Editar código" : "Editar periodo"}</Button>}
+          {configure && period.status === "SCHEDULED" && <Button className="w-full sm:w-auto" onClick={() => setAction({ type: "open" })}>Abrir periodo</Button>}
+          {global && period.status === "OPEN" && user.permisos.includes("periodo:cierre:aprobar") &&
+            <Button variant="danger" className="w-full sm:w-auto" onClick={() => setAction({ type: "close" })}>Cerrar periodo</Button>}
+          {global && period.status === "CLOSED" && user.permisos.includes("periodo:reabrir") &&
+            <Button className="w-full sm:w-auto" onClick={() => setAction({ type: "reopen" })}>Reabrir periodo</Button>}
+        </div>
+      }
+    >
       <div className="grid gap-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <strong className="break-all text-xl">{period.code}</strong><PeriodStatusBadge status={period.status} />
@@ -61,19 +79,11 @@ function Detail({ period, close, saved }: {
             <span className="tnum text-sm text-muted">{date(w.startDate)} – {date(w.endDate)}</span>
           </div>)}
         </section>}
-        <div className="grid gap-2">
-          {(global || user?.alcance.tipo === "IES") &&
-            <Button variant="secondary" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}
-          {configure && <Button variant="secondary" onClick={() => setView("edit")}>{period.status === "CLOSED" ? "Editar código" : "Editar periodo"}</Button>}
-          {configure && period.status === "SCHEDULED" && <Button onClick={() => setAction({ type: "open" })}>Abrir periodo</Button>}
-          {global && period.status === "OPEN" && user.permisos.includes("periodo:cierre:aprobar") &&
-            <Button variant="danger" onClick={() => setAction({ type: "close" })}>Cerrar periodo</Button>}
-          {global && period.status === "CLOSED" && user.permisos.includes("periodo:reabrir") &&
-            <Button onClick={() => setAction({ type: "reopen" })}>Reabrir periodo</Button>}
-        </div>
       </div>
     </BottomSheet>
-    {action && <PeriodAction action={action} period={period} cancel={() => setAction(undefined)} saved={saved} />}
+    {action && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <PeriodAction action={action} period={period} cancel={() => setAction(undefined)} saved={saved} />
+    </Suspense>}
   </>;
 }
 
@@ -118,7 +128,7 @@ export function PeriodsPage() {
         options={[{ value: "all", label: "Periodos" }, { value: "pending", label: "Pendientes" }]}
         onChange={value => { setPage(1); navigate(value === "pending"); }} />
     </div>}
-    {!pending && <div className="grid gap-3 sm:grid-cols-[1fr_13rem]">
+    {!pending && <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
       <SearchField value={search} onChange={setSearch} label="Buscar por código" placeholder="Buscar por código" maxLength={150} />
       <select className="input" aria-label="Estado del periodo" value={status}
         onChange={e => { setPage(1); setStatus(e.target.value as PeriodStatus | ""); }}>
@@ -130,29 +140,34 @@ export function PeriodsPage() {
       {pending && <h2 className="text-xl font-bold">Solicitudes de cierre pendientes</h2>}
       <PeriodData key={version} load={list}>{({ data, meta }) => <>
         {pending ? <>
-          {data.length > 0 && <label className="grid gap-1">
-            <span className="field-label">Periodo abierto</span>
+          {data.length > 0 && <label className="grid gap-1 sm:max-w-40">
+            <span className="field-label mb-0">Periodo abierto</span>
             <select className="input" value={id || data[0].id} onChange={e => navigate(true, e.target.value)}>
               {id && !data.some(p => p.id === id) && <option value={id}>Periodo del enlace</option>}
               {data.map(p => <option key={p.id} value={p.id}>{p.code}</option>)}
             </select>
           </label>}
           {!data.length && !id && <EmptyState title="No hay periodos abiertos" />}
-          {!id && data.length > 0 && <PeriodInstitutions key={data[0].id} period={data[0]} pending changed={notify} />}
+          {id ? (
+            <PeriodData load={detail}>{period => <>
+              <strong className="break-all">{period.code}</strong>
+              <PeriodInstitutions key={period.id} period={period} pending changed={notify} />
+            </>}</PeriodData>
+          ) : (
+            data.length > 0 && <PeriodInstitutions key={data[0].id} period={data[0]} pending changed={notify} />
+          )}
         </> : data.length ? <PeriodTable periods={data} select={value => navigate(false, value)} /> :
           <EmptyState title="No hay periodos para mostrar" description="Revisa el código o cambia el filtro de estado." />}
         <Pager meta={meta} onChange={next => { setPage(next); if (pending) navigate(true); }} />
       </>}</PeriodData>
-      {pending && id && <PeriodData load={detail}>{period => <>
-        <strong className="break-all">{period.code}</strong>
-        <PeriodInstitutions key={period.id} period={period} pending changed={notify} />
-      </>}</PeriodData>}
     </Surface>
     {!pending && id && <PeriodData key={version} load={detail} dismiss={() => navigate(false)}>{period =>
       <Detail period={period} close={() => navigate(false)} saved={saved} />}
     </PeriodData>}
-    {creating && <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
-      setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
-    }} />}
+    {creating && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+      <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
+        setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
+      }} />
+    </Suspense>}
   </div>;
 }

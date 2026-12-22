@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gradingService } from "~/modules/grading/services/gradingService";
 import { periodService } from "~/modules/periods/services/periodService";
 import { studentTypeLabel } from "~/modules/students/constants/status";
@@ -128,26 +128,39 @@ export function describeUnnamed(entry: AuditEntry): string {
   return "Nombre no disponible";
 }
 
+/** Key of an author's name in the map `useAuthorNames` returns. */
+export const authorKey = (userId: string) => `user:${userId}`;
+
+/** Request of the name of the author of the entry; `null` for system entries and for the signed-in user. */
+export function authorLookup(entry: AuditEntry, myId: string | undefined): NameLookup | null {
+  const { userId } = entry;
+  if (!userId || userId === "system" || userId === myId) return null;
+  return {
+    key: authorKey(userId),
+    load: async () => ({ name: (await userService.get(userId)).name.trim() }),
+    fallback: "—",
+  };
+}
+
 /**
- * Names of the entities in `entries`, by lookup key. Each one is requested once while the page is
- * open. `null` means the name could not be loaded; it is tried again when the list changes.
+ * Names loaded by `lookups`, by key. Each one is requested once while the page is open. `null` means
+ * the name could not be loaded; it is tried again when the lookups change.
  */
-export function useEntityNames(entries: AuditEntry[] | undefined, nameOf: NameOfIes): LoadedEntities {
+function useLookups(lookups: (NameLookup | null)[]): LoadedEntities {
   const [names, setNames] = useState<LoadedEntities>(new Map());
   const known = useRef(new Map<string, LoadedEntity | null>());
 
   useEffect(() => {
     const missing = new Map<string, NameLookup>();
-    for (const entry of entries ?? []) {
-      const lookup = nameLookup(entry, nameOf);
+    for (const lookup of lookups) {
       if (lookup && !known.current.get(lookup.key)) missing.set(lookup.key, lookup);
     }
-    const lookups = [...missing.values()];
-    if (lookups.length === 0) return;
+    const pending = [...missing.values()];
+    if (pending.length === 0) return;
     const controller = new AbortController();
     void (async () => {
-      for (let i = 0; i < lookups.length; i += BATCH_SIZE) {
-        await Promise.all(lookups.slice(i, i + BATCH_SIZE).map(async ({ key, load }) => {
+      for (let i = 0; i < pending.length; i += BATCH_SIZE) {
+        await Promise.all(pending.slice(i, i + BATCH_SIZE).map(async ({ key, load }) => {
           const loaded = await load(controller.signal).then((value) => (value.name ? value : null), () => null);
           if (!controller.signal.aborted) known.current.set(key, loaded);
         }));
@@ -156,7 +169,25 @@ export function useEntityNames(entries: AuditEntry[] | undefined, nameOf: NameOf
       }
     })();
     return () => controller.abort();
-  }, [entries, nameOf]);
+  }, [lookups]);
 
   return names;
+}
+
+/** Names of the entities in `entries`, by lookup key. */
+export function useEntityNames(entries: AuditEntry[] | undefined, nameOf: NameOfIes): LoadedEntities {
+  const lookups = useMemo(() => (entries ?? []).map((entry) => nameLookup(entry, nameOf)), [entries, nameOf]);
+  return useLookups(lookups);
+}
+
+/**
+ * Names of the authors of `entries`, by `authorKey`. Only when `enabled` (the administrator):
+ * the API sends just the author's id, and only the administrator may see every user.
+ */
+export function useAuthorNames(entries: AuditEntry[] | undefined, enabled: boolean, myId: string | undefined): LoadedEntities {
+  const lookups = useMemo(
+    () => (enabled ? (entries ?? []).map((entry) => authorLookup(entry, myId)) : []),
+    [entries, enabled, myId],
+  );
+  return useLookups(lookups);
 }

@@ -10,7 +10,7 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 
@@ -69,4 +69,11 @@ it("permite al supervisor consultar sin importar ni gestionar", () => {
   expect(puedeNavegar(supervisor, "/beneficiarios")).toBe(true);
   expect(puedeNavegar(supervisor, "/beneficiarios/cargar-excel")).toBe(false);
   expect(supervisor.permisos).not.toContain("estudiantes:gestionar");
+});
+
+it("abre los planes de condonación a quien tenga algún permiso de plan", () => {
+  const supervisor = usuarioSchema.parse(meSupervisor);
+  for (const usuario of [admin, supervisor, operador, estudiante]) expect(puedeNavegar(usuario, "/plan-condonacion")).toBe(true);
+  const sinPlanes = { ...operador, permisos: operador.permisos.filter((permiso) => !permiso.startsWith("plan:")) };
+  expect(puedeNavegar(sinPlanes, "/plan-condonacion")).toBe(false);
 });

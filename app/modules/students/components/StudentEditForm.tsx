@@ -56,7 +56,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
     >
       {({ isSubmitting, dirty }) => (
         <Form noValidate className="grid gap-4">
-          <div className="list-group grid gap-4 p-4">
+          <div className="surface grid gap-4 p-4 sm:p-5">
             <FormField name="fullName" label="Nombre completo" autoComplete="name" maxLength={150} />
             <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="email" maxLength={254} />
             <FormField name="phone" label="Teléfono" type="tel" inputMode="tel" autoComplete="tel" maxLength={16}
@@ -71,7 +71,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
             <FormField name="admissionDate" label="Fecha de ingreso" type="date" />
           </div>
           <p className="px-1 text-[13px] text-muted">El documento, la institución, el programa y el semestre no se pueden editar.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : "Guardar cambios"}</Button>
           </div>

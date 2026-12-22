@@ -13,7 +13,7 @@ const SHORTCUTS = [
 export function HelpPage() {
   return (
     // Same centered light layout as Login: no illustration, one column.
-    <AuthLayout centered title="¿Necesitas ayuda?" description="Respuestas rápidas para ingresar y usar la plataforma.">
+    <AuthLayout centered title="Necesitas ayuda?" description="Respuestas rápidas para ingresar y usar la plataforma.">
       <div className="login-form grid gap-5">
         <section>
           <h2 className="help-title">No puedo ingresar</h2>
@@ -24,7 +24,7 @@ export function HelpPage() {
           </ul>
         </section>
         <section>
-          <h2 className="help-title">¿Dónde encuentro una ficha?</h2>
+          <h2 className="help-title">Dónde encuentro una ficha?</h2>
           <ul className="help-list">
             <li>En <Link to="/beneficiarios" className="text-link">Beneficiarios</Link> encontrarás a quienes están activos. Si tienes permiso, puedes registrarlos individualmente, cargar un Excel o cambiar su estado.</li>
             <li>En <Link to="/estudiantes" className="text-link">Estudiantes</Link> puedes consultar las fichas de quienes están inactivos y filtrar por estado. La aplicación no permite reactivarlos.</li>

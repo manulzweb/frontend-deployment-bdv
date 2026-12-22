@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, GraduationCap, House, ScrollText, SlidersHorizontal, UserCog,
+  BadgeCheck, Building2, CalendarRange, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -27,6 +27,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Inicio", to: "/", icon: House, end: true, keywords: ["dashboard", "resumen", "tablero"] },
       { label: "Estudiantes", to: "/estudiantes", icon: GraduationCap, keywords: ["becarios", "directorio"] },
       { label: "Beneficiarios", to: "/beneficiarios", icon: BadgeCheck, keywords: ["registrar", "excel", "importar"] },
+      { label: "Plan de condonación", short: "Plan", to: "/plan-condonacion", icon: Sprout, keywords: ["condonación", "plan", "actividades", "horas"] },
     ],
   },
   {

@@ -28,27 +28,35 @@ export function BottomSheet({ open, onOpenChange, title, description, children, 
   );
 }
 
+const CONFIRM_SIZE_CLASSES = {
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+} as const;
+
 /**
  * Confirmation for sensitive actions. The confirm button shows progress, blocks double submits
  * and the dialog stays open with the server's error if the action fails.
  */
-export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", onConfirm, children }: {
+export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", size = "sm", confirmDisabled = false, onConfirm, children }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode;
-  confirmLabel: string; tone?: "primary" | "danger"; onConfirm: () => Promise<void> | void; children?: ReactNode;
+  confirmLabel: string; tone?: "primary" | "danger"; size?: keyof typeof CONFIRM_SIZE_CLASSES;
+  /** Keeps the confirm button off until the fields in `children` are valid. */
+  confirmDisabled?: boolean;
+  onConfirm: () => Promise<void> | void; children?: ReactNode;
 }) {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!busy) { onOpenChange(next); } }} presentation="auto">
       <DialogBackdrop className="modal-backdrop" />
-      <DialogContent className="modal-surface sm:max-w-sm">
+      <DialogContent className={`modal-surface ${CONFIRM_SIZE_CLASSES[size]}`}>
         <div className="modal-body pt-6 text-center sm:text-left">
           <span aria-hidden className="sheet-grabber modal-grabber mb-3" />
           <DialogTitle className="text-[20px] font-bold text-ink">{title}</DialogTitle>
           {description && <DialogDescription className="mt-2 text-[15px] text-muted">{description}</DialogDescription>}
           {children && <div className="mt-4 text-left">{children}</div>}
           <div className="mt-6 grid gap-2 sm:flex sm:flex-row-reverse">
-            <button type="button" disabled={busy} className={`btn ${tone === "danger" ? "btn-danger" : "btn-primary"} w-full sm:w-auto`}
+            <button type="button" disabled={busy || confirmDisabled} className={`btn ${tone === "danger" ? "btn-danger" : "btn-primary"} w-full sm:w-auto`}
               onClick={async () => {
                 if (submitting.current) return;
                 submitting.current = true;

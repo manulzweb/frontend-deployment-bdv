@@ -55,7 +55,7 @@ export function PeriodAction({ period, action, cancel, saved }: {
     const error = form.touched[name] && form.errors[name];
     const props = { ...form.getFieldProps(name), className: "input min-w-0", disabled: busy, "aria-invalid": !!error };
     return <label className="grid min-w-0 gap-1">
-      <span className="field-label">{title}</span>
+      <span className="field-label mb-0">{title}</span>
       {name === "reason" ? <textarea {...props} rows={3} maxLength={500} /> : <input {...props} type="date" />}
       {error && <span role="alert" className="field-error">{error}</span>}
     </label>;
@@ -95,6 +95,7 @@ export function PeriodAction({ period, action, cancel, saved }: {
 
   return <ConfirmationDialog open onOpenChange={open => { if (!open) cancel(); }}
     title={label} confirmLabel={label} onConfirm={confirm}
+    size={type === "reopen" ? "md" : "sm"}
     tone={type === "close" || type === "reject" ? "danger" : "primary"}
     description={<span className="break-words">{period.code}{row && ` · ${row.name}`}. {description}</span>}>
     <div className="grid gap-3">

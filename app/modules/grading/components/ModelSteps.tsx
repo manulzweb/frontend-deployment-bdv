@@ -79,7 +79,7 @@ export function ParametersStep({ values, update, errorOf, touch, lockedIdentity 
       </Block>
 
       <Block title="Escala de calificación" description="El sistema calcula en esta escala y además en una nota normalizada de 0 a 100.">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="Mínimo" error={errorOf("scaleMin")}>
             {({ id, describedBy, invalid }) => (
               <NumberInput id={id} value={values.scaleMin} readOnly invalid={invalid} aria-describedby={describedBy} />
@@ -192,7 +192,7 @@ export function GradesStep({ values, update, errorOf, touch, trackingRef }: Step
           <AnimatePresence initial={false}>
             {values.components.map((row, index) => (
               <motion.li key={row.key} layout="position" {...reveal}
-                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_120px_auto_auto] sm:items-end">
+                className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 px-4 py-4 ${weighted ? "sm:grid-cols-[minmax(0,1fr)_120px_auto_auto]" : "sm:grid-cols-[minmax(0,1fr)_auto_auto]"}`}>
                 <Field label={`${cutoffs ? "Corte" : "Nota"} ${index + 1}`} error={errorOf(`components.${index}.name`)}>
                   {({ id, describedBy, invalid }) => (
                     <input id={id} className="input" value={row.name} maxLength={100}
@@ -203,7 +203,7 @@ export function GradesStep({ values, update, errorOf, touch, trackingRef }: Step
                 <button type="button" aria-label={`Quitar ${row.name || `${noun} ${index + 1}`}`}
                   disabled={values.components.length <= limits.min}
                   onClick={() => update((current) => ({ components: current.components.filter((item) => item.key !== row.key) }))}
-                  className="mt-7 grid size-11 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger disabled:opacity-30 sm:order-last sm:mt-0">
+                  className="mt-7 grid size-11 place-items-center rounded-full text-muted hover:bg-danger-soft hover:text-danger disabled:opacity-30 sm:order-last">
                   <Trash2 size={18} aria-hidden />
                 </button>
                 {weighted && (
@@ -215,7 +215,7 @@ export function GradesStep({ values, update, errorOf, touch, trackingRef }: Step
                     )}
                   </Field>
                 )}
-                <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
+                <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink sm:mt-7">
                   <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={row.required}
                     onChange={(event) => setRow(index, { required: event.target.checked })} />
                   Obligatorio
@@ -373,7 +373,7 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
           <ul className="list-group">
             <AnimatePresence initial={false}>
               {values.promotionRules.map((rule, index) => (
-                <motion.li key={rule.key} layout="position" {...reveal} className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_auto] sm:items-end">
+                <motion.li key={rule.key} layout="position" {...reveal} className="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_120px_auto] lg:items-start">
                   <IndicatorPicker label="Indicador" value={rule.indicator} error={errorOf(`promotionRules.${index}.indicator`)}
                     onChange={(indicator) => setPromotion(index, { indicator })} onBlur={() => touch(`promotionRules.${index}.indicator`)} />
                   <Field label="Condición">
@@ -389,7 +389,7 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
                         onChange={(event) => setPromotion(index, { value: event.target.value })} onBlur={() => touch(`promotionRules.${index}.value`)} />
                     )}
                   </Field>
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <div className="flex items-center justify-between gap-3 sm:justify-end lg:mt-7">
                     <label className="flex min-h-11 items-center gap-2 text-[15px] text-ink">
                       <input type="checkbox" className="size-5 accent-[var(--accent)]" checked={rule.blocking}
                         onChange={(event) => setPromotion(index, { blocking: event.target.checked })} />
@@ -433,7 +433,7 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
           <ul className="list-group">
             <AnimatePresence initial={false}>
               {values.riskRules.map((rule, index) => (
-                <motion.li key={rule.key} layout="position" {...reveal} className="grid gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_100px_minmax(0,1fr)_96px_auto] lg:items-end">
+                <motion.li key={rule.key} layout="position" {...reveal} className="grid gap-3 px-4 py-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)_100px_minmax(0,1fr)_96px_auto] xl:items-start">
                   <Field label="Dimensión">
                     {({ id }) => (
                       <Select id={id} value={rule.dimension} onChange={(event) => setRisk(index, { dimension: event.target.value as RiskRow["dimension"] })}>
@@ -471,7 +471,7 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
                   </Field>
                   <button type="button" aria-label={`Quitar regla de riesgo ${index + 1}`}
                     onClick={() => update((current) => ({ riskRules: current.riskRules.filter((item) => item.key !== rule.key) }))}
-                    className="grid size-11 place-items-center justify-self-end rounded-full text-muted hover:bg-danger-soft hover:text-danger">
+                    className="grid size-11 place-items-center justify-self-end rounded-full text-muted hover:bg-danger-soft hover:text-danger sm:col-span-2 md:col-span-3 xl:col-span-1 xl:mt-7">
                     <Trash2 size={18} aria-hidden />
                   </button>
                 </motion.li>

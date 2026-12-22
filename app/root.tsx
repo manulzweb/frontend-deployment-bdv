@@ -23,9 +23,6 @@ export const links: Route.LinksFunction = () => [
   { rel: "apple-touch-icon", href: "/imgs/escudo-96.png" },
   { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "stylesheet", href: appStylesheet },
-  // Official MIV typeface, served locally and preloaded so text never swaps after paint.
-  { rel: "preload", href: "/fonts/local/vw-serial-regular.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
-  { rel: "preload", href: "/fonts/local/vw-serial-bold.ttf", as: "font", type: "font/ttf", crossOrigin: "anonymous" },
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -37,7 +34,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             interactive-widget makes the Android keyboard resize the layout so bottom UI reacts to it. */}
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
         {/* Status bar matches the top of the page (the translucent header over the canvas) in each scheme. */}
-        <meta name="theme-color" content="#f3f6f8" />
+        <meta name="theme-color" content="#f4f7f9" />
         <meta name="color-scheme" content="light dark" />
         {/* Resolves Claro / Oscuro / Sistema before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: APPEARANCE_BOOT_SCRIPT }} />

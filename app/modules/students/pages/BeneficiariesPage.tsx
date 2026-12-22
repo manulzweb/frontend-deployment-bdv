@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { FileSpreadsheet, Lock } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
@@ -6,7 +7,8 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { notifyDataChanged } from "~/shell/data";
 import { EmptyState, ErrorState, PageHeader } from "~/shared/ui/primitives";
 import { StudentsPage } from "./StudentsPage";
-import { BeneficiaryForm } from "../components/BeneficiaryForm";
+
+const BeneficiaryForm = lazy(() => import("../components/BeneficiaryForm").then(m => ({ default: m.BeneficiaryForm })));
 
 /** Registration of beneficiaries: one at a time here, many at once with the Excel import. */
 export function BeneficiariesPage() {
@@ -25,7 +27,7 @@ function Registration() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        eyebrow={<Link to="/beneficiarios" className="inline-flex min-h-11 items-center hover:text-ink">Beneficiarios</Link>}
+        eyebrow={<Link to="/beneficiarios" className="inline-block py-1 hover:text-ink">Beneficiarios</Link>}
         title="Registrar beneficiario"
         subtitle="Incorpora a un estudiante al programa de becas. Para varios a la vez, usa la plantilla de Excel."
         actions={canManage && (
@@ -44,18 +46,20 @@ function Registration() {
       ) : (
         <>
           {institutionError && !scopeIesId && <ErrorState message={`No se pudieron cargar las instituciones. ${institutionError}`} />}
-          <BeneficiaryForm
-            institutions={sorted}
-            scopeIesId={scopeIesId}
-            institutionName={nameOf}
-            onSaved={(student) => {
-              notifyDataChanged();
-              toast.success(`${student.fullName} quedó registrado`, {
-                description: "El formulario conserva la institución, el programa y la convocatoria.",
-                action: { label: "Ver ficha", onClick: () => navigate(`/beneficiarios?ver=${encodeURIComponent(student.id)}`) },
-              });
-            }}
-          />
+          <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+            <BeneficiaryForm
+              institutions={sorted}
+              scopeIesId={scopeIesId}
+              institutionName={nameOf}
+              onSaved={(student) => {
+                notifyDataChanged();
+                toast.success(`${student.fullName} quedó registrado`, {
+                  description: "El formulario conserva la institución, el programa y la convocatoria.",
+                  action: { label: "Ver ficha", onClick: () => navigate(`/beneficiarios?ver=${encodeURIComponent(student.id)}`) },
+                });
+              }}
+            />
+          </Suspense>
         </>
       )}
     </div>

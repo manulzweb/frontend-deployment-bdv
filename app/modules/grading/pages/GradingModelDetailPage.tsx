@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
 import { toast } from "sonner";
@@ -8,13 +8,15 @@ import { ApiError } from "~/shared/api/httpClient";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { BottomSheet, ConfirmationDialog } from "~/shared/ui/Sheet";
-import { AssignmentForm } from "../components/AssignmentForm";
-import { ModelWizard, apiProblems } from "../components/ModelWizard";
+import { apiProblems } from "../components/apiProblems";
 import { VersionDetails } from "../components/VersionDetails";
 import { formFromContent, publishIssues } from "../schemas/modelForm";
 import { gradingService } from "../services/gradingService";
 import type { GradingModel, GradingModelVersion } from "../types/grading.types";
 import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
+
+const AssignmentForm = lazy(() => import("../components/AssignmentForm").then(m => ({ default: m.AssignmentForm })));
+const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ default: m.ModelWizard })));
 
 export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const usuario = useUsuario();
@@ -29,6 +31,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const [reloadModel, setReloadModel] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [publishOpen, setPublishOpen] = useState(false);
+  const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
 
   const sortedVersions = model ? [...model.versions].sort((a, b) => b.version - a.version) : [];
@@ -82,9 +85,11 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
   if (editing && version) {
     return (
-      <ModelWizard key={version.id} mode="edit" version={version}
-        onClose={() => setParam("editar", null)}
-        onSaved={(saved) => { setVersion(saved); setParam("editar", null); setReloadModel((value) => value + 1); }} />
+      <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+        <ModelWizard key={version.id} mode="edit" version={version}
+          onClose={() => setParam("editar", null)}
+          onSaved={(saved) => { setVersion(saved); setParam("editar", null); setReloadModel((value) => value + 1); }} />
+      </Suspense>
     );
   }
 
@@ -119,7 +124,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
         <div className="grid gap-3 pt-2 pb-6"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-5 w-1/3" /></div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <nav aria-label="Versiones">
           <h2 className="section-label">Versiones</h2>
           <ul className="list-group">
@@ -171,7 +176,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
 
       {version && isDraft && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
-          title={`¿Publicar la versión ${version.version}?`}
+          title={`Publicar la versión ${version.version}?`}
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
           confirmLabel="Publicar"
           onConfirm={async () => {
@@ -189,15 +194,28 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       )}
 
       {version && model && isPublished && (
-        <BottomSheet open={assignOpen} onOpenChange={setAssignOpen} title="Asignar a una institución"
-          description="La versión rige desde el periodo que elijas, para toda la institución o un programa.">
-          <AssignmentForm
-            versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
-            onCancel={() => setAssignOpen(false)}
-            onAssigned={(assignment) => {
-              setAssignOpen(false);
-              navigate(`/instituciones/${encodeURIComponent(assignment.iesId)}/modelo`);
-            }} />
+        <BottomSheet
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          title="Asignar a una institución"
+          description="La versión rige desde el periodo que elijas, para toda la institución o un programa."
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="submit" form={assignFormId} className="w-full sm:w-auto">Asignar modelo</Button>
+            </div>
+          }>
+          <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+            <AssignmentForm
+              formId={assignFormId}
+              hideActions
+              versions={[{ id: version.id, label: `${model.name} · versión ${version.version}` }]}
+              onCancel={() => setAssignOpen(false)}
+              onAssigned={(assignment) => {
+                setAssignOpen(false);
+                navigate(`/instituciones/${encodeURIComponent(assignment.iesId)}/modelo`);
+              }} />
+          </Suspense>
         </BottomSheet>
       )}
     </div>

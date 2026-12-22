@@ -39,6 +39,14 @@ export async function loadDashboardAnalytics(filters: DashboardFilters = {}, sig
   return dashboardAnalyticsSchema.parse(body);
 }
 
+export function loadCachedDashboardAnalytics(filters: DashboardFilters, force = false) {
+  return cached(
+    `dashboard-analytics:${JSON.stringify(filters)}`,
+    () => loadDashboardAnalytics(filters),
+    force,
+  );
+}
+
 const metaOnly = z.object({ meta: z.object({ total: z.number().int() }) });
 
 /** A one-row page gives the total without downloading records. */

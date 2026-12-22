@@ -1,5 +1,5 @@
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { Form, Formik } from "formik";
 import * as Yup from "yup";
 import { toast } from "sonner";
@@ -16,8 +16,8 @@ import { BeneficiariesLink } from "./ProgramTable";
 export function ProgramDetail({ id, iesId, onClose, onAction }: {
   id: string; iesId: string; onClose: () => void; onAction?: (type: "edit" | "status", program: Program) => void;
 }) {
-  const { data, error, retry } = useResource(useCallback(async () => {
-    const program = await programService.getById(id);
+  const { data, error, retry } = useResource(useCallback(async (signal: AbortSignal) => {
+    const program = await programService.getById(id, signal);
     if (program.iesId !== iesId || program.id !== id) throw new Error();
     return program;
   }, [id, iesId]), "No pudimos consultar el programa.");
@@ -46,6 +46,7 @@ const schema = Yup.object({
 export function ProgramFormModal({ iesId, institutionName, program, onClose, onSaved }: {
   iesId: string; institutionName: string; program: Program | null; onClose: () => void; onSaved: () => void;
 }) {
+  const formId = useId();
   const submitOnce = useSingleSubmission();
   const initialValues: ProgramFormValues = {
     name: program?.name ?? "", durationSemesters: program ? String(program.durationSemesters) : "",
@@ -66,15 +67,22 @@ export function ProgramFormModal({ iesId, institutionName, program, onClose, onS
       }
     })}>
     {({ isSubmitting, dirty }) => <BottomSheet open title={program ? "Editar programa" : "Nuevo programa"}
-      description={<span className="wrap-anywhere">{institutionName}</span>} onOpenChange={open => { if (!open && !isSubmitting) onClose(); }}>
-      <Form className="grid gap-4" noValidate>
+      description={<span className="wrap-anywhere">{institutionName}</span>} onOpenChange={open => { if (!open && !isSubmitting) onClose(); }}
+      footer={
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" className="w-full sm:w-auto" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
+          <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={isSubmitting || !dirty}>
+            {isSubmitting ? "Guardando…" : program ? "Guardar cambios" : "Crear programa"}
+          </Button>
+        </div>
+      }>
+      <Form id={formId} className="grid gap-4" noValidate>
         <FormField name="name" label="Nombre del programa" required />
         <FormField name="durationSemesters" label="Duración en semestres (1 a 20)" type="number" required />
         <FormField name="schedule" label="Jornada" required>
           {PROGRAM_SCHEDULES.map(value => <option key={value} value={value}>{PROGRAM_SCHEDULE_LABELS[value]}</option>)}
         </FormField>
         {program && <FormField name="reason" label="Motivo del cambio (opcional)" />}
-        <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : program ? "Guardar cambios" : "Crear programa"}</Button>
       </Form>
     </BottomSheet>}
   </Formik>;

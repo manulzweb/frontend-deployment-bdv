@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ClipboardList, Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { BottomSheet } from "~/shared/ui/Sheet";
-import { AssignmentForm, type VersionChoice } from "../components/AssignmentForm";
+import type { VersionChoice } from "../components/AssignmentForm";
 import { gradingService } from "../services/gradingService";
 import type { GradingAssignment, GradingModel, PeriodOption, ProgramOption } from "../types/grading.types";
 import { formatDate } from "../utils/labels";
+
+const AssignmentForm = lazy(() => import("../components/AssignmentForm").then(m => ({ default: m.AssignmentForm })));
 
 const PAGE_SIZE = 20;
 
@@ -28,41 +30,53 @@ export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
 
+  const activeRequest = useRef<AbortSignal | null>(null);
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
+    activeRequest.current = signal;
+    setLoadingMore(false);
     setLoading(true);
     setError("");
     setPage(1);
-    Promise.all([gradingService.listAssignments(iesId, 1, PAGE_SIZE), gradingService.listAllModels(), gradingService.listPeriods()])
+    Promise.all([gradingService.listAssignments(iesId, 1, PAGE_SIZE, signal), gradingService.listAllModels(signal), gradingService.listPeriods(signal)])
       .then(async ([first, modelList, periodList]) => {
         // Program names are only needed when an assignment targets a program.
-        const programList = first.data.some((item) => item.programId) ? await gradingService.listPrograms(iesId) : [];
-        if (cancelled) return;
+        const programList = first.data.some((item) => item.programId) ? await gradingService.listPrograms(iesId, signal) : [];
+        if (signal.aborted) return;
         setAssignments(first.data);
         setHasNext(first.meta.hasNext);
         setModels(modelList);
         setPeriods(periodList);
         setPrograms(programList);
       })
-      .catch((cause: unknown) => { if (!cancelled) setError(cause instanceof Error ? cause.message : "No se pudo cargar el historial."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .catch((cause: unknown) => { if (!signal.aborted) setError(cause instanceof Error ? cause.message : "No se pudo cargar el historial."); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [iesId, reload]);
 
   const loadMore = async () => {
+    const signal = activeRequest.current;
+    if (!signal || signal.aborted) return;
     setLoadingMore(true);
     try {
-      const next = await gradingService.listAssignments(iesId, page + 1, PAGE_SIZE);
-      if (next.data.some((item) => item.programId) && programs.length === 0) setPrograms(await gradingService.listPrograms(iesId));
+      const next = await gradingService.listAssignments(iesId, page + 1, PAGE_SIZE, signal);
+      if (next.data.some((item) => item.programId) && programs.length === 0) {
+        const list = await gradingService.listPrograms(iesId, signal);
+        if (signal.aborted) return;
+        setPrograms(list);
+      }
+      if (signal.aborted) return;
       setAssignments((current) => [...current, ...next.data]);
       setHasNext(next.meta.hasNext);
       setPage((value) => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar más asignaciones.");
+      if (!signal.aborted) setError(cause instanceof Error ? cause.message : "No se pudieron cargar más asignaciones.");
     } finally {
-      setLoadingMore(false);
+      if (!signal.aborted) setLoadingMore(false);
     }
   };
 
@@ -163,11 +177,22 @@ export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
       )}
 
       {canConfigure && (
-        <BottomSheet open={assignOpen} onOpenChange={setAssignOpen} title="Nueva asignación"
-          description={`Elige la versión publicada que regirá para ${institutionName}.`}>
-          <AssignmentForm versions={publishedChoices} fixedIesId={iesId}
-            onCancel={() => setAssignOpen(false)}
-            onAssigned={() => { setAssignOpen(false); setReload((value) => value + 1); }} />
+        <BottomSheet
+          open={assignOpen}
+          onOpenChange={setAssignOpen}
+          title="Nueva asignación"
+          description={`Elige la versión publicada que regirá para ${institutionName}.`}
+          footer={
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="submit" form={assignFormId} className="w-full sm:w-auto" disabled={publishedChoices.length === 0}>Asignar modelo</Button>
+            </div>
+          }>
+          <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
+            <AssignmentForm formId={assignFormId} hideActions versions={publishedChoices} fixedIesId={iesId}
+              onCancel={() => setAssignOpen(false)}
+              onAssigned={() => { setAssignOpen(false); setReload((value) => value + 1); }} />
+          </Suspense>
         </BottomSheet>
       )}
     </div>

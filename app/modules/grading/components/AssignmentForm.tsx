@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -25,14 +25,18 @@ function defaultPeriod(periods: PeriodOption[]) {
  * Puts a published version in force for an IES (or one of its programs) from a period.
  * The server closes the previous assignment of the same destination.
  */
-export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, cancelLabel = "Cancelar" }: {
+export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, cancelLabel = "Cancelar", formId, hideActions = false }: {
   /** One fixed version or the list of published versions to choose from. */
   versions: VersionChoice[];
   fixedIesId?: string;
   onAssigned: (assignment: GradingAssignment) => void;
   onCancel?: () => void;
   cancelLabel?: string;
+  formId?: string;
+  hideActions?: boolean;
 }) {
+  const autoId = useId();
+  const resolvedFormId = formId ?? autoId;
   const usuario = useUsuario();
   const scopedIes = usuario?.alcance.tipo === "IES" ? usuario.alcance.iesId : undefined;
   const lockedIes = scopedIes ?? fixedIesId;
@@ -57,32 +61,34 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setLoading(true);
     setLoadError("");
-    Promise.all([gradingService.listPeriods(), lockedIes ? Promise.resolve<Institution[]>([]) : loadInstitutions()])
+    Promise.all([gradingService.listPeriods(signal), lockedIes ? Promise.resolve<Institution[]>([]) : loadInstitutions()])
       .then(([periodList, iesList]) => {
-        if (cancelled) return;
+        if (signal.aborted) return;
         const open = periodList.filter((period) => period.status !== "CLOSED").sort((a, b) => b.startDate.localeCompare(a.startDate));
         setPeriods(open);
         setInstitutions([...iesList].sort((a, b) => a.name.localeCompare(b.name, "es")));
         setPeriodId((current) => current || defaultPeriod(open)?.id || "");
       })
-      .catch((cause: unknown) => { if (!cancelled) setLoadError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .catch((cause: unknown) => { if (!signal.aborted) setLoadError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [lockedIes, reload]);
 
   useEffect(() => {
     if (scope !== "program" || !iesId) return;
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     setProgramsLoading(true);
     setProgramsError("");
-    gradingService.listPrograms(iesId)
-      .then((list) => { if (!cancelled) setPrograms(list.filter((program) => program.active).sort((a, b) => a.name.localeCompare(b.name, "es"))); })
-      .catch((cause: unknown) => { if (!cancelled) setProgramsError(cause instanceof Error ? cause.message : "No se pudieron cargar los programas."); })
-      .finally(() => { if (!cancelled) setProgramsLoading(false); });
-    return () => { cancelled = true; };
+    gradingService.listPrograms(iesId, signal)
+      .then((list) => { if (!signal.aborted) setPrograms(list.filter((program) => program.active).sort((a, b) => a.name.localeCompare(b.name, "es"))); })
+      .catch((cause: unknown) => { if (!signal.aborted) setProgramsError(cause instanceof Error ? cause.message : "No se pudieron cargar los programas."); })
+      .finally(() => { if (!signal.aborted) setProgramsLoading(false); });
+    return () => controller.abort();
   }, [scope, iesId, programsReload]);
 
   const errors = useMemo(() => {
@@ -115,7 +121,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   if (loadError) return <ErrorState message={loadError} onRetry={() => setReload((value) => value + 1)} />;
 
   return (
-    <form noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
+    <form id={resolvedFormId} noValidate className="grid gap-5" onSubmit={(event) => { event.preventDefault(); submit(); }}>
       {versions.length === 1 ? (
         <div>
           <span className="field-label">Versión</span>
@@ -148,7 +154,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
       <div className="grid gap-2">
         <span className="field-label mb-0">Aplica a</span>
         <SegmentedControl label="Aplica a" value={scope}
-          options={[{ value: "ies", label: "Toda la institución" }, { value: "program", label: "Un programa" }]}
+          options={[{ value: "ies", label: "Toda la IES" }, { value: "program", label: "Un programa" }]}
           onChange={(next) => { setScope(next); setProgramId(""); }} />
       </div>
 
@@ -186,15 +192,17 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
         )}
       </Field>
 
-      <div className="grid gap-2 sm:flex sm:flex-row-reverse">
-        <Button type="submit" className="w-full sm:w-auto" disabled={versions.length === 0}>Asignar modelo</Button>
-        {onCancel && <Button variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>{cancelLabel}</Button>}
-      </div>
+      {!hideActions && (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {onCancel && <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>{cancelLabel}</Button>}
+          <Button type="submit" className="w-full sm:w-auto" disabled={versions.length === 0}>Asignar modelo</Button>
+        </div>
+      )}
 
       <ConfirmationDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="¿Asignar este modelo?"
+        title="Asignar este modelo?"
         description={(
           <>
             {version?.label ?? "La versión"} regirá para {scope === "program" ? (program?.name ?? "el programa") : (iesName ?? "la institución")} desde

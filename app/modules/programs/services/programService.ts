@@ -26,8 +26,8 @@ const ENDPOINT = "/programs";
 const byId = (id: string) => `${ENDPOINT}/${encodeURIComponent(id)}`;
 
 export const programService = {
-  async stats(iesId: string) {
-    const body = await httpClient.get<unknown>(`/program-stats?${new URLSearchParams({ iesId })}`);
+  async stats(iesId: string, signal?: AbortSignal) {
+    const body = await httpClient.get<unknown>(`/program-stats?${new URLSearchParams({ iesId })}`, { signal });
     return z.object({
       total: z.number().int(),
       active: z.number().int(),
@@ -36,7 +36,7 @@ export const programService = {
     }).parse(body);
   },
 
-  async getAll(filters?: ProgramFilters) {
+  async getAll(filters?: ProgramFilters, signal?: AbortSignal) {
     const params = new URLSearchParams();
     if (filters?.iesId) params.append("iesId", filters.iesId);
     if (filters?.search?.trim()) params.append("search", filters.search.trim());
@@ -47,7 +47,7 @@ export const programService = {
     params.append("page", String(filters?.page ?? 1));
     params.append("limit", String(filters?.limit ?? 100));
 
-    const body = await httpClient.get<unknown>(`${ENDPOINT}?${params}`);
+    const body = await httpClient.get<unknown>(`${ENDPOINT}?${params}`, { signal });
     return parsePage(programSchema, body, "programas");
   },
 
@@ -60,8 +60,8 @@ export const programService = {
     }
   },
 
-  getById(id: string): Promise<Program> {
-    return httpClient.get<unknown>(byId(id)).then(body => programSchema.parse(body));
+  getById(id: string, signal?: AbortSignal): Promise<Program> {
+    return httpClient.get<unknown>(byId(id), { signal }).then(body => programSchema.parse(body));
   },
 
   create(data: CreateProgramPayload): Promise<Program> {

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { listAuditEntries, listSearchableEntries, matchesName, SEARCH_LIMIT } from "./auditService";
+import { listAuditEntries, listSearchableEntries, matchesName, reasonLabel, SEARCH_LIMIT } from "./auditService";
 
 it("consulta la página solicitada y codifica los filtros de la bitácora", async () => {
   const page = { data: [], meta: { page: 2, limit: 10, total: 10, totalPages: 1, hasPrev: true, hasNext: false } };
@@ -35,4 +35,10 @@ it("compara nombres sin mayúsculas ni tildes", () => {
   expect(matchesName("Andrés Jiménez", " andres ji")).toBe(true);
   expect(matchesName("Universidad Simón Bolívar", "BOLÍVAR")).toBe(true);
   expect(matchesName("Andrés Jiménez", "Daniela")).toBe(false);
+});
+
+it("traduce los motivos que escribe el backend y deja los de los usuarios como están", () => {
+  expect(reasonLabel("First activity execution recorded.")).toBe("Se registró la primera actividad ejecutada del plan.");
+  expect(reasonLabel("Faltan soportes")).toBe("Faltan soportes");
+  expect(reasonLabel("  ", "Sin motivo registrado")).toBe("Sin motivo registrado");
 });

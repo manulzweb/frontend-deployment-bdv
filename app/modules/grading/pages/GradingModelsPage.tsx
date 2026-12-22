@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, SearchField, SegmentedControl, Skeleton, Surface } from "~/shared/ui/primitives";
-import { ModelWizard } from "../components/ModelWizard";
 import { gradingService } from "../services/gradingService";
 import type { GradingModel, ModelType } from "../types/grading.types";
 import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
+
+const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ default: m.ModelWizard })));
 
 const PAGE_SIZE = 20;
 
@@ -54,7 +55,7 @@ export function GradingModelsPage() {
   const openWizard = () => setSearchParams({ nuevo: "1" });
   const closeWizard = () => setSearchParams({}, { replace: false });
 
-  if (creating) return <ModelWizard mode="create" onClose={closeWizard} />;
+  if (creating) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><ModelWizard mode="create" onClose={closeWizard} /></Suspense>;
 
   const filtered = Boolean(debounced || type);
 
@@ -115,7 +116,6 @@ export function GradingModelsPage() {
               <thead>
                 <tr className="border-b border-line text-[13px]">
                   <th scope="col" className="px-5 py-3 font-semibold">Plantilla</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Tipo</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Última versión</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Versiones</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Actualizado</th>
@@ -132,7 +132,6 @@ export function GradingModelsPage() {
                           <span className="block text-[14px] text-muted">{MODEL_TYPE_LABEL[model.modelType]}</span>
                         </Link>
                       </th>
-                      <td className="px-5 py-3 text-[15px]">{MODEL_TYPE_LABEL[model.modelType]}</td>
                       <td className="px-5 py-3 text-[15px]">
                         {latest ? <span className="inline-flex items-center gap-2"><span className="tnum">v{latest.version}</span><StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} /></span> : "—"}
                       </td>
@@ -148,11 +147,11 @@ export function GradingModelsPage() {
       </Surface>
 
       {meta && meta.totalPages > 1 && (
-        <nav aria-label="Paginación" className="flex items-center justify-between gap-3">
+        <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-3">
           <Button variant="secondary" disabled={!meta.hasPrev || loading} onClick={() => setPage((value) => value - 1)}>
             <ChevronLeft size={18} aria-hidden />Anterior
           </Button>
-          <span className="tnum text-[14px] text-muted">Página {page} de {meta.totalPages} · {meta.total} plantillas</span>
+          <span className="tnum order-first w-full text-center text-[14px] text-muted sm:order-none sm:w-auto">Página {page} de {meta.totalPages} · {meta.total} plantillas</span>
           <Button variant="secondary" disabled={!meta.hasNext || loading} onClick={() => setPage((value) => value + 1)}>
             Siguiente<ChevronRight size={18} aria-hidden />
           </Button>

@@ -90,7 +90,7 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
           </fieldset>
           <FormField name="effectiveDate" label="Fecha efectiva" type="date" />
           <ReasonField />
-          <div className="flex flex-wrap gap-2 [&>button]:flex-auto">
+          <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Cambiar estado"}</Button>
           </div>
@@ -99,7 +99,7 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
             open={pending !== null}
             onOpenChange={(open) => { if (!open) setPending(null); }}
             tone="danger"
-            title={pending ? `¿Cambiar a «${STUDENT_STATUS_BADGES[pending.status].label}»?` : "Confirmar cambio"}
+            title={pending ? `Cambiar a «${STUDENT_STATUS_BADGES[pending.status].label}»?` : "Confirmar cambio"}
             description={pending
               ? `${student.fullName} pasará a este estado desde el ${formatCalendarDate(pending.effectiveDate)}. Es un estado definitivo: después no admite más cambios.`
               : undefined}

@@ -30,7 +30,7 @@ export function ResetPasswordPage() {
   }
   // Same centered light layout as Login: no illustration, one column.
   return <AuthLayout centered title="Cambiar contraseña" description="Crea una contraseña segura para tu cuenta.">
-    <form className="login-form" onSubmit={submit} aria-busy={busy}>
+    <form className="login-form" onSubmit={submit} noValidate aria-busy={busy}>
       {!token && <p className="form-error" role="alert">{linkError ? "El enlace de recuperación es inválido, ya fue utilizado o ha expirado. Solicita uno nuevo." : "El enlace de recuperación no es válido."}</p>}
       <PasswordField id="new-password" label="Nueva contraseña" value={password} onChange={setPassword} autoComplete="new-password" />
       <div className="strength-meter" role="meter" aria-label="Seguridad de la contraseña" aria-valuemin={0} aria-valuemax={5} aria-valuenow={score}><span style={{ width: `${score * 20}%` }} data-score={score} /></div>

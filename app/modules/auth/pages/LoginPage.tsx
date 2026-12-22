@@ -44,7 +44,7 @@ export function LoginPage() {
             <input type="checkbox" checked={keepSignedIn} onChange={(event) => setKeepSignedIn(event.target.checked)} />
             <span>Mantener sesión</span>
           </label>
-          <Link to="/forgot-password" className="text-link">¿Olvidaste tu contraseña?</Link>
+          <Link to="/forgot-password" className="text-link">Olvidaste tu contraseña?</Link>
         </div>
 
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -55,7 +55,7 @@ export function LoginPage() {
             : <>Ingresar<ArrowRight className="submit-arrow" size={19} aria-hidden /></>}
         </button>
 
-        <p className="login-help">¿Necesitas ayuda? <Link to="/help" className="text-link">Ver ayuda</Link></p>
+        <p className="login-help">Necesitas ayuda? <Link to="/help" className="text-link">Ver ayuda</Link></p>
       </form>
     </AuthLayout>
   );

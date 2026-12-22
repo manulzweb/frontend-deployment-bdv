@@ -60,7 +60,7 @@ export function SimulatorPanel({ content, modelType }: { content: VersionContent
           </div>
           <div className="list-group">
             {content.components.map((component, index) => (
-              <div key={`${component.name}-${index}`} className={`grid gap-3 px-4 py-3 ${progressMode ? "grid-cols-2" : ""}`}>
+              <div key={`${component.name}-${index}`} className={`grid min-w-0 gap-3 px-4 py-3 ${progressMode ? "grid-cols-1 sm:grid-cols-2 sm:items-end" : ""}`}>
                 {progressMode && (
                   <Field label={`${component.name} · % de avance`} error={result.inputErrors[`progress.${index}`]}>
                     {({ id, describedBy, invalid }) => (
@@ -115,7 +115,7 @@ export function SimulatorPanel({ content, modelType }: { content: VersionContent
           )}
         </div>
 
-        <section aria-live="polite" aria-label="Resultado del simulador" className="grid gap-4 rounded-[22px] bg-surface-2 p-5 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
+        <section aria-live="polite" aria-label="Resultado del simulador" className="grid gap-4 rounded-[22px] border border-line bg-surface-2 p-5 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
           <p className="text-[13px] font-semibold tracking-[.02em] text-muted uppercase">
             {result.kind === "final" ? "Nota final estimada" : result.kind === "estimate" ? "Nota estimada con datos parciales" : "Sin datos"}
           </p>
@@ -170,7 +170,7 @@ export function SimulatorPanel({ content, modelType }: { content: VersionContent
               <p className="text-[15px] font-semibold text-ink">Riesgo por dimensión</p>
               <ul className="grid gap-1.5">
                 {result.risk.map((entry) => (
-                  <li key={entry.dimension} className="flex items-center justify-between gap-3 text-[15px]">
+                  <li key={entry.dimension} className="flex flex-wrap items-center justify-between gap-3 text-[15px]">
                     <span className="text-muted">{DIMENSION_LABEL[entry.dimension]}</span>
                     {entry.level
                       ? <StatusDot tone={RISK_LEVEL_TONE[entry.level]}>{RISK_LEVEL_LABEL[entry.level]}</StatusDot>

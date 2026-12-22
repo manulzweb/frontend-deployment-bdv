@@ -101,19 +101,31 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={() => { if (!busy) onClose(); }} title={editing ? "Editar usuario" : "Nuevo usuario"} description={editing ? "Actualiza los datos de la cuenta. Los cambios quedan registrados en la bitácora." : "La persona recibirá un correo para definir su contraseña."} closeDisabled={busy}>
-      <form onSubmit={submit} noValidate className="grid gap-4">
-        <div>
+    <Modal
+      isOpen={isOpen}
+      onClose={() => { if (!busy) onClose(); }}
+      title={editing ? "Editar usuario" : "Nuevo usuario"}
+      description={editing ? "Actualiza los datos de la cuenta. Los cambios quedan registrados en la bitácora." : "La persona recibirá un correo para definir su contraseña."}
+      closeDisabled={busy}
+      footer={
+        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button type="submit" form="user-form" className="w-full sm:w-auto" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</Button>
+        </div>
+      }
+    >
+      <form id="user-form" onSubmit={submit} noValidate className="grid gap-4">
+        <div className="min-w-0">
           <label htmlFor="user-email" className={label}>Correo</label>
           <input id="user-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={editing || busy} className={input} aria-invalid={!!errors.email} autoComplete="email" />
           {errors.email ? <p className="field-error">{errors.email}</p> : <p className="field-hint">Se usará para el acceso y la recuperación de contraseña.</p>}
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="user-name" className={label}>Nombre</label>
           <input id="user-name" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} className={input} aria-invalid={!!errors.name} autoComplete="name" />
           {errors.name && <p className="field-error">{errors.name}</p>}
         </div>
-        <div>
+        <div className="min-w-0">
           <label htmlFor="user-role" className={label}>Rol</label>
           <select id="user-role" value={role} onChange={(e) => setRole(e.target.value as AssignableRole)} disabled={isSelf || busy} className={input}>
             {ASSIGNABLE_ROLES.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
@@ -122,7 +134,7 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
           {errors.role && <p className="field-error">{errors.role}</p>}
         </div>
         {role === "IES_OPERATOR" && (
-          <div>
+          <div className="min-w-0">
             <label htmlFor="user-ies" className={label}>Institución asignada</label>
             <select id="user-ies" value={iesId} onChange={(e) => setIesId(e.target.value)} disabled={isSelf || busy || iesLoading} className={input} aria-invalid={!!errors.iesId}>
               <option value="">{iesLoading ? "Cargando instituciones…" : "Selecciona una institución"}</option>
@@ -138,16 +150,12 @@ export function UserFormModal({ isOpen, user, isSelf, onClose, onSaved }: Props)
           </div>
         )}
         {editing && (
-          <div>
+          <div className="min-w-0">
             <label htmlFor="user-reason" className={label}>Motivo del cambio</label>
             <textarea id="user-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3} disabled={busy} className={`${input} min-h-[96px] py-2.5`} aria-invalid={!!errors.reason} placeholder="Describe por qué se realiza el cambio" />
             {errors.reason ? <p className="field-error">{errors.reason}</p> : <p className="field-hint">Este motivo queda registrado en la bitácora.</p>}
           </div>
         )}
-        <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancelar</Button>
-          <Button type="submit" disabled={busy}>{busy ? "Guardando…" : "Guardar"}</Button>
-        </div>
       </form>
     </Modal>
   );
