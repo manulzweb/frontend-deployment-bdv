@@ -19,7 +19,9 @@ import type { Route } from "./+types/root";
 import appStylesheet from "./app.css?url";
 
 export const links: Route.LinksFunction = () => [
-  { rel: "icon", type: "image/png", href: "/imgs/escudo-96.png" },
+  // The SVG has no white box around it on dark tabs; the PNG is for browsers without SVG icons.
+  { rel: "icon", type: "image/png", sizes: "96x96", href: "/imgs/escudo-96.png" },
+  { rel: "icon", type: "image/svg+xml", sizes: "any", href: "/dashboard/barranquilla.svg" },
   { rel: "apple-touch-icon", href: "/imgs/escudo-96.png" },
   { rel: "manifest", href: "/manifest.webmanifest" },
   { rel: "stylesheet", href: appStylesheet },
