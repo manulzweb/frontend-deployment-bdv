@@ -69,6 +69,10 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^The reporting interval is not active/i, "Hoy está fuera de las fechas del periodo: no se pueden registrar indicadores."],
   [/^The tracking record already has (indicator|this indicator)/i, "Este indicador ya está registrado en la medición actual. Actualiza la página y corrígelo."],
   [/has no scale: it was registered before the scales existed/i, "Este indicador se registró antes de las escalas y no se puede corregir."],
+  // Risk engine (F11).
+  [/^Assessment not found/i, "El motor aún no ha evaluado al estudiante en este periodo."],
+  [/^Risk is not recalculated for this beneficiary status/i, "El riesgo solo se recalcula para estudiantes activos o suspendidos."],
+  [/^Institution not found/i, "La institución no existe."],
   [/^The frequency is frozen after the first indicator/i, "La periodicidad ya no se puede cambiar: la ficha tiene mediciones registradas."],
 ];
 

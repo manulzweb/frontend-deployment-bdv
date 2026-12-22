@@ -28,7 +28,7 @@ import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
 import type { Student } from "../types/student.types";
 import { errorText } from "../utils/errors";
-import { RISK_LABELS, RISK_DOT_CLASSES } from "../constants/risk";
+import { StudentRiskSection } from "~/modules/risk/components/StudentRiskSection";
 import {
   getInitials,
   formatCalendarDate,
@@ -199,14 +199,6 @@ function StudentDetail({
   );
 }
 
-const riskStyles = {
-  high: "bg-risk-high-fill/10 text-risk-high",
-  low: "bg-risk-low/10 text-[var(--tone-teal)]",
-  moderate: "bg-warning/10 text-warning",
-  minimal: "bg-risk-min/10 text-[var(--tone-forest)]",
-  none: "bg-surface-2 text-muted",
-};
-
 const sectionTitle =
   "font-display text-[17px] leading-tight font-bold text-ink";
 
@@ -257,12 +249,6 @@ function LoadedDetail({
       active = false;
     };
   }, []);
-  const dimensions = [
-    { label: "Académico", level: student.risk?.academic },
-    { label: "Bienestar", level: student.risk?.wellbeing },
-    { label: "Proyecto de vida", level: student.risk?.lifeProject },
-    { label: "Condonación", level: student.risk?.forgiveness },
-  ];
 
   const transitions = STUDENT_STATUS_TRANSITIONS[student.status];
   const title =
@@ -379,32 +365,7 @@ function LoadedDetail({
                     )}
                   </div>
                 )}
-                <section>
-                  <h3 className={sectionTitle}>
-                    Nivel de riesgo por dimensión
-                  </h3>
-                  <p className="mt-1.5 text-xs text-muted">
-                    Última evaluación ·{" "}
-                    {student.risk ? "Fecha no disponible" : "Sin información"}
-                  </p>
-                  <div className="mt-2 grid gap-x-3 gap-y-2 @min-[460px]:grid-cols-2">
-                    {dimensions.map(({ label, level = "none" }) => (
-                      <div
-                        key={label}
-                        className={`flex min-h-[52px] flex-wrap items-center justify-between gap-1 rounded-[10px] px-3 py-2 text-[13px] font-medium ${riskStyles[level]}`}
-                      >
-                        <span className="text-ink">{label}</span>
-                        <span className="inline-flex items-center gap-1.5 font-semibold">
-                          <span
-                            aria-hidden
-                            className={`size-2 rounded-full ${RISK_DOT_CLASSES[level]}`}
-                          />
-                          {RISK_LABELS[level]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                <StudentRiskSection student={student} titleClassName={sectionTitle} />
                 <DetailGroup
                   title="Datos personales"
                   rows={[
