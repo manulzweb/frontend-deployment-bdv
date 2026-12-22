@@ -15,7 +15,7 @@ export const isActive = (item: NavItem, pathname: string) =>
 export function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <img src="/dashboard/barranquilla.svg" alt="Alcaldía de Barranquilla" className="h-8 w-auto shrink-0 dark:brightness-0 dark:invert" />
+      <img src="/dashboard/barranquilla.svg" alt="Alcaldía de Barranquilla" className="h-8 w-auto shrink-0" />
       {!collapsed && (
         <div className="min-w-0 leading-tight">
           <p className="truncate font-display text-[16px] font-bold">Beca de tu Vida</p>
