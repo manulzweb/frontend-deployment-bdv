@@ -1,5 +1,6 @@
 import { durationLabel, planDate } from "../constants/status";
 import type { PlanVersionContent } from "../services/planService";
+import { NO_OBSERVATIONS } from "./observations";
 
 /** Names the content only has ids for. */
 export interface VersionNames {
@@ -31,8 +32,7 @@ export function versionFields(content: PlanVersionContent, names: VersionNames):
     { label: "Fecha de inicio", value: planDate(content.startDate) },
     { label: "Fecha de fin", value: planDate(content.endDate) },
     { label: "Actividades", value: activitiesText(content, names) },
-    { label: "Observaciones", value: content.objectives.trim() || "Sin observaciones." },
-    ...(content.description?.trim() ? [{ label: "Descripción", value: content.description.trim() }] : []),
+    { label: "Observaciones", value: content.observations?.trim() || NO_OBSERVATIONS },
   ];
 }
 

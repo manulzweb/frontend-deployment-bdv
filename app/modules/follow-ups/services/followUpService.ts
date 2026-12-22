@@ -36,9 +36,9 @@ const versionSchema = z.object({
   ),
 });
 
-/** Message for the operations the backend does not expose yet. */
+/** Message for the operations not yet wired to the backend's `/tracking-records` endpoints. */
 export const FOLLOW_UP_PENDING_MESSAGE =
-  "El registro de seguimientos aún no está disponible: el backend no define su endpoint.";
+  "El registro de seguimientos aún no está disponible en esta versión del panel.";
 
 export const followUpService = {
   /**
@@ -84,12 +84,12 @@ export const followUpService = {
     };
   },
 
-  /** Pending: the backend has no follow-up endpoint yet (F4). */
+  /** Pending (F4): not yet wired to `POST /tracking-records` and its `cutoff-grades` / `metrics`. */
   async create(_payload: FollowUpPayload): Promise<void> {
     throw new Error(FOLLOW_UP_PENDING_MESSAGE);
   },
 
-  /** Pending: the backend has no follow-up draft endpoint yet. */
+  /** Pending: not yet wired to the backend's `/tracking-records` endpoints. */
   async saveDraft(_payload: Partial<FollowUpPayload>): Promise<void> {
     throw new Error(FOLLOW_UP_PENDING_MESSAGE);
   },

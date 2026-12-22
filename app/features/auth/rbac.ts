@@ -20,8 +20,8 @@ export interface ItemNavegacion {
   end?: boolean;
 }
 
-// Solo secciones con pantalla real. Entrevistas, Admisiones, Seguimiento, Reportes y
-// Configuración no tienen endpoints en openapi.json: no se muestran.
+// Only sections with a real screen. The backend already exposes
+// self-reports, alerts and report exports, but they have no screen yet.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },

@@ -19,7 +19,7 @@ export const PERMISOS = [
   "promocion:aprobar-excepcion", "autorreporte:diligenciar",
   "plan:editar", "plan:actividades:registrar", "plan:aprobar",
   "evidencia:cargar", "reportes:ver", "exportar", "bitacora:ver",
-  "usuarios:gestionar",
+  "usuarios:gestionar", "bienestar:ver", "bienestar:registrar",
 ] as const;
 export const permisoSchema = z.enum(PERMISOS);
 export type Permiso = z.infer<typeof permisoSchema>;
@@ -46,6 +46,8 @@ export const PERMISO_DESDE_INGLES: Record<string, Permiso> = {
   "export": "exportar",
   "audit-log:view": "bitacora:ver",
   "users:manage": "usuarios:gestionar",
+  "wellbeing:view": "bienestar:ver",
+  "wellbeing:record": "bienestar:registrar",
 };
 
 const ROL_DESDE_INGLES: Record<string, Rol> = {

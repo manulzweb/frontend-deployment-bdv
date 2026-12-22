@@ -39,8 +39,7 @@ export type PlanProgress = z.infer<typeof progressSchema>;
 
 /** `GET /condonation-plans/:id` (`planDetailResponseSchema`): the plan with its activities, hours and evidence count. */
 const planDetailSchema = planSchema.extend({
-  objectives: z.string(),
-  description: z.string().nullable(),
+  observations: z.string().nullable(),
   isLocked: z.boolean(),
   reviewNotes: z.string().nullable(),
   rejectionCount: z.number().int(),
@@ -70,8 +69,7 @@ const versionContentSchema = z.object({
   periodId: z.string(),
   modality: z.string(),
   year: z.number().int(),
-  objectives: z.string(),
-  description: z.string().nullable(),
+  observations: z.string().nullable(),
   durationValue: z.number(),
   durationUnit: z.enum(DURATION_UNITS),
   intensityHours: z.number(),
@@ -106,8 +104,8 @@ export interface CreatePlanPayload {
   periodId: string;
   modality: string;
   year: number;
-  objectives: string;
-  description?: string;
+  /** Free text; left out when empty (the backend refuses an empty text). */
+  observations?: string;
   durationValue: number;
   durationUnit: DurationUnit;
   startDate: string;

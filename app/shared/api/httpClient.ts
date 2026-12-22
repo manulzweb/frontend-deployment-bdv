@@ -1,3 +1,4 @@
+import { TRACKING_STATUS_BADGES } from "~/shared/config/trackingStatus";
 import { AuthError, apiBaseUrl, fetchAutenticado } from "~/features/auth/auth";
 
 // Una sola sesión: el JWT, su renovación y el CSRF los maneja features/auth/auth.ts.
@@ -37,10 +38,56 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^Catalog activity ".*" does not exist or is inactive/i, "Una de las actividades elegidas ya no está disponible en el catálogo. Elige otra."],
   [/^Beneficiary ".*" does not exist/i, "El estudiante no existe o no está en tu alcance."],
   [/^Condonation plan ".*" does not exist/i, "El plan de condonación no existe o no está en tu alcance."],
+  // Tracking records (F4, F5) and wellbeing indicators (F7).
+  [/^Grades cannot be modified because the academic period is closed/i, "El periodo está cerrado o venció el plazo de notas de esta institución: ya no se pueden modificar."],
+  [/^Academic period ".*" is CLOSED and cannot change tracking records/i, "El periodo académico está cerrado: la ficha ya no admite cambios."],
+  [/^The tracking record is \w+ and cannot be edited/i, "La ficha no admite cambios en su estado actual. Actualiza la página."],
+  [/^Tracking record cannot transition from/i, "La ficha ya no está en un estado que permita este paso. Actualiza la página."],
+  [/^Tracking record already exists/i, "El estudiante ya tiene ficha en este periodo. Actualiza la página."],
+  [/^Tracking record .*does not exist/i, "La ficha de seguimiento no existe o no está en tu alcance."],
+  [/^Beneficiary ".*" is \w+: only ACTIVE beneficiaries can open tracking records/i, "Solo se abren fichas de estudiantes activos."],
+  [/^No published grading model is assigned/i, "La institución no tiene un modelo de calificación publicado y asignado para este programa y periodo."],
+  [/^A submitted cutoff grade is locked/i, "El corte ya fue enviado: corrígelo indicando el motivo."],
+  [/^Only a SUBMITTED cutoff grade requires a correction/i, "Solo se corrige un corte enviado. Actualiza la página."],
+  [/^The new correction reason must differ/i, "El motivo de la corrección debe ser distinto del anterior."],
+  [/^Grade .* is outside the model scale/i, "La nota está fuera de la escala del modelo."],
+  [/^Grade .* exceeds the model precision/i, "La nota tiene más decimales de los que permite el modelo."],
+  [/^gradedOn .* must fall within the academic period/i, "La fecha de la nota debe estar dentro del periodo académico."],
+  [/^Cutoff ".*" \(position \d+\) must be registered before/i, "Registra primero los cortes anteriores."],
+  [/^Required cutoff ".*" \(position \d+\) must be submitted before/i, "Envía primero los cortes obligatorios anteriores."],
+  [/^progressPct .* must be strictly/i, "El porcentaje de avance debe aumentar de un corte al siguiente."],
+  [/^progressPct is required/i, "Escribe el porcentaje de avance del corte."],
+  [/^progressPct must be greater than 0/i, "El avance debe ser mayor que 0 y máximo 100."],
+  [/^Projected grade .* exceeds scaleMax/i, "Con ese avance, la nota proyectada supera la escala del modelo."],
+  [/^A grade value is required to submit/i, "Escribe la nota para enviar el corte."],
+  [/^A cutoff marked as notGraded cannot include a grade/i, "Un corte sin nota no puede llevar nota."],
+  [/^notGradedReason is required/i, "Escribe por qué el corte no tiene nota."],
+  [/^Observations are mandatory when the academic status/i, "Escribe y guarda las observaciones del periodo: el estado académico es en riesgo o reprobado."],
+  [/^Cannot request or approve closure with pending cutoffs/i, "Faltan cortes por enviar para cerrar la ficha."],
+  [/^Closure requires both final and normalized grades/i, "La ficha aún no tiene nota final calculada."],
+  [/^Cannot request or approve closure without .*extracurricular English/i, "Registra el inglés extracurricular antes de cerrar la ficha."],
+  [/^The academic period is closed.*wellbeing indicators cannot change/i, "El periodo está cerrado: los indicadores de bienestar ya no se pueden cambiar."],
+  [/^The reporting interval is not active/i, "Hoy está fuera de las fechas del periodo: no se pueden registrar indicadores."],
+  [/^The tracking record already has (indicator|this indicator)/i, "Este indicador ya está registrado en la medición actual. Actualiza la página y corrígelo."],
+  [/has no scale: it was registered before the scales existed/i, "Este indicador se registró antes de las escalas y no se puede corregir."],
+  // Risk engine (F11).
+  [/^Assessment not found/i, "El motor aún no ha evaluado al estudiante en este periodo."],
+  [/^Risk is not recalculated for this beneficiary status/i, "El riesgo solo se recalcula para estudiantes activos o suspendidos."],
+  [/^Institution not found/i, "La institución no existe."],
+  [/^The frequency is frozen after the first indicator/i, "La periodicidad ya no se puede cambiar: la ficha tiene mediciones registradas."],
 ];
 
 /** Replaces backend messages that embed ids with Spanish text, and strips any UUID left. */
 export function sanitizeApiMessage(message: string): string {
+  const pending = message.match(/^Cannot request or approve closure with pending cutoffs: (.+?)\.?$/i);
+  if (pending) return `No se puede cerrar: faltan notas por enviar (${maskUuids(pending[1])}).`;
+
+  const status = message.match(/^Tracking record cannot transition from (\w+) to \w+/i)?.[1];
+  if (status && Object.hasOwn(TRACKING_STATUS_BADGES, status)) {
+    const { label } = TRACKING_STATUS_BADGES[status as keyof typeof TRACKING_STATUS_BADGES];
+    return `La ficha ya está en «${label}» y no permite este paso.`;
+  }
+
   const known = KNOWN_MESSAGES.find(([pattern]) => pattern.test(message));
   if (known) return known[1];
   return message

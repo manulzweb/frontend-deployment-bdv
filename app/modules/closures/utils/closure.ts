@@ -1,7 +1,6 @@
 import type { Permiso } from "~/features/auth/schemas";
 import { ApiError } from "~/shared/api/httpClient";
 import { formatNumber } from "~/modules/students/utils/format";
-import { CLOSURE_STATUS_BADGES } from "../constants/status";
 import type { ClosureDetail, ClosureRow, ClosureStatus } from "../services/closureService";
 
 /** Longest return reason the backend accepts. */
@@ -53,16 +52,12 @@ export function englishLabel({ gradingModel, englishRecord }: Pick<ClosureDetail
   ].filter(Boolean).join(" · ");
 }
 
-const statusLabel = (status: string) => CLOSURE_STATUS_BADGES[status as ClosureStatus]?.label ?? status;
-
 /** Messages of the closure rules, which the backend answers in English. */
 const MESSAGES: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
-  [/closure with pending cutoffs: (.+?)\.?$/i, (m) => `No se puede cerrar: faltan notas por enviar (${m[1]}).`],
   [/^Closure requires both final and normalized grades/i, () => "No se puede cerrar: la ficha aún no tiene nota final."],
   [/closure without recording extracurricular English/i, () => "No se puede cerrar: falta registrar el inglés extracurricular."],
   [/closure without a grade for extracurricular English/i, () => "No se puede cerrar: falta la nota de inglés extracurricular."],
   [/^Observations are mandatory/i, () => "No se puede cerrar: faltan las observaciones, obligatorias si el estado es En riesgo o Reprobado."],
-  [/^Tracking record cannot transition from (\w+) to (\w+)/i, (m) => `La ficha ya está en «${statusLabel(m[1])}» y no permite este paso.`],
   [/^Grades cannot be modified because the academic period is closed or past the deadline/i, () => "El periodo está cerrado o venció el plazo de notas de la institución."],
   [/^Academic period ".*" is CLOSED|^The academic period is closed/i, () => "El periodo está cerrado: las fichas ya no se pueden cambiar."],
   [/^Tracking record ".*" does not exist|^Not Found$/i, () => "La ficha no existe o no está en tu alcance."],

@@ -14,15 +14,11 @@ import { Button } from "~/shared/ui/primitives";
 import { catalogOptions } from "../constants/catalog";
 import { PLAN_MODALITIES } from "../constants/status";
 import { planService, type CatalogItem, type CondonationPlanDetail, type CreatePlanPayload } from "../services/planService";
+import { observationsPayload, observationsValue } from "../utils/observations";
 import { periodCode } from "../utils/search";
 import { StudentCombobox } from "./StudentCombobox";
 
 const MAX_LONG_TEXT = 5000;
-/**
- * The backend still requires `objectives` (`min(1)`); optional observations left empty are sent as
- * this text, and a correction shows it as an empty field again.
- */
-export const NO_OBSERVATIONS = "Sin observaciones.";
 const MAX_EXTRA_ACTIVITY = 1000;
 /** A plan commits to at least 16 hours; the backend caps one activity at 2000. */
 const MIN_HOURS = 16;
@@ -75,7 +71,7 @@ function valuesOf({ plan }: EditedPlan, periods: AcademicPeriod[]): PlanFormValu
     moreActivities: more.map((activity) => ({
       catalogItemId: activity.catalogItemId, hours: String(activity.committedHours), extraActivity: activity.description ?? "",
     })),
-    observations: plan.objectives.trim() === NO_OBSERVATIONS ? "" : plan.objectives,
+    observations: observationsValue(plan.observations),
   };
 }
 const wholeHours = (value: string) => (/^\d+$/.test(value) ? Number(value) : 0);
@@ -119,9 +115,10 @@ function buildSchema({ periods, catalog }: Options) {
 
 /**
  * "Duración" is the plan total: the additional activities take their hours and the main one
- * keeps the rest. "Semestre" is sent as the period id; "Observaciones" are the plan objectives.
+ * keeps the rest. "Semestre" is sent as the period id. A correction passes the saved observations,
+ * so that clearing them reaches the backend.
  */
-function toPayload(values: PlanFormValues, periods: AcademicPeriod[]): CreatePlanPayload {
+function toPayload(values: PlanFormValues, periods: AcademicPeriod[], savedObservations?: string | null): CreatePlanPayload {
   const total = Number(values.durationHours);
   const activity = (catalogItemId: string, committedHours: number, extra: string) =>
     ({ catalogItemId, committedHours, ...(extra.trim() && { description: extra.trim() }) });
@@ -130,7 +127,7 @@ function toPayload(values: PlanFormValues, periods: AcademicPeriod[]): CreatePla
     periodId: periodOf(periods, values.year, values.period)!.id,
     modality: values.modality,
     year: Number(values.year),
-    objectives: values.observations.trim() || NO_OBSERVATIONS,
+    ...observationsPayload(values.observations, savedObservations),
     durationValue: total,
     durationUnit: "HOURS",
     startDate: values.startDate,
@@ -270,7 +267,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
           onSubmit={(values, helpers) => submitOnce(async () => {
             setBusy(true);
             try {
-              const { beneficiaryId, ...content } = toPayload(values, options.periods);
+              const { beneficiaryId, ...content } = toPayload(values, options.periods, editing?.plan.observations);
               if (editing) {
                 const updated = await planService.update(editing.plan.id, content);
                 toast.success("Plan de condonación corregido");

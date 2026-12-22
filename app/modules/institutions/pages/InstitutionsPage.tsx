@@ -33,7 +33,7 @@ function InstitutionDirectory() {
   const list = useResource(useCallback((signal: AbortSignal) => institutionService.getPage(page, { search, status }, signal),
     [page, search, status]), "No pudimos consultar las instituciones.");
 
-  return <>
+  return <div className="grid min-w-0 gap-6">
     <PageHeader title="Instituciones" subtitle="Consulta los datos de cada institución y sus programas académicos."
       actions={canWrite && <Button onClick={() => setCreating(true)}><Plus size={18} />Nueva institución</Button>} />
     <Directory filters={filters} placeholder="Buscar por nombre o NIT" filtered={Boolean(status || search)}
@@ -52,5 +52,5 @@ function InstitutionDirectory() {
           void navigate(`/instituciones/${encodeURIComponent(ies.id)}/programas`, { state: { directorySearch: location.search } });
         }} />
     </Suspense>}
-  </>;
+  </div>;
 }

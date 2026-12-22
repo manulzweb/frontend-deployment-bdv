@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ChevronRight,
   FilePlus2,
+  HeartPulse,
   PencilLine,
   X,
 } from "lucide-react";
@@ -27,7 +28,7 @@ import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
 import type { Student } from "../types/student.types";
 import { errorText } from "../utils/errors";
-import { RISK_LABELS, RISK_DOT_CLASSES } from "../constants/risk";
+import { StudentRiskSection } from "~/modules/risk/components/StudentRiskSection";
 import {
   getInitials,
   formatCalendarDate,
@@ -37,7 +38,8 @@ import { StudentEditForm } from "./StudentEditForm";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
 import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
-import { FollowUpModal } from "~/modules/follow-ups/components/FollowUpModal";
+import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
+import { useUsuario } from "~/features/auth/session";
 
 interface StudentDetailDrawerProps {
   isOpen: boolean;
@@ -198,14 +200,6 @@ function StudentDetail({
   );
 }
 
-const riskStyles = {
-  high: "bg-risk-high-fill/10 text-risk-high",
-  low: "bg-risk-low/10 text-[var(--tone-teal)]",
-  moderate: "bg-warning/10 text-warning",
-  minimal: "bg-risk-min/10 text-[var(--tone-forest)]",
-  none: "bg-surface-2 text-muted",
-};
-
 const sectionTitle =
   "font-display text-[17px] leading-tight font-bold text-ink";
 
@@ -228,7 +222,18 @@ function LoadedDetail({
   setBusy: (busy: boolean) => void;
   onSaved: (student: Student) => void;
 }) {
-  const [followUpOpen, setFollowUpOpen] = useState(false);
+  // The section stays set while the modal closes, so its title does not change during the exit animation.
+  const [section, setSection] = useState<TrackingSection>("academic");
+  const [recordOpen, setRecordOpen] = useState(false);
+  const openSection = (next: TrackingSection) => {
+    setSection(next);
+    setRecordOpen(true);
+  };
+  const me = useUsuario();
+  // The operator fills the record, the Administrator reviews it; the backend also lets "reportes:ver" read it.
+  const canOpenRecord = !!me && me.rol !== "ESTUDIANTE" &&
+    (["ficha:registrar", "ficha:revisar", "reportes:ver"] as const).some((permiso) => me.permisos.includes(permiso));
+  const canSeeWellbeing = canOpenRecord && me.permisos.includes("bienestar:ver");
   const { programName } = usePrograms(student.iesId);
   const [period, setPeriod] = useState("…");
   useEffect(() => {
@@ -245,12 +250,6 @@ function LoadedDetail({
       active = false;
     };
   }, []);
-  const dimensions = [
-    { label: "Académico", level: student.risk?.academic },
-    { label: "Bienestar", level: student.risk?.wellbeing },
-    { label: "Proyecto de vida", level: student.risk?.lifeProject },
-    { label: "Condonación", level: student.risk?.forgiveness },
-  ];
 
   const transitions = STUDENT_STATUS_TRANSITIONS[student.status];
   const title =
@@ -345,43 +344,33 @@ function LoadedDetail({
                         Este estado es definitivo: no admite más cambios.
                       </p>
                     )}
-                    <ActionRow
-                      icon={<FilePlus2 size={20} aria-hidden />}
-                      label="Nuevo seguimiento individual"
-                      onClick={() => setFollowUpOpen(true)}
-                    />
+                  </div>
+                )}
+                {canOpenRecord && (
+                  <div className={`grid gap-2 ${canSeeWellbeing ? "@min-[460px]:grid-cols-2" : ""}`}>
+                    <div className="list-group">
+                      <ActionRow
+                        icon={<FilePlus2 size={20} aria-hidden />}
+                        label="Ficha de seguimiento"
+                        onClick={() => openSection("academic")}
+                      />
+                    </div>
+                    {canSeeWellbeing && (
+                      <div className="list-group">
+                        <ActionRow
+                          icon={<HeartPulse size={20} aria-hidden />}
+                          label="Proyecto de vida"
+                          onClick={() => openSection("wellbeing")}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
                 <AcademicResultsSection
                   beneficiaryId={student.id}
                   titleClassName={sectionTitle}
                 />
-                <section>
-                  <h3 className={sectionTitle}>
-                    Nivel de riesgo por dimensión
-                  </h3>
-                  <p className="mt-1.5 text-xs text-muted">
-                    Última evaluación ·{" "}
-                    {student.risk ? "Fecha no disponible" : "Sin información"}
-                  </p>
-                  <div className="mt-2 grid gap-x-3 gap-y-2 @min-[460px]:grid-cols-2">
-                    {dimensions.map(({ label, level = "none" }) => (
-                      <div
-                        key={label}
-                        className={`flex min-h-[52px] flex-wrap items-center justify-between gap-1 rounded-[10px] px-3 py-2 text-[13px] font-medium ${riskStyles[level]}`}
-                      >
-                        <span className="text-ink">{label}</span>
-                        <span className="inline-flex items-center gap-1.5 font-semibold">
-                          <span
-                            aria-hidden
-                            className={`size-2 rounded-full ${RISK_DOT_CLASSES[level]}`}
-                          />
-                          {RISK_LABELS[level]}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                <StudentRiskSection student={student} titleClassName={sectionTitle} />
                 <DetailGroup
                   title="Datos personales"
                   rows={[
@@ -432,11 +421,13 @@ function LoadedDetail({
         </AnimatePresence>
       </div>
 
-      <FollowUpModal
-        isOpen={followUpOpen}
-        onClose={() => setFollowUpOpen(false)}
-        student={student}
+      <TrackingRecordModal
+        isOpen={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        section={section}
+        beneficiary={student}
         institutionName={institutionName}
+        programName={programName(student.programId)}
       />
     </>
   );

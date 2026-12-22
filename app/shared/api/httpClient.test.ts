@@ -19,6 +19,19 @@ describe("sanitizeApiMessage", () => {
     [`Catalog activity "${id}" does not exist or is inactive.`, "Una de las actividades elegidas ya no está disponible en el catálogo. Elige otra."],
     [`Beneficiary "${id}" does not exist.`, "El estudiante no existe o no está en tu alcance."],
     [`Condonation plan "${id}" does not exist.`, "El plan de condonación no existe o no está en tu alcance."],
+    ["Grade 5.5 is outside the model scale (0 to 5).", "La nota está fuera de la escala del modelo."],
+    ["Grade 3.456 exceeds the model precision of 2 decimal place(s).", "La nota tiene más decimales de los que permite el modelo."],
+    ["A submitted cutoff grade is locked; use the correction endpoint with a mandatory reason.", "El corte ya fue enviado: corrígelo indicando el motivo."],
+    ['Cutoff "First" (position 1) must be registered before position 2.', "Registra primero los cortes anteriores."],
+    ["Cannot request or approve closure with pending cutoffs: First, Second.", "No se puede cerrar: faltan notas por enviar (First, Second)."],
+    ["Cannot request or approve closure with pending cutoffs.", "Faltan cortes por enviar para cerrar la ficha."],
+    ["Cannot request or approve closure without a grade for extracurricular English.", "Registra el inglés extracurricular antes de cerrar la ficha."],
+    ["Tracking record cannot transition from CLOSED to CLOSED.", "La ficha ya está en «Cerrada» y no permite este paso."],
+    ["Tracking record cannot transition from UNKNOWN to CLOSED.", "La ficha ya no está en un estado que permita este paso. Actualiza la página."],
+    [`Tracking record for beneficiary "${id}" in period "${id}" does not exist.`, "La ficha de seguimiento no existe o no está en tu alcance."],
+    [`Beneficiary "${id}" is SUSPENDED: only ACTIVE beneficiaries can open tracking records.`, "Solo se abren fichas de estudiantes activos."],
+    [`No published grading model is assigned to IES "${id}" and program "${id}" for period "${id}".`, "La institución no tiene un modelo de calificación publicado y asignado para este programa y periodo."],
+    ["The tracking record already has indicator PHYSICAL_HEALTH: correct it with PATCH instead.", "Este indicador ya está registrado en la medición actual. Actualiza la página y corrígelo."],
   ])("maps %s", (input, expected) => {
     expect(sanitizeApiMessage(input)).toBe(expected);
   });
