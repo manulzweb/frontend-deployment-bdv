@@ -94,6 +94,7 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
               <section key={dimension.dimension} className={card} aria-labelledby={`risk-${dimension.dimension}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 id={`risk-${dimension.dimension}`} className="font-sans text-[15px] font-bold text-ink">{DIMENSION_LABELS[dimension.dimension]}</h3>
+                  {dimension.score !== null && <span className="text-sm text-muted">Puntaje {score(dimension.score)}</span>}
                   <Level level={dimension.level} />
                 </div>
                 {!dimension.indicators ? (

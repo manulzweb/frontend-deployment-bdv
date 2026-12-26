@@ -5,7 +5,8 @@ export default [
   route("request-otp", "routes/request-otp.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
-  route("help", "routes/help.tsx"),
+  route("ayuda", "routes/help.tsx"),
+  route("help", "routes/legacy-help.ts"),
   // Todo el panel exige sesión.
   layout("layouts/protected-layout.tsx", [
     layout("layouts/dashboard-layout.tsx", [
@@ -14,6 +15,7 @@ export default [
       route("beneficiarios/cargar-excel", "routes/beneficiary-import.tsx"),
       route("estudiantes", "routes/students.tsx"),
       route("plan-condonacion", "routes/condonation-plans.tsx"),
+      route("reportes", "routes/reports.tsx"),
       route("cierres", "routes/closures.tsx"),
       route("usuarios", "routes/users.tsx"),
       route("instituciones", "layouts/institutions-layout.tsx", [

@@ -212,6 +212,7 @@ describe("recuperación de contraseña (BDV-024)", () => {
     const calls = mockFetch({ "POST /auth/reset-password": () => json(200, {}) });
     const auth = await loadAuth();
     await auth.resetPassword("tok", "Nueva-123a!");
+    expect(calls[0].url).toBe(`${API}/auth/reset-password`);
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ token: "tok", newPassword: "Nueva-123a!" });
   });
 

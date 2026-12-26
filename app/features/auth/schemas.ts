@@ -13,10 +13,10 @@ export const rolSchema = z.enum(ROLES);
 export type Rol = z.infer<typeof rolSchema>;
 
 export const PERMISOS = [
-  "ies:configurar", "modelo:configurar", "estudiantes:consultar", "estudiantes:gestionar",
+  "beneficio:revertir", "ies:configurar", "modelo:configurar", "estudiantes:consultar", "estudiantes:gestionar",
   "ficha:registrar", "ficha:revisar", "periodo:cierre:solicitar",
   "periodo:cierre:aprobar", "periodo:reabrir", "promocion:ejecutar",
-  "promocion:aprobar-excepcion", "autorreporte:diligenciar",
+  "promocion:aprobar-excepcion", "autorreporte:diligenciar", "autorreporte:configurar",
   "plan:editar", "plan:actividades:registrar", "plan:aprobar",
   "evidencia:cargar", "reportes:ver", "exportar", "bitacora:ver",
   "usuarios:gestionar", "bienestar:ver", "bienestar:registrar",
@@ -28,6 +28,7 @@ export type Permiso = z.infer<typeof permisoSchema>;
 export const PERMISO_DESDE_INGLES: Record<string, Permiso> = {
   "ies:configure": "ies:configurar",
   "grading-model:configure": "modelo:configurar",
+  "benefit:reverse": "beneficio:revertir",
   "students:view": "estudiantes:consultar",
   "students:manage": "estudiantes:gestionar",
   "tracking-record:create": "ficha:registrar",
@@ -37,6 +38,7 @@ export const PERMISO_DESDE_INGLES: Record<string, Permiso> = {
   "period:reopen": "periodo:reabrir",
   "promotion:run": "promocion:ejecutar",
   "promotion:approve-exception": "promocion:aprobar-excepcion",
+  "self-report:configure": "autorreporte:configurar",
   "self-report:fill": "autorreporte:diligenciar",
   "plan:edit": "plan:editar",
   "plan:activities:record": "plan:actividades:registrar",

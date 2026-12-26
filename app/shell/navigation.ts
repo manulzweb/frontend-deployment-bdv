@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, ClipboardCheck, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
+  BadgeCheck, Building2, CalendarRange, ClipboardCheck, FileSpreadsheet, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -36,6 +36,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Instituciones", short: "IES", to: "/instituciones", icon: Building2, keywords: ["ies", "universidades", "programas"] },
       { label: "Plantilla de modelo", short: "Plantillas", to: "/modelos", icon: SlidersHorizontal, keywords: ["notas", "cortes", "pesos", "escala"] },
       { label: "Periodos académicos", short: "Periodos", to: "/periods", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
+      { label: "Reportes", to: "/reportes", icon: FileSpreadsheet, keywords: ["excel", "exportaciones", "descargas"] },
       { label: "Cierre de fichas", short: "Cierres", to: "/cierres", icon: ClipboardCheck, keywords: ["fichas", "seguimiento", "aprobar", "devolver", "cortes"] },
     ],
   },
@@ -65,7 +66,7 @@ const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/instituciones/:id/programas", trail: ["Instituciones", "Programas"] },
   { pattern: "/instituciones/:id/modelo", trail: ["Instituciones", "Modelo de calificación"] },
   { pattern: "/modelos/:id", trail: ["Plantillas de modelo de calificaciones", "Detalle"] },
-  { pattern: "/help", trail: ["Ayuda"] },
+  { pattern: "/ayuda", trail: ["Ayuda"] },
 ];
 
 export interface Crumb { label: string; to?: string }

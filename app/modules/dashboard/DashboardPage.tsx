@@ -4,7 +4,7 @@ import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
-import { puedeNavegar } from "~/features/auth/rbac";
+import { puedeEditarCatalogo, puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { maskUuids } from "~/shared/api/httpClient";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -91,7 +91,7 @@ export function DashboardPage() {
   const quickActions = [
     can("estudiantes:gestionar") && { to: "/beneficiarios?registrar=1", icon: <UserPlus size={18} aria-hidden />, title: "Registrar beneficiario", detail: "Alta individual con validación inmediata" },
     can("estudiantes:gestionar") && { to: "/beneficiarios/cargar-excel", icon: <FileSpreadsheet size={18} aria-hidden />, title: "Cargar desde Excel", detail: "Valida antes de importar" },
-    can("modelo:configurar") && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear plantilla", detail: "Desde una plantilla o desde cero" },
+    puedeEditarCatalogo(usuario) && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear plantilla", detail: "Desde una plantilla o desde cero" },
     can("periodo:cierre:solicitar") && !canApprove && period && { to: `/periods?id=${encodeURIComponent(period.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${period.code}` },
   ].filter((action) => !!action);
 

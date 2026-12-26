@@ -23,6 +23,7 @@ import {
   EVALUATION_RESULTS, planService, type CatalogItem, type CondonationPlan, type CondonationPlanDetail, type EvaluationResult,
   type PlanStatus, type ReviewDecision,
 } from "../services/planService";
+import { PlanClosurePanel } from "./PlanClosurePanel";
 import { NewPlanModal } from "./NewPlanModal";
 import { PlanVersionsModal } from "./PlanVersionsModal";
 import { RecordActivityModal } from "./RecordActivityModal";
@@ -289,6 +290,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReview, c
             ["Rechazadas", String(plan.evidenceCounts.REJECTED)],
           ]} />
 
+          <PlanClosurePanel key={plan.status} plan={plan} onSaved={onSaved} onRefresh={onConflict} />
           <DetailGroup title="Registro" rows={[
             ["Registrado", formatDateTime(plan.createdAt)],
             ["Última actualización", formatDateTime(plan.updatedAt)],

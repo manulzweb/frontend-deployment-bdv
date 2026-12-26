@@ -25,8 +25,6 @@ const MIN_HOURS = 16;
 const MAX_HOURS = 2000;
 /** The backend accepts up to 20 activities: the main one and 19 more. */
 const MAX_MORE_ACTIVITIES = 19;
-/** Students who left the program cannot start a plan. */
-const CLOSED_STATUSES = new Set<Student["status"]>(["WITHDRAWN", "BENEFIT_LOST", "CONDONED"]);
 
 interface MoreActivity { catalogItemId: string; hours: string; extraActivity: string }
 interface PlanFormValues {
@@ -238,7 +236,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
         if (controller.signal.aborted) return;
         setOptions({
           periods,
-          students: students.filter((s) => !CLOSED_STATUSES.has(s.status)).sort((a, b) => a.fullName.localeCompare(b.fullName, "es")),
+          students: students.filter((s) => s.status !== "WITHDRAWN" && s.statusCause !== "CONDONATION").sort((a, b) => a.fullName.localeCompare(b.fullName, "es")),
           catalog,
         });
       },

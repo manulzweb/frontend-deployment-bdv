@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
-import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeNavegar, puedeVerIes } from "./rbac";
+import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeEditarCatalogo, puedeNavegar, puedeVerIes } from "./rbac";
 import { usuarioSchema } from "./schemas";
 
 const admin = usuarioSchema.parse(meAdmin);
@@ -10,7 +10,7 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/cierres", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 
@@ -82,4 +82,16 @@ it("abre el cierre de fichas solo al operador y al administrador", () => {
   const supervisor = usuarioSchema.parse(meSupervisor);
   for (const usuario of [admin, operador]) expect(puedeNavegar(usuario, "/cierres")).toBe(true);
   for (const usuario of [supervisor, estudiante]) expect(puedeNavegar(usuario, "/cierres")).toBe(false);
+});
+
+it("limita reportes al permiso exportar", () => {
+  expect(puedeNavegar(admin, "/reportes")).toBe(true);
+  expect(puedeNavegar(estudiante, "/reportes")).toBe(false);
+});
+
+it("reserva la edición global de modelos al administrador", () => {
+  expect(operador.permisos).toContain("modelo:configurar");
+  expect(puedeEditarCatalogo(operador)).toBe(false);
+  expect(puedeEditarCatalogo(admin)).toBe(true);
+  expect(admin.permisos).toContain("autorreporte:configurar");
 });

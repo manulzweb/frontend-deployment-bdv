@@ -8,6 +8,11 @@ export function puedeVerIes(usuario: Usuario | null, iesId: string): boolean {
   return usuario.alcance.iesId === iesId;
 }
 
+/** El operador delegado asigna versiones publicadas a su IES. El catálogo es global. */
+export function puedeEditarCatalogo(usuario: Usuario | null) {
+  return usuario?.rol === "ADMIN" && usuario.permisos.includes("modelo:configurar");
+}
+
 export function iesDelUsuario(usuario: Usuario | null): string | null {
   if (!usuario || usuario.alcance.tipo === "GLOBAL") return null;
   return usuario.alcance.iesId;
@@ -21,12 +26,13 @@ export interface ItemNavegacion {
 }
 
 // Only sections with a real screen. The backend already exposes
-// self-reports, alerts and report exports, but they have no screen yet.
+// self-reports and alerts, but they have no screen yet.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
+  { label: "Reportes", icon: "reports", to: "/reportes" },
   { label: "Cierre de fichas", icon: "closures", to: "/cierres" },
 ];
 
@@ -42,6 +48,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
   if (!usuario) return false;
   const required: Record<string, Permiso> = {
+    "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
     "/beneficiarios": usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
@@ -60,7 +67,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   const destinos = [
     ...NAVEGACION, ...NAVEGACION_ADMIN,
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
-    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/help" },
+    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" },
   ];
   return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => to && matchPath(to, destino));
 }

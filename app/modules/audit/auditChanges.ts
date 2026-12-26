@@ -7,7 +7,7 @@ import {
 } from "~/modules/grading/utils/labels";
 import { INSTITUTION_STATUS_BADGES } from "~/modules/institutions/constants/institutionStatus";
 import { PROGRAM_SCHEDULE_LABELS } from "~/modules/programs/constants/programs";
-import { STUDENT_STATUS_BADGES } from "~/modules/students/constants/status";
+import { STATUS_CAUSE_LABELS, STUDENT_STATUS_BADGES } from "~/modules/students/constants/status";
 import { formatCalendarDate, formatDateTime } from "~/modules/students/utils/format";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "~/modules/users/constants/userLabels";
 import { maskUuids } from "~/shared/api/httpClient";
@@ -43,6 +43,7 @@ const FIELD_LABELS: Record<string, string> = {
   effectiveDate: "Fecha efectiva",
   role: "Rol",
   status: "Estado",
+  statusCause: "Causa",
   active: "Activo",
   iesId: "Institución",
   programId: "Programa",
@@ -165,6 +166,7 @@ const STATUS_LABELS: Record<string, Record<string, string>> = {
 };
 /** Backend values of every field but `status`, whose labels depend on the entity. */
 const ENUM_LABELS: Record<string, Record<string, string>> = {
+  statusCause: STATUS_CAUSE_LABELS,
   role: ROLE_LABELS,
   sex: SEX_LABELS,
   schedule: PROGRAM_SCHEDULE_LABELS,
@@ -197,7 +199,7 @@ function fieldsOf(value: unknown): { fields: Fields; partial: boolean } {
   if (isRecord(value.body) || isRecord(value.result)) {
     return { fields: { ...(isRecord(value.result) ? value.result : {}), ...(isRecord(value.body) ? value.body : {}) }, partial: true };
   }
-  return { fields: value, partial: false };
+  return { fields: { ...value }, partial: false };
 }
 
 function fieldLabel(key: string, value?: unknown): string {
@@ -272,6 +274,14 @@ function compare(before: Fields, after: Fields, keys: string[], path: string[], 
 export function auditChanges(entry: AuditEntry, nameOf: NameOfIes): AuditChange[] {
   const { fields: before } = fieldsOf(entry.oldValue);
   const { fields: after, partial } = fieldsOf(entry.newValue);
+  if (["beneficiary", "student"].includes(entry.entity.toLowerCase())) {
+    for (const fields of [before, after]) {
+      if ("cause" in fields) {
+        fields.statusCause = fields.cause;
+        delete fields.cause;
+      }
+    }
+  }
   // A partial record only says what was sent: a field missing from it did not change.
   const keys = partial ? Object.keys(after) : [...new Set([...Object.keys(before), ...Object.keys(after)])];
   return compare(before, after, keys, [], [], { entity: entry.entity.toLowerCase(), nameOf });

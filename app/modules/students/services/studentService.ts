@@ -1,3 +1,4 @@
+import { STATUS_CAUSES, STUDENT_STATUSES } from "../constants/status";
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
 import { fetchAllPages, parsePage } from "~/shared/api/pagination";
@@ -5,7 +6,39 @@ import type { Student, StudentListResponse, StudentQuery, StudentStatusPayload, 
 
 const ENDPOINT = "/beneficiaries";
 
-/** Beneficiario tal como lo devuelve el backend (`beneficiaryResponseSchema`). */
+const LEGACY_STATUSES = ["DEFERRED", "BENEFIT_LOST", "CONDONED"] as const;
+const API_STATUSES = [...STUDENT_STATUSES, ...LEGACY_STATUSES] as const;
+
+type ApiStatus = (typeof API_STATUSES)[number];
+type NormalizedStatus = {
+  status: Student["status"];
+  statusCause: Student["statusCause"];
+};
+
+function normalizeStatus(status: ApiStatus, cause?: Student["statusCause"]): NormalizedStatus {
+  switch (status) {
+    case "DEFERRED":
+      return { status: "SUSPENDED", statusCause: cause ?? "DEFERRAL" };
+    case "BENEFIT_LOST":
+      return { status: "WITHDRAWN", statusCause: cause ?? "BENEFIT_LOSS" };
+    case "CONDONED":
+      return { status: "GRADUATED", statusCause: cause ?? "CONDONATION" };
+    case "SUSPENDED":
+      return { status: "SUSPENDED", statusCause: cause === undefined ? "SUSPENSION" : cause };
+    case "WITHDRAWN":
+      return { status: "WITHDRAWN", statusCause: cause === undefined ? "WITHDRAWAL" : cause };
+    case "GRADUATED":
+      return { status: "GRADUATED", statusCause: cause === undefined ? "GRADUATION" : cause };
+    default:
+      return { status: "ACTIVE", statusCause: cause ?? null };
+  }
+}
+
+/**
+ * Beneficiario tal como lo devuelve el backend.
+ * Acepta tanto el contrato nuevo (`status` de 4 valores + `statusCause`) como
+ * el contrato anterior (`DEFERRED`, `BENEFIT_LOST`, `CONDONED` sin `statusCause`).
+ */
 const studentSchema = z.object({
   id: z.string().min(1),
   fullName: z.string(),
@@ -19,10 +52,14 @@ const studentSchema = z.object({
   currentSemester: z.number().int(),
   admissionDate: z.string(),
   cohortYear: z.number().int(),
-  status: z.enum(["ACTIVE", "DEFERRED", "SUSPENDED", "BENEFIT_LOST", "WITHDRAWN", "GRADUATED", "CONDONED"]),
+  status: z.enum(API_STATUSES),
+  statusCause: z.enum(STATUS_CAUSES).nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
-});
+}).transform(({ status, statusCause, ...rest }) => ({
+  ...rest,
+  ...normalizeStatus(status, statusCause),
+}));
 
 function toQueryString(query: StudentQuery): string {
   const params = new URLSearchParams();

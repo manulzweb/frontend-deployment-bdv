@@ -3,13 +3,13 @@
 export const meAdmin = {
   id: "u-admin", sessionId: "s-admin", email: "admin@example.com", name: "Test Admin", role: "ADMIN",
   scope: { type: "GLOBAL" },
-  permissions: ["ies:configure", "grading-model:configure", "students:view", "students:manage", "tracking-record:review", "period-closure:approve", "period:reopen", "promotion:run", "promotion:approve-exception", "plan:approve", "evidence:upload", "reports:view", "export", "audit-log:view", "users:manage"],
+  permissions: ["ies:configure", "grading-model:configure", "students:view", "students:manage", "benefit:reverse", "self-report:configure", "tracking-record:review", "period-closure:approve", "period:reopen", "promotion:run", "promotion:approve-exception", "plan:approve", "evidence:upload", "reports:view", "export", "audit-log:view", "users:manage"],
 };
 
 export const meSupervisor = {
   id: "u-sup", sessionId: "s-sup", email: "supervisor@example.com", name: "Test Supervisor", role: "SUPERVISOR",
   scope: { type: "GLOBAL" },
-  permissions: ["students:view", "plan:approve", "reports:view", "export"],
+  permissions: ["students:view", "benefit:reverse", "plan:approve", "reports:view", "export"],
 };
 
 export const meOperador = {

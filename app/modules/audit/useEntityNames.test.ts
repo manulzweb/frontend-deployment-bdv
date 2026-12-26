@@ -36,7 +36,7 @@ it("un estudiante activo es beneficiario; con otro estado, estudiante", () => {
   const typeWith = (status: StudentStatus) =>
     entityType(student, new Map([["student:s-1", { name: "Andrés Jiménez", type: studentTypeLabel(status) }]]));
   expect(typeWith("ACTIVE")).toBe("Beneficiario");
-  for (const status of ["DEFERRED", "SUSPENDED", "BENEFIT_LOST", "WITHDRAWN", "GRADUATED", "CONDONED"] as const) {
+  for (const status of ["SUSPENDED", "WITHDRAWN", "GRADUATED"] as const) {
     expect(typeWith(status)).toBe("Estudiante");
   }
   expect(entityType(student, new Map())).toBe("Cargando…");

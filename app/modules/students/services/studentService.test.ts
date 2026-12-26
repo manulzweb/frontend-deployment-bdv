@@ -9,7 +9,7 @@ const beneficiario = {
   id: "sim-ben-demo_active-1", fullName: "Simulated Student Demo_Active 1", documentNumber: "SIM-DEMO_ACTIVE-1",
   email: "sim.demo_active.1@example.com", phone: "+0000000001", originSchool: "Simulated School",
   iesId: "ies-1", programId: "prog-1", currentSemester: 3, admissionDate: "2025-07-15", cohortYear: 2025,
-  status: "ACTIVE", createdAt: "2026-12-15T13:46:51.550Z", updatedAt: "2026-12-15T13:46:51.550Z",
+  status: "ACTIVE", statusCause: null, createdAt: "2026-12-15T13:46:51.550Z", updatedAt: "2026-12-15T13:46:51.550Z",
 };
 const programa = {
   id: "prog-1", iesId: "ies-1", ies: { id: "ies-1", name: "IES" }, name: "Ingeniería", durationSemesters: 10,
@@ -41,13 +41,40 @@ describe("studentService.getAll (GET /api/v1/beneficiaries)", () => {
   });
 
   it("envía la exclusión de activos y la ordenación junto a la página solicitada", async () => {
-    const urls = backend([{ data: [{ ...beneficiario, status: "SUSPENDED" }], meta: { page: 2, limit: 1, total: 2, totalPages: 2, hasNext: false, hasPrev: true } }]);
+    const urls = backend([{ data: [{ ...beneficiario, status: "SUSPENDED", statusCause: "DEFERRAL" }], meta: { page: 2, limit: 1, total: 2, totalPages: 2, hasNext: false, hasPrev: true } }]);
     vi.resetModules();
     const { studentService } = await import("./studentService");
     const result = await studentService.getAll({ inactiveOnly: "true", sortBy: "semester", direction: "desc", page: 2, limit: 1 });
     const params = new URL(urls[0], API).searchParams;
     expect(Object.fromEntries(params)).toEqual({ inactiveOnly: "true", sortBy: "semester", direction: "desc", page: "2", limit: "1" });
-    expect(result.data[0].status).toBe("SUSPENDED");
+    expect(result.data[0]).toMatchObject({ status: "SUSPENDED", statusCause: "DEFERRAL" });
+  });
+
+  it("admite el contrato anterior sin statusCause y normaliza estados legados", async () => {
+    const legacy = {
+      id: "legacy-1", fullName: "Legacy Student", documentNumber: "LEG-1",
+      email: "legacy@example.com", phone: "+0000000002", originSchool: "School",
+      iesId: "ies-1", programId: "prog-1", currentSemester: 2, admissionDate: "2025-07-15", cohortYear: 2025,
+      createdAt: "2026-12-15T13:46:51.550Z", updatedAt: "2026-12-15T13:46:51.550Z",
+    };
+    backend([{
+      data: [
+        { ...legacy, id: "l-1", status: "ACTIVE" },
+        { ...legacy, id: "l-2", status: "DEFERRED" },
+        { ...legacy, id: "l-3", status: "BENEFIT_LOST" },
+        { ...legacy, id: "l-4", status: "CONDONED" },
+      ],
+      meta: { page: 1, limit: 20, total: 4, totalPages: 1, hasNext: false, hasPrev: false },
+    }]);
+    vi.resetModules();
+    const { studentService } = await import("./studentService");
+    const result = await studentService.getAll({ page: 1, limit: 20 });
+    expect(result.data.map(s => [s.status, s.statusCause])).toEqual([
+      ["ACTIVE", null],
+      ["SUSPENDED", "DEFERRAL"],
+      ["WITHDRAWN", "BENEFIT_LOSS"],
+      ["GRADUATED", "CONDONATION"],
+    ]);
   });
 
   it("rechaza una respuesta sin meta", async () => {

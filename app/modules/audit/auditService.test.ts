@@ -42,3 +42,14 @@ it("traduce los motivos que escribe el backend y deja los de los usuarios como e
   expect(reasonLabel("Faltan soportes")).toBe("Faltan soportes");
   expect(reasonLabel("  ", "Sin motivo registrado")).toBe("Sin motivo registrado");
 });
+
+it("admite páginas con descargas de reportes y evidencias", async () => {
+  const data = ["REPORT_DOWNLOAD", "EVIDENCE_DOWNLOAD"].map(action => ({
+    id: action, userId: "u", userRole: "ADMIN", entity: "file", entityId: "f", createdAt: "2026-12-22T14:00:00Z",
+    action, iesId: null, studentId: null, reason: null, sourceIp: null, oldValue: null, newValue: null,
+  }));
+  const page = { data, meta: { page: 1, limit: 10, total: 2, totalPages: 1, hasPrev: false, hasNext: false } };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async url =>
+    Response.json(String(url).endsWith("/auth/refresh") ? { token: "test" } : page));
+  await expect(listAuditEntries({ page: 1, limit: 10 })).resolves.toEqual(page);
+});

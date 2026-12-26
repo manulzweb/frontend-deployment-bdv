@@ -10,11 +10,12 @@ import { FormField, FormMessage, cardClassName, errorText } from "./fields";
 interface PeriodDataPanelProps {
   record: TrackingRecord;
   canRecord: boolean;
+  restricted: boolean;
   onRecord: (record: TrackingRecord, warnings: TrackingWarning[]) => void;
 }
 
 /** Attendance, failed subjects, merits, observations, recommendations and extracurricular English. */
-export function PeriodDataPanel({ record, canRecord, onRecord }: PeriodDataPanelProps) {
+export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: PeriodDataPanelProps) {
   const model = record.gradingModel;
   const editable = canRecord && isEditable(record.status);
   const [values, setValues] = useState<MetricsValues>(() => initialMetrics(record));
@@ -77,6 +78,7 @@ export function PeriodDataPanel({ record, canRecord, onRecord }: PeriodDataPanel
               {(control) => <textarea {...control} rows={2} className="input resize-y" maxLength={LIMITS.merits} value={values.merits} onChange={(e) => set("merits", e.target.value)} />}
             </FormField>
           )}
+          {restricted ? <p className="text-sm text-muted">Las observaciones y recomendaciones son privadas para este rol.</p> : <>
           <FormField id="tracking-observations" label="Observaciones del periodo" required={atRisk} error={errors.observations}
             hint={atRisk ? "Obligatorias: el estado académico es en riesgo o reprobado." : undefined}>
             {(control) => <textarea {...control} rows={3} className="input resize-y" maxLength={LIMITS.observations} value={values.observations} onChange={(e) => set("observations", e.target.value)} />}
@@ -84,6 +86,7 @@ export function PeriodDataPanel({ record, canRecord, onRecord }: PeriodDataPanel
           <FormField id="tracking-recommendations" label="Recomendaciones y próximos pasos" error={errors.recommendations}>
             {(control) => <textarea {...control} rows={2} className="input resize-y" maxLength={LIMITS.recommendations} value={values.recommendations} onChange={(e) => set("recommendations", e.target.value)} />}
           </FormField>
+          </>}
 
           {model.englishMode === "EXTRACURRICULAR" && (
             <fieldset className="grid gap-3 rounded-[10px] border border-line p-3">

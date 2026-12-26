@@ -66,6 +66,31 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     evidenceCounts: { PENDING: 1, ACCEPTED: 2, REJECTED: 0 },
   };
 
+  it("cierra, consulta y reabre un acta sin usar estados antiguos", async () => {
+    const record = {
+      planId: "a", beneficiaryId: "ben-a", periodId: "per-1", approvedById: "u", issuedAt: detail.createdAt,
+      reason: "Cumplió", completedHours: 84, committedHours: 80, acceptedEvidences: 2,
+      status: "GRADUATED", cause: "CONDONATION",
+    };
+    const urls = backend([record, record, {
+      ...record, cause: "GRADUATION", reopenedById: "u", reopenedAt: detail.updatedAt, reason: "Corrección",
+    }, { ...detail, status: "ANNULLED" }]);
+    const service = await loadService();
+    expect(await service.close("a", " Cumplió ", true)).toEqual(record);
+    expect(await service.closure("a")).toEqual(record);
+    expect(await service.reopen("a", " Corrección ")).toMatchObject({ cause: "GRADUATION" });
+    expect((await service.annul("b", " Duplicado ")).status).toBe("ANNULLED");
+    expect(urls).toEqual(["/condonation-plans/a/close", "/condonation-plans/a/closure",
+      "/condonation-plans/a/reopen", "/condonation-plans/b/annul"]);
+    const posts = vi.mocked(fetch).mock.calls.filter(([url, init]) => String(url).includes("/condonation-plans/") && init?.method === "POST");
+    expect(posts.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
+      { reason: "Cumplió", requirementsVerified: true }, { reason: "Corrección" }, { reason: "Duplicado" },
+    ]);
+    await expect(service.reopen("a", " ")).rejects.toThrow();
+    await expect(service.annul("b", "x".repeat(501))).rejects.toThrow();
+    expect(urls).toHaveLength(4);
+  });
+
   it("reads the plan with its activities, hours and evidence count", async () => {
     const urls = backend([detail]);
     const found = await (await loadService()).getById("a");

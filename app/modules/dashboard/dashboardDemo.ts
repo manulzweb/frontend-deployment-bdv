@@ -14,7 +14,7 @@ const closed = active - pending;
 
 export const demoAnalytics: DashboardAnalytics = {
   byInstitution,
-  beneficiaries: { total, active, byStatus: { ACTIVE: active, DEFERRED: 20, SUSPENDED: 10, WITHDRAWN: 5, GRADUATED: 15 } },
+  beneficiaries: { total, active, byStatus: { ACTIVE: active, SUSPENDED: 30, WITHDRAWN: 5, GRADUATED: 15 } },
   tracking: {
     total: active, closed, pending, completionPct: closed / active * 100,
     normalizedGrade: 81.6, attendancePct: 92.4, passed: 302, atRisk: 43, failed: 29,

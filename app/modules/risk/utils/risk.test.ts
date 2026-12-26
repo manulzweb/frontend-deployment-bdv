@@ -74,11 +74,13 @@ describe("riskService", () => {
       overall: { level: "HIGH", score: null, mode: "WORST", contributions: [{ dimension: "ACADEMIC", level: "HIGH", weight: 25 }], criticalReasons: [] },
       dimensions: [
         { dimension: "ACADEMIC", level: "HIGH", score: 80, indicators: [{ indicator: "attendance_pct", actual: 55, level: "HIGH", rule: { operator: "<", value: 60, level: "HIGH" } }] },
-        { dimension: "WELLBEING", level: "LOW", score: null },
+        { dimension: "WELLBEING", level: "LOW", score: 15 },
+        { dimension: "LIFE_PROJECT", level: "HIGH", score: 89 },
       ],
     } }]);
     const explanation = await (await service()).explanation("b", "p");
     expect(explanation?.dimensions[1].indicators).toBeUndefined();
+    expect(explanation?.dimensions[2]).toEqual({ dimension: "LIFE_PROJECT", level: "HIGH", score: 89 });
     expect(explanation?.dimensions[0].indicators?.[0].rule?.value).toBe(60);
   });
 

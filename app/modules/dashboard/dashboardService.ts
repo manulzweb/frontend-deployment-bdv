@@ -1,3 +1,4 @@
+import { statusLabel } from "~/modules/students/constants/status";
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
 import { fetchAllPages } from "~/shared/api/pagination";
@@ -7,10 +8,9 @@ import { getProgramStats, type ProgramStats } from "./programStatsService";
 /** Beneficiary statuses of section 5.1 of the functional design, in the order the program lives them. */
 export const BENEFICIARY_STATUSES = [
   { value: "ACTIVE", label: "Activos", tone: "--chart-2" },
-  { value: "DEFERRED", label: "Aplazados", tone: "--chart-4" },
-  { value: "SUSPENDED", label: "Congelados", tone: "--chart-5" },
-  { value: "WITHDRAWN", label: "Retirados", tone: "--chart-6" },
-  { value: "GRADUATED", label: "Condonados", tone: "--chart-3" },
+  { value: "SUSPENDED", label: statusLabel("SUSPENDED"), tone: "--chart-5" },
+  { value: "WITHDRAWN", label: statusLabel("WITHDRAWN"), tone: "--chart-6" },
+  { value: "GRADUATED", label: statusLabel("GRADUATED"), tone: "--chart-3" },
 ] as const;
 export type BeneficiaryStatus = (typeof BENEFICIARY_STATUSES)[number]["value"];
 
