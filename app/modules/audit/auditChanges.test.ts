@@ -18,7 +18,7 @@ it("muestra solo los campos que cambiaron, sin los técnicos", () => {
 
 it("traduce estados y no corre el día de las fechas", () => {
   expect(summary({ oldValue: { status: "ACTIVE" }, newValue: { status: "WITHDRAWN", effectiveDate: "2026-12-18T00:00:00.000Z" } }))
-    .toEqual([["Estado", "Activo", "Retirado"], ["Fecha efectiva", null, expect.stringMatching(/^18/)]]);
+    .toEqual([["Estado", "Activo", "Perdió el beneficio"], ["Fecha efectiva", null, expect.stringMatching(/^18/)]]);
 });
 
 it("un usuario se compara solo con lo que se envió", () => {
@@ -81,4 +81,9 @@ it("traduce los campos de un plan de condonación", () => {
     ["Estado", null, "Borrador"], ["Modalidad", null, "Prácticas profesionales"], ["Observaciones", null, "Observación"], ["Unidad de duración", null, "Horas"],
     ["Duración", null, "60"], ["Intensidad (horas)", null, "60"],
   ]);
+});
+
+it("muestra la condonación aunque el estado siga siendo GRADUATED", () => {
+  expect(summary({ oldValue: { status: "GRADUATED", statusCause: "GRADUATION" },
+    newValue: { status: "GRADUATED", cause: "CONDONATION" } })).toEqual([["Causa", "Egreso", "Condonación"]]);
 });

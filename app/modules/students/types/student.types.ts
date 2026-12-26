@@ -3,15 +3,15 @@
  * (`/beneficiaries`); field names follow its response contract.
  */
 
-/** Statuses of section 5.1 of the functional design. */
-export type StudentStatus =
-  | "ACTIVE"
-  | "DEFERRED"
-  | "SUSPENDED"
-  | "BENEFIT_LOST"
-  | "WITHDRAWN"
-  | "GRADUATED"
-  | "CONDONED";
+import type { STATUS_CAUSES, STUDENT_STATUSES } from "../constants/status";
+
+export type StudentStatus = typeof STUDENT_STATUSES[number];
+export type StatusCause = typeof STATUS_CAUSES[number];
+export type StatusChange =
+  | { status: "ACTIVE"; cause?: never }
+  | { status: "SUSPENDED"; cause: "SUSPENSION" | "DEFERRAL" }
+  | { status: "WITHDRAWN"; cause: "WITHDRAWAL" | "BENEFIT_LOSS" }
+  | { status: "GRADUATED"; cause: "GRADUATION" };
 
 export type BeneficiarySex = "FEMALE" | "MALE" | "OTHER" | "NOT_REPORTED";
 
@@ -41,6 +41,7 @@ export interface Student {
   admissionDate: string;
   cohortYear: number;
   status: StudentStatus;
+  statusCause: StatusCause | null;
   createdAt: string;
   updatedAt: string;
   risk?: StudentRiskProfile;
@@ -53,8 +54,7 @@ export type StudentUpdatePayload = Partial<
 >;
 
 /** Body of `PATCH /beneficiaries/:id/status`. */
-export interface StudentStatusPayload {
-  status: StudentStatus;
+export type StudentStatusPayload = StatusChange & {
   reason: string;
   effectiveDate: string;
 }

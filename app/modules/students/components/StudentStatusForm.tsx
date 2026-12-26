@@ -4,10 +4,10 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { Button } from "~/shared/ui/primitives";
-import { isTerminalStatus, STUDENT_STATUS_BADGES, STUDENT_STATUS_TRANSITIONS } from "../constants/status";
+import { isTerminalStatus, statusLabel, STATUS_CAUSE_LABELS } from "../constants/status";
 import { statusChangeSchema } from "../schemas/beneficiarySchema";
 import { studentService } from "../services/studentService";
-import type { Student, StudentStatus, StudentStatusPayload } from "../types/student.types";
+import type { Student, StatusChange, StudentStatusPayload } from "../types/student.types";
 import { errorText } from "../utils/errors";
 import { formatCalendarDate, todayInBogota } from "../utils/format";
 import { FormField } from "./FormField";
@@ -34,21 +34,21 @@ function ReasonField() {
  * Status change limited to the allowed transitions (functional design 5.1), with a required
  * reason and effective date. Terminal statuses ask for confirmation before the request.
  */
-export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: {
+export function StudentStatusForm({ allowed, student, onSaved, onCancel, onBusyChange }: {
+  allowed: StatusChange[];
   student: Student;
   onSaved: (student: Student) => void;
   onCancel: () => void;
   onBusyChange: (busy: boolean) => void;
 }) {
   const submitOnce = useSingleSubmission();
-  const allowed = STUDENT_STATUS_TRANSITIONS[student.status];
   const [pending, setPending] = useState<StudentStatusPayload | null>(null);
 
   async function send(payload: StudentStatusPayload) {
     onBusyChange(true);
     try {
       const updated = await studentService.updateStatus(student.id, payload);
-      toast.success(`Estado actualizado a «${STUDENT_STATUS_BADGES[payload.status].label}»`);
+      toast.success(`Estado actualizado a «${statusLabel(payload.status)}»`);
       onSaved(updated);
     } finally {
       onBusyChange(false);
@@ -56,33 +56,39 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
   }
 
   return (
-    <Formik<{ status: StudentStatus | ""; effectiveDate: string; reason: string }>
-      initialValues={{ status: allowed.length === 1 ? allowed[0] : "", effectiveDate: todayInBogota(), reason: "" }}
+    <Formik<{ status: string; cause?: string; effectiveDate: string; reason: string }>
+      initialValues={{ ...(allowed.length === 1 ? allowed[0] : { status: "" }), effectiveDate: todayInBogota(), reason: "" }}
       validationSchema={statusChangeSchema}
       onSubmit={(values, helpers) => submitOnce(async () => {
-        if (!values.status) return;
-        const payload: StudentStatusPayload = { status: values.status, effectiveDate: values.effectiveDate, reason: values.reason.trim() };
-        if (isTerminalStatus(values.status)) { setPending(payload); return; }
+        const change = allowed.find(option => option.status === values.status && option.cause === values.cause);
+        if (!change) return;
+        const payload: StudentStatusPayload = { ...change, effectiveDate: values.effectiveDate, reason: values.reason.trim() };
+        if (isTerminalStatus(change) || change.cause === "BENEFIT_LOSS") { setPending(payload); return; }
         try { await send(payload); }
         catch (error) { toast.error(errorText(error, "No se pudo cambiar el estado.")); }
       })}
     >
-      {({ values, setFieldValue, isSubmitting, errors, touched }) => (
+      {({ values, setValues, isSubmitting, errors, touched }) => (
         <Form noValidate className="grid gap-4">
           <fieldset>
             <legend className="section-label">Nuevo estado</legend>
-            <p className="mb-3 text-sm text-muted">Al guardar, la ficha pasará a Estudiantes para consulta. Desde la aplicación no podrás reactivar al beneficiario.</p>
+            <p className="mb-3 text-sm text-muted">{student.status === "WITHDRAWN" ? "Al revertir la pérdida, el estudiante quedará suspendido." : "Selecciona el estado y la causa del cambio."}</p>
             <div className="list-group">
-              {allowed.map((option) => {
-                const selected = values.status === option;
+              {allowed.map((option, index) => {
+                const selected = values.status === option.status && values.cause === option.cause;
+                const key = option.cause ?? option.status;
+                const first = allowed[index - 1]?.status !== option.status;
                 return (
-                  <label key={option} className="list-row cursor-pointer">
-                    <input type="radio" name="status" value={option} checked={selected}
-                      onChange={() => void setFieldValue("status", option)}
-                      className="size-5 shrink-0 accent-[var(--accent)]" />
-                    <span className="min-w-0 flex-1 text-[16px] text-ink">{STUDENT_STATUS_BADGES[option].label}</span>
-                    {isTerminalStatus(option) && <span className="text-[13px] text-muted">Definitivo</span>}
-                  </label>
+                  <div key={key}>
+                    {first && option.cause && <p className="px-4 pt-3 font-semibold text-ink">{statusLabel(option.status)}</p>}
+                    <label className="list-row cursor-pointer">
+                      <input type="radio" name="status" value={key} checked={selected}
+                        onChange={() => void setValues({ ...values, status: option.status, cause: option.cause })}
+                        className="size-5 shrink-0 accent-[var(--accent)]" />
+                      <span className="min-w-0 flex-1 text-[16px] text-ink">{option.cause ? STATUS_CAUSE_LABELS[option.cause] : statusLabel(option.status)}</span>
+                      {isTerminalStatus(option) && <span className="text-[13px] text-muted">Definitivo</span>}
+                    </label>
+                  </div>
                 );
               })}
             </div>
@@ -99,9 +105,9 @@ export function StudentStatusForm({ student, onSaved, onCancel, onBusyChange }: 
             open={pending !== null}
             onOpenChange={(open) => { if (!open) setPending(null); }}
             tone="danger"
-            title={pending ? `Cambiar a «${STUDENT_STATUS_BADGES[pending.status].label}»?` : "Confirmar cambio"}
+            title={pending ? `¿Cambiar a «${statusLabel(pending.status)}»?` : "Confirmar cambio"}
             description={pending
-              ? `${student.fullName} pasará a este estado desde el ${formatCalendarDate(pending.effectiveDate)}. Es un estado definitivo: después no admite más cambios.`
+              ? `Se registrará el cambio de ${student.fullName} por ${pending.cause ? STATUS_CAUSE_LABELS[pending.cause].toLowerCase() : "reactivación"} desde el ${formatCalendarDate(pending.effectiveDate)}. ${isTerminalStatus(pending) ? "Este cambio es definitivo." : "Solo la Secretaría o un administrador podrá revertir la pérdida."}`
               : undefined}
             confirmLabel="Confirmar cambio"
             onConfirm={async () => { if (pending) await send(pending); }}

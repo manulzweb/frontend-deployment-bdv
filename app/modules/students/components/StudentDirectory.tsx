@@ -86,16 +86,16 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
               const selected = sortBy === field;
               const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
               const width = {
-                institution: "xl:w-[21%]", program: "hidden xl:table-cell", semester: "w-[96px] text-right", cohortYear: "w-[124px] text-right",
+                institution: "xl:w-[21%]", program: "hidden xl:table-cell", semester: "w-[108px] text-right", cohortYear: "w-[132px] text-right",
               }[field];
-              return <th key={field} scope="col" className={`px-2 py-2 ${width}`}
+              return <th key={field} scope="col" className={`px-3 py-2 ${width}`}
                 aria-sort={selected ? direction === "asc" ? "ascending" : "descending" : "none"}>
                 <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink" onClick={() => onSort(field)}>
                   {SORT_FIELDS[field]}<Icon size={14} className={selected ? "text-secondary" : ""} aria-hidden />
                 </button>
               </th>;
             })}
-            <th scope="col" className="w-[132px] px-3 py-2">Estado</th>
+            <th scope="col" className={`px-3 py-2 ${students[0]?.status === "ACTIVE" ? "w-[116px]" : "w-[196px]"}`}>Estado</th>
             <th scope="col" className="w-10 py-2"><span className="sr-only">Abrir ficha</span></th>
           </tr>
         </thead>
@@ -114,11 +114,11 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
                   </span>
                 </button>
               </th>
-              <td className="px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{institutionName(student.iesId)}</td>
-              <td className="hidden xl:table-cell px-2 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
-              <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
-              <td className="tnum px-2 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
-              <td className="px-3 py-3 [&>span]:whitespace-normal"><StudentStatusBadge status={student.status} /></td>
+              <td className="px-3 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{institutionName(student.iesId)}</td>
+              <td className="hidden xl:table-cell px-3 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
+              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
+              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
+              <td className="px-3 py-3 whitespace-nowrap"><StudentStatusBadge status={student.status} /></td>
               <td className="pr-3"><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
             </tr>
           ))}

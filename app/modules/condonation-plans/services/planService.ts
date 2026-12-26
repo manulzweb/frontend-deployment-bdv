@@ -5,7 +5,7 @@ import { fetchAllPages, parsePage } from "~/shared/api/pagination";
 const ENDPOINT = "/condonation-plans";
 
 export const PLAN_STATUSES = [
-  "DRAFT", "IN_REVIEW", "APPROVED", "REJECTED", "IN_PROGRESS", "REPORT_SUBMITTED", "COMPLETED", "PARTIAL", "NOT_COMPLETED",
+  "DRAFT", "IN_REVIEW", "APPROVED", "REJECTED", "IN_PROGRESS", "REPORT_SUBMITTED", "COMPLETED", "PARTIAL", "NOT_COMPLETED", "ANNULLED",
 ] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
@@ -163,7 +163,37 @@ function filtersOf({ year, iesId, status, periodId, beneficiaryId }: PlanQuery):
   };
 }
 
+const closureSchema = z.object({
+  planId: z.string(), beneficiaryId: z.string(), periodId: z.string(), approvedById: z.string(),
+  issuedAt: z.string(), reason: z.string(), completedHours: z.number(), committedHours: z.number(),
+  acceptedEvidences: z.number().int(), status: z.literal("GRADUATED"), cause: z.literal("CONDONATION"),
+});
+export type PlanClosure = z.infer<typeof closureSchema>;
+const reopeningSchema = z.object({
+  planId: z.string(), beneficiaryId: z.string(), reopenedById: z.string(), reopenedAt: z.string(),
+  reason: z.string(), status: z.literal("GRADUATED"), cause: z.literal("GRADUATION"),
+});
+const reasonSchema = z.string().trim().min(1).max(500);
+
 export const planService = {
+  async closure(id: string, signal?: AbortSignal) {
+    return closureSchema.parse(await httpClient.get(`${ENDPOINT}/${encodeURIComponent(id)}/closure`, { signal, cache: "no-store" }));
+  },
+
+  async close(id: string, reason: string, requirementsVerified: true) {
+    return closureSchema.parse(await httpClient.post(`${ENDPOINT}/${encodeURIComponent(id)}/close`, {
+      reason: reasonSchema.parse(reason), requirementsVerified,
+    }));
+  },
+
+  async reopen(id: string, reason: string) {
+    return reopeningSchema.parse(await httpClient.post(`${ENDPOINT}/${encodeURIComponent(id)}/reopen`, { reason: reasonSchema.parse(reason) }));
+  },
+
+  async annul(id: string, reason: string) {
+    return parseDetail(await httpClient.post(`${ENDPOINT}/${encodeURIComponent(id)}/annul`, { reason: reasonSchema.parse(reason) }));
+  },
+
   /** One page of plans of the user scope, newest first; the backend limits an operator to its IES. */
   async page(query: PlanQuery & { page: number; limit: number }, signal?: AbortSignal) {
     const params = new URLSearchParams({ page: String(query.page), limit: String(query.limit) });

@@ -190,6 +190,7 @@ function useSubmitterNames(versions: PlanVersion[] | null): ReadonlyMap<string, 
     let active = true;
     const known = new Map<string, string>(me ? [[me.id, me.nombre]] : []);
     setNames(new Map(known));
+    if (!me?.permisos.includes("usuarios:gestionar")) return;
     const missing = ids.filter((id) => !known.has(id));
     void Promise.all(missing.map((id) => userService.get(id).then((user) => [id, user.name.trim()] as const, () => null)))
       .then((loaded) => {

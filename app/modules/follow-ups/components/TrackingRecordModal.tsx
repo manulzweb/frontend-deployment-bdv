@@ -234,7 +234,7 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
             <WarningList warnings={warnings} />
             <div id="tracking-panel" role="tabpanel" aria-labelledby={`tracking-tab-${tab}`}>
               {tab === "academic" && <CutoffsPanel record={load.record} period={bounds} canRecord={canRecord} onRecord={replace} actionsSlot={actionsSlot} />}
-              {tab === "period" && <PeriodDataPanel key={load.record.updatedAt} record={load.record} canRecord={canRecord} onRecord={replace} />}
+              {tab === "period" && <PeriodDataPanel restricted={me?.rol === "SUPERVISOR"} key={load.record.updatedAt} record={load.record} canRecord={canRecord} onRecord={replace} />}
               {tab === "summary" && <ClosurePanel record={load.record} canRecord={canRecord} canReview={canReview} onRecord={(next) => replace(next)} />}
             </div>
           </>

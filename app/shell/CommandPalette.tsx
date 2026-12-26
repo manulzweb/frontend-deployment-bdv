@@ -8,6 +8,7 @@ import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
   BookOpen, Building2, CalendarClock, FileSearch, FileSpreadsheet, GraduationCap, Monitor, Moon, Plus, Search, Sun, UserRound,
 } from "lucide-react";
+import { puedeEditarCatalogo } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { httpClient } from "~/shared/api/httpClient";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -81,9 +82,9 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
   const actions = [
     can("estudiantes:gestionar") && { value: "action:new-beneficiary", label: "Registrar beneficiario", icon: Plus, to: "/beneficiarios?registrar=1", keywords: ["nuevo", "crear"] },
     can("estudiantes:gestionar") && { value: "action:import", label: "Cargar beneficiarios desde Excel", icon: FileSpreadsheet, to: "/beneficiarios/cargar-excel", keywords: ["importar", "plantilla"] },
-    can("modelo:configurar") && { value: "action:new-model", label: "Crear modelo de calificación", icon: Plus, to: "/modelos?nuevo=1", keywords: ["nuevo", "plantilla"] },
+    puedeEditarCatalogo(usuario) && { value: "action:new-model", label: "Crear modelo de calificación", icon: Plus, to: "/modelos?nuevo=1", keywords: ["nuevo", "plantilla"] },
     can("periodo:cierre:aprobar") && { value: "action:closures", label: "Revisar solicitudes de cierre", icon: CalendarClock, to: "/periods?pendientes=1", keywords: ["aprobar", "rechazar"] },
-    { value: "action:help", label: "Ayuda", icon: BookOpen, to: "/help", keywords: ["soporte"] },
+    { value: "action:help", label: "Ayuda", icon: BookOpen, to: "/ayuda", keywords: ["soporte"] },
   ].filter((action) => !!action);
 
   const themes = [

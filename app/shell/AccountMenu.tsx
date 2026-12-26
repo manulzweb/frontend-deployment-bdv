@@ -64,7 +64,7 @@ export function AccountPanel({ onNavigate, showLogout = true }: { onNavigate?: (
         <SegmentedControl label="Apariencia" size="sm" value={appearance} options={options} onChange={setAppearance} />
       </div>
       <div className="grid gap-0.5 border-t border-line pt-2">
-        <Link to="/help" onClick={onNavigate} className="menu-item"><CircleHelp size={18} aria-hidden className="text-muted" />Ayuda y soporte</Link>
+        <Link to="/ayuda" onClick={onNavigate} className="menu-item"><CircleHelp size={18} aria-hidden className="text-muted" />Ayuda y soporte</Link>
         {showLogout && <button type="button" disabled={busy} onClick={doLogout} className="menu-item text-danger">
           <LogOut size={18} aria-hidden />{busy ? "Cerrando sesión…" : "Cerrar sesión"}
         </button>}

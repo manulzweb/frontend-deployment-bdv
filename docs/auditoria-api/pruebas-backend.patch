@@ -1,0 +1,74 @@
+--- a/app/test/academic-tracking.integration-spec.ts
++++ b/app/test/academic-tracking.integration-spec.ts
+@@ -992,18 +992,25 @@
+     await listener.waitForPending();
+ 
+     // Registered after the period opened: no sheet exists yet.
++    // Earlier scenarios assigned an override to PROGRAM_ID. Use a program inheriting the IES model.
++    const inheritedProgramId = 'prog-tracking-inherited';
++    await db.query(
++      `INSERT INTO public.programs (id, ies_id, name, duration_semesters, schedule, updated_at)
++       VALUES ($1, $2, 'Industrial Engineering', 10, 'DAY', now())`,
++      [inheritedProgramId, IES_ID],
++    );
+     const newcomerId = 'ben-tracking-newcomer';
+     await db.query(
+       `INSERT INTO ${IES_SCHEMA}.beneficiaries
+          (id, full_name, document_number, email, phone, origin_school, program_id, current_semester, admission_date, cohort_year, status, status_cause, updated_at)
+        VALUES ($1, 'Newcomer', 'INT-DOC-3', 'newcomer@example.com', '3001112255', 'School C', $2, 1, '2029-01-20', 2029, 'ACTIVE', NULL, now())`,
+-      [newcomerId, PROGRAM_ID],
++      [newcomerId, inheritedProgramId],
+     );
+     const events = app.get(EventPublisher);
+     const registered = {
+       beneficiaryId: newcomerId,
+       iesId: IES_ID,
+-      programId: PROGRAM_ID,
++      programId: inheritedProgramId,
+       cohortYear: 2029,
+       userId: admin.id,
+       occurredAt: new Date().toISOString(),
+--- a/app/test/alerts.integration-spec.ts
++++ b/app/test/alerts.integration-spec.ts
+@@ -296,7 +296,8 @@
+     const setStatus = (status: string) =>
+       db.query(
+         `UPDATE ${SCHEMA_A}.beneficiaries SET status = $1,
+-           status_cause = CASE WHEN $1 = 'SUSPENDED' THEN 'SUSPENSION' END`,
++           status_cause = CASE WHEN $1::${SCHEMA_A}."BeneficiaryStatus" = 'SUSPENDED'
++               THEN 'SUSPENSION'::${SCHEMA_A}."BeneficiaryStatusCause" END`,
+         [status],
+       );
+     const open = async (type: string) =>
+--- a/app/test/condonation-plans.integration-spec.ts
++++ b/app/test/condonation-plans.integration-spec.ts
+@@ -482,7 +482,7 @@
+       status: 409,
+     });
+     await expect(
+-      workflow.annul(stray.id, { reason: 'Moved' }, operator),
++      async () => workflow.annul(stray.id, { reason: 'Moved' }, operator),
+     ).rejects.toMatchObject({ status: 403 });
+     expect(
+       await workflow.annul(stray.id, { reason: 'Duplicated plan' }, admin),
+@@ -509,7 +509,7 @@
+       'rejected',
+     ]);
+     await db.query(
+-      `UPDATE ${SCHEMA}.beneficiaries SET status='ACTIVE' WHERE id=$1`,
++      `UPDATE ${SCHEMA}.beneficiaries SET status='ACTIVE', status_cause=NULL WHERE id=$1`,
+       [beneficiaryId],
+     );
+   });
+--- a/app/test/self-reports.integration-spec.ts
++++ b/app/test/self-reports.integration-spec.ts
+@@ -275,7 +275,8 @@
+           current_semester, admission_date, cohort_year, status, status_cause, updated_at)
+        VALUES ($1, 'Synthetic Student', $2, $3, '3000000000', 'Synthetic School',
+                $4, 1, '2027-01-20', 2027, $5,
+-               CASE WHEN $5 = 'SUSPENDED' THEN 'SUSPENSION' END, now())`,
++               CASE WHEN $5::${schema}."BeneficiaryStatus" = 'SUSPENDED'
++               THEN 'SUSPENSION'::${schema}."BeneficiaryStatusCause" END, now())`,
+       [id, document, `${id}@example.com`, programId, status],
+     );
+   }

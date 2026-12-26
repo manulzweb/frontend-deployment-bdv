@@ -11,6 +11,8 @@ export const actionLabels = {
   PERIOD_REOPEN: "Reapertura de periodo",
   EVIDENCE_UPLOAD: "Carga de evidencia",
   REPORT_EXPORT: "Exportación de reporte",
+  REPORT_DOWNLOAD: "Descarga de reporte",
+  EVIDENCE_DOWNLOAD: "Descarga de evidencia",
 } as const;
 
 export type AuditAction = keyof typeof actionLabels;

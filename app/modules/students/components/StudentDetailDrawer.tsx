@@ -21,7 +21,7 @@ import { ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { duration, easeOut } from "~/shared/motion";
 import {
   STUDENT_STATUS_BADGES,
-  STUDENT_STATUS_TRANSITIONS,
+  statusOptions,
 } from "../constants/status";
 import { useIsDesktop } from "../hooks/useMediaQuery";
 import { usePrograms } from "../hooks/usePrograms";
@@ -184,7 +184,7 @@ function StudentDetail({
   return (
     <LoadedDetail
       student={student}
-      mode={writable ? mode : "view"}
+      mode={mode === "edit" && !writable ? "view" : mode}
       setMode={setMode}
       institutionName={institutionName(student.iesId)}
       canManage={writable}
@@ -251,7 +251,7 @@ function LoadedDetail({
     };
   }, []);
 
-  const transitions = STUDENT_STATUS_TRANSITIONS[student.status];
+  const transitions = statusOptions(student, me);
   const title =
     mode === "edit"
       ? "Editar datos personales"
@@ -326,23 +326,19 @@ function LoadedDetail({
                     </div>
                   ))}
                 </dl>
-                {canManage && (
+                {(canManage || transitions.length > 0) && (
                   <div className="list-group">
-                    <ActionRow
+                    {canManage && <ActionRow
                       icon={<PencilLine size={20} aria-hidden />}
                       label="Editar datos personales"
                       onClick={() => setMode("edit")}
-                    />
-                    {transitions.length > 0 ? (
+                    />}
+                    {transitions.length > 0 && (
                       <ActionRow
                         icon={<ArrowLeftRight size={20} aria-hidden />}
-                        label="Cambiar estado"
+                        label={student.status === "WITHDRAWN" ? "Revertir pérdida del beneficio" : "Cambiar estado"}
                         onClick={() => setMode("status")}
                       />
-                    ) : (
-                      <p className="list-row text-[15px] text-muted">
-                        Este estado es definitivo: no admite más cambios.
-                      </p>
                     )}
                   </div>
                 )}
@@ -410,7 +406,7 @@ function LoadedDetail({
               />
             )}
             {mode === "status" && (
-              <StudentStatusForm
+              <StudentStatusForm allowed={transitions}
                 student={student}
                 onSaved={onSaved}
                 onCancel={() => setMode("view")}

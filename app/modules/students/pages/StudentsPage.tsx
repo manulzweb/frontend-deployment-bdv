@@ -6,7 +6,7 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { EmptyState, ErrorState, PageHeader, SearchField, Skeleton } from "~/shared/ui/primitives";
 import { Pager, StudentList, StudentTable } from "../components/StudentDirectory";
 import { StudentFiltersSheet } from "../components/StudentFiltersSheet";
-import { isStudentStatus, STUDENT_STATUSES, STUDENT_STATUS_BADGES, STUDENTS_PAGE_SIZE } from "../constants/status";
+import { isStudentStatus, STUDENT_STATUSES, statusLabel, STUDENTS_PAGE_SIZE } from "../constants/status";
 import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
 import { SORT_FIELDS, type SortField } from "../types/student.types";
@@ -44,10 +44,10 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
   const [tableFits, setTableFits] = useState(false);
   useEffect(() => {
     if (!directory.current) return;
-    const observer = new ResizeObserver(([entry]) => setTableFits(entry.contentRect.width >= 740));
+    const observer = new ResizeObserver(([entry]) => setTableFits(entry.contentRect.width >= (beneficiaries ? 740 : 850)));
     observer.observe(directory.current);
     return () => observer.disconnect();
-  }, []);
+  }, [beneficiaries]);
 
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -156,7 +156,7 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
     });
   };
   const handleUpdated = (updated: Student) => {
-    const leftDirectory = beneficiaries && updated.status !== "ACTIVE";
+    const leftDirectory = beneficiaries !== (updated.status === "ACTIVE") || (!!filters.status && updated.status !== filters.status);
     if (leftDirectory) closeStudent();
     setResult((current) => current && {
       ...current,
@@ -179,7 +179,7 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
   const summary = [
     isGlobal && filters.iesId ? nameOf(filters.iesId) : "",
     filters.programId ? programName(filters.programId) : "",
-    filters.status ? STUDENT_STATUS_BADGES[filters.status].label : "",
+    filters.status ? statusLabel(filters.status) : "",
     filters.cohortYear ? `Convocatoria ${filters.cohortYear}` : "",
   ].filter(Boolean).join(" · ");
 
@@ -215,7 +215,7 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
               onChange={(event) => update({ status: event.target.value || null, page: null })}>
               <option value="">Todos los estados</option>
               {STUDENT_STATUSES.filter((status) => status !== "ACTIVE").map((status) =>
-                <option key={status} value={status}>{STUDENT_STATUS_BADGES[status].label}</option>)}
+                <option key={status} value={status}>{statusLabel(status)}</option>)}
             </select>
           )}
           <StudentFiltersSheet

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
+import { puedeEditarCatalogo } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, SearchField, SegmentedControl, Skeleton, Surface } from "~/shared/ui/primitives";
@@ -18,7 +19,7 @@ function latestVersion(model: GradingModel) {
 
 export function GradingModelsPage() {
   const usuario = useUsuario();
-  const canConfigure = Boolean(usuario?.permisos.includes("modelo:configurar"));
+  const canConfigure = puedeEditarCatalogo(usuario);
   const [searchParams, setSearchParams] = useSearchParams();
   const creating = canConfigure && searchParams.get("nuevo") === "1";
 

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
 import { toast } from "sonner";
+import { puedeEditarCatalogo } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { notifyDataChanged } from "~/shell/data";
 import { ApiError } from "~/shared/api/httpClient";
@@ -20,7 +21,8 @@ const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ 
 
 export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const usuario = useUsuario();
-  const canConfigure = Boolean(usuario?.permisos.includes("modelo:configurar"));
+  const canConfigure = puedeEditarCatalogo(usuario);
+  const canAssign = Boolean(usuario?.permisos.includes("modelo:configurar"));
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -108,15 +110,15 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       {model ? (
         <PageHeader title={model.name}
           subtitle={MODEL_TYPE_LABEL[model.modelType]}
-          actions={canConfigure && version ? (
-            isDraft ? (
+          actions={version ? (
+            isDraft && canConfigure ? (
               <>
                 <Button variant="secondary" onClick={() => setParam("editar", "1")}><PencilLine size={18} aria-hidden />Editar borrador</Button>
                 <Button variant="accent" disabled={blockers.length > 0} onClick={() => setPublishOpen(true)}>
                   <Check size={18} aria-hidden />Publicar versión
                 </Button>
               </>
-            ) : isPublished ? (
+            ) : isPublished && canAssign ? (
               <Button onClick={() => setAssignOpen(true)}><Building2 size={18} aria-hidden />Asignar a una institución</Button>
             ) : undefined
           ) : undefined} />
@@ -174,7 +176,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
         </Surface>
       </div>
 
-      {version && isDraft && (
+      {canConfigure && version && isDraft && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}
           title={`Publicar la versión ${version.version}?`}
           description="Una versión publicada no se puede editar: queda fija para calcular y explicar las notas. Después podrás asignarla a instituciones o programas."
@@ -193,7 +195,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
           }} />
       )}
 
-      {version && model && isPublished && (
+      {canAssign && version && model && isPublished && (
         <BottomSheet
           open={assignOpen}
           onOpenChange={setAssignOpen}

@@ -123,7 +123,7 @@ function actionTone(
   if (action === "SOFT_DELETE") return "danger";
   if (action === "STATUS_CHANGE" || action === "PERIOD_REOPEN")
     return "warning";
-  if (action === "REPORT_EXPORT" || action === "EVIDENCE_UPLOAD") return "info";
+  if (["REPORT_EXPORT", "EVIDENCE_UPLOAD", "REPORT_DOWNLOAD", "EVIDENCE_DOWNLOAD"].includes(action)) return "info";
   return "neutral";
 }
 

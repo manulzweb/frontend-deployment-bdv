@@ -11,6 +11,7 @@ export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
   REPORT_SUBMITTED: { label: "Informe presentado", variant: "warning" },
   COMPLETED: { label: "Cumplido", variant: "success" },
   PARTIAL: { label: "Parcial", variant: "warning" },
+  ANNULLED: { label: "Anulado", variant: "neutral" },
   NOT_COMPLETED: { label: "Incumplido", variant: "danger" },
 };
 

@@ -55,7 +55,7 @@ export function LoginPage() {
             : <>Ingresar<ArrowRight className="submit-arrow" size={19} aria-hidden /></>}
         </button>
 
-        <p className="login-help">Necesitas ayuda? <Link to="/help" className="text-link">Ver ayuda</Link></p>
+        <p className="login-help">¿Necesitas ayuda? <Link to="/ayuda" className="text-link">Ver ayuda</Link></p>
       </form>
     </AuthLayout>
   );

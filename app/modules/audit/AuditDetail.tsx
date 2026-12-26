@@ -4,7 +4,7 @@ import { INSTITUTION_STATUS_BADGES } from "~/modules/institutions/constants/inst
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { PROGRAM_SCHEDULE_LABELS } from "~/modules/programs/constants/programs";
 import { programService } from "~/modules/programs/services/programService";
-import { STUDENT_STATUS_BADGES } from "~/modules/students/constants/status";
+import { statusLabel } from "~/modules/students/constants/status";
 import { studentService } from "~/modules/students/services/studentService";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
@@ -36,7 +36,7 @@ async function loadEntity(entry: AuditEntry, signal: AbortSignal): Promise<CardD
       rows: [
         ["Documento", student.documentNumber],
         ["Programa", program],
-        ["Estado actual", STUDENT_STATUS_BADGES[student.status]?.label ?? "Sin información"],
+        ["Estado actual", statusLabel(student.status)],
       ],
     };
   }

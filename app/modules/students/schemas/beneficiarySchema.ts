@@ -1,4 +1,4 @@
-import { STUDENT_STATUSES } from "../constants/status";
+import { MANUAL_CHANGES, STUDENT_STATUSES } from "../constants/status";
 import * as Yup from "yup";
 
 /** Patterns and limits mirror `POST /beneficiaries` and `PATCH /beneficiaries/{id}` in openapi.json. */
@@ -42,6 +42,9 @@ export const registrationSchema = (maxSemester: number | undefined) => Yup.objec
 
 export const statusChangeSchema = Yup.object({
   status: Yup.string().oneOf(STUDENT_STATUSES, "Selecciona un estado válido.").required("Elige el nuevo estado."),
+  cause: Yup.string().test("cause", "La causa no corresponde al estado.", function (cause) {
+    return MANUAL_CHANGES.some(option => option.status === this.parent.status && option.cause === cause);
+  }),
   effectiveDate: Yup.string().required("Selecciona la fecha efectiva.")
     .test("calendar-day", "Selecciona una fecha válida.", isCalendarDay),
   reason: Yup.string().trim().required("Escribe el motivo del cambio.").max(500, "Máximo 500 caracteres."),
