@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { TrackingGradingModel, TrackingRecord } from "../services/trackingRecordService";
-import { initialMetrics, metricsPayload, validateMetrics } from "./metrics";
+import { initialMetrics, metricsChanged, metricsPayload, validateMetrics } from "./metrics";
 import {
   closureBlockers,
+  cutoffChanged,
   cutoffFormValues,
   cutoffPayload,
   indicatorValueLabel,
   validateCutoff,
   warningText,
+  withDecimalComma,
   type CutoffFormValues,
 } from "./tracking";
 
@@ -149,5 +151,26 @@ describe("metrics", () => {
     expect(metricsPayload({ ...initialMetrics(current), englishGrade: "4,2", languageLevel: "B1" }, current).englishRecord)
       .toEqual({ applies: true, grade: 4.2, languageLevel: "B1" });
     expect(metricsPayload({ ...initialMetrics(current), englishApplies: false }, current).englishRecord).toEqual({ applies: false });
+  });
+});
+
+describe("unsaved changes", () => {
+  it("turns dots into commas", () => {
+    expect(withDecimalComma("3.8")).toBe("3,8");
+    expect(withDecimalComma("3,8")).toBe("3,8");
+  });
+
+  it("detects a changed cutoff but not a lone correction reason", () => {
+    const saved = cutoffFormValues(undefined);
+    expect(cutoffChanged(saved, undefined)).toBe(false);
+    expect(cutoffChanged({ ...saved, correctionReason: "x" }, undefined)).toBe(false);
+    expect(cutoffChanged({ ...saved, value: "3,8" }, undefined)).toBe(true);
+  });
+
+  it("detects changed period data", () => {
+    const current = record();
+    const saved = initialMetrics(current);
+    expect(metricsChanged(saved, current)).toBe(false);
+    expect(metricsChanged({ ...saved, observations: "Nueva observación" }, current)).toBe(true);
   });
 });

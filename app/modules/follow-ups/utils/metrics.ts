@@ -29,6 +29,11 @@ export function initialMetrics(record: TrackingRecord): MetricsValues {
   };
 }
 
+export function metricsChanged(values: MetricsValues, record: TrackingRecord): boolean {
+  const saved = initialMetrics(record);
+  return (Object.keys(saved) as Array<keyof MetricsValues>).some((key) => values[key] !== saved[key]);
+}
+
 export type MetricsErrors = Partial<Record<keyof MetricsValues, string>>;
 
 /** The checks of `PATCH /tracking-records/:id/metrics`. */

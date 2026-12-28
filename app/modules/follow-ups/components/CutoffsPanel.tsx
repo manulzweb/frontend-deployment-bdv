@@ -1,5 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
@@ -13,6 +12,7 @@ import {
 } from "../services/trackingRecordService";
 import {
   componentLabel,
+  cutoffChanged,
   cutoffFor,
   cutoffFormValues,
   cutoffPayload,
@@ -29,20 +29,20 @@ import {
   type CutoffFormErrors,
   type CutoffFormValues,
 } from "../utils/tracking";
-import { FormField, FormMessage, cardClassName, errorText } from "./fields";
+import { FooterActions, FormField, FormMessage, cardClassName, decimalInput, errorText, type PanelActions } from "./fields";
 
-interface CutoffsPanelProps {
+interface CutoffsPanelProps extends PanelActions {
   record: TrackingRecord;
   /** Period bounds as `YYYY-MM-DD`; grades must be dated inside them. */
   period: { start: string; end: string } | null;
   canRecord: boolean;
   onRecord: (record: TrackingRecord, warnings: TrackingWarning[]) => void;
-  /** Where the form actions render: the fixed footer of the modal, outside the scroll. */
-  actionsSlot?: HTMLElement | null;
+  /** Reports whether a cutoff has changes not saved yet. */
+  onUnsaved: (key: string, unsaved: boolean) => void;
 }
 
 /** F4: one grade per cutoff (or per grade of a single-grade model). The system computes the rest. */
-export function CutoffsPanel({ record, period, canRecord, onRecord, actionsSlot }: CutoffsPanelProps) {
+export function CutoffsPanel({ record, period, canRecord, onRecord, onUnsaved, active, actionsSlot }: CutoffsPanelProps) {
   const model = record.gradingModel;
   const components = useMemo(() => sortedComponents(model.components), [model.components]);
   const cutoffs = isCutoffModel(model);
@@ -82,17 +82,22 @@ export function CutoffsPanel({ record, period, canRecord, onRecord, actionsSlot 
         </div>
       </section>
 
-      <CutoffEditor
-        key={`${selected.id}:${cutoffFor(record, selected.id)?.updatedAt ?? "new"}`}
-        record={record}
-        component={selected}
-        label={componentLabel(cutoffs, selected, components.length)}
-        components={components}
-        period={period}
-        editable={editable}
-        onRecord={onRecord}
-        actionsSlot={actionsSlot}
-      />
+      {components.map((component) => (
+        <div key={`${component.id}:${cutoffFor(record, component.id)?.updatedAt ?? "new"}`} hidden={component.id !== selected.id}>
+          <CutoffEditor
+            record={record}
+            component={component}
+            label={componentLabel(cutoffs, component, components.length)}
+            components={components}
+            period={period}
+            editable={editable}
+            onRecord={onRecord}
+            onUnsaved={onUnsaved}
+            active={active && component.id === selected.id}
+            actionsSlot={actionsSlot}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -120,7 +125,7 @@ function CutoffChip({ label, component, cutoff, decimals, selected, onSelect }: 
   );
 }
 
-interface CutoffEditorProps {
+interface CutoffEditorProps extends PanelActions {
   record: TrackingRecord;
   component: TrackingComponent;
   label: string;
@@ -128,15 +133,10 @@ interface CutoffEditorProps {
   period: { start: string; end: string } | null;
   editable: boolean;
   onRecord: (record: TrackingRecord, warnings: TrackingWarning[]) => void;
-  actionsSlot?: HTMLElement | null;
+  onUnsaved: (key: string, unsaved: boolean) => void;
 }
 
-/** The form actions in the modal footer when it offers a slot, else at the end of the form. */
-function inFooter(slot: HTMLElement | null | undefined, actions: ReactNode) {
-  return slot ? createPortal(actions, slot) : actions;
-}
-
-function CutoffEditor({ record, component, label, components, period, editable, onRecord, actionsSlot }: CutoffEditorProps) {
+function CutoffEditor({ record, component, label, components, period, editable, onRecord, onUnsaved, active, actionsSlot }: CutoffEditorProps) {
   const model = record.gradingModel;
   const cutoff = cutoffFor(record, component.id);
   const submitted = cutoff?.status === "SUBMITTED";
@@ -147,6 +147,11 @@ function CutoffEditor({ record, component, label, components, period, editable, 
   const [busy, setBusy] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const once = useSingleSubmission();
+  const changed = cutoffChanged(values, cutoff);
+  useEffect(() => {
+    onUnsaved(component.id, changed);
+    return () => onUnsaved(component.id, false);
+  }, [onUnsaved, component.id, changed]);
   const cumulative = usesCumulativeGrade(model);
   const id = `cutoff-${component.position}`;
   // The actions may render in the modal footer, outside the form: the submit buttons reach it by id.
@@ -251,7 +256,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
                 hint={`Entre ${formatGrade(model.scaleMin, model.decimals)} y ${formatGrade(model.scaleMax, model.decimals)}`}>
                 {(control) => (
                   <input {...control} className="input" inputMode="decimal" autoComplete="off" value={values.value}
-                    onChange={(event) => set("value", event.target.value)} />
+                    onChange={(event) => set("value", decimalInput(event))} />
                 )}
               </FormField>
             )}
@@ -260,7 +265,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
                 hint="Debe aumentar de un corte al siguiente.">
                 {(control) => (
                   <input {...control} className="input" inputMode="decimal" autoComplete="off" value={values.progressPct}
-                    onChange={(event) => set("progressPct", event.target.value)} />
+                    onChange={(event) => set("progressPct", decimalInput(event))} />
                 )}
               </FormField>
             )}
@@ -310,18 +315,18 @@ function CutoffEditor({ record, component, label, components, period, editable, 
 
           <FormMessage error={serverError} />
 
-          {inFooter(actionsSlot, <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FooterActions active={active} actionsSlot={actionsSlot}>
             {correcting ? (
               <>
                 <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { setCorrecting(false); setValues(cutoffFormValues(cutoff)); setErrors({}); setServerError(null); }}>
                   Cancelar corrección
                 </button>
-                <button type="submit" form={formId} className="btn btn-primary" disabled={busy}>{busy ? "Guardando…" : "Guardar corrección"}</button>
+                <button type="submit" form={formId} className="btn btn-primary" disabled={busy || !changed}>{busy ? "Guardando…" : "Guardar corrección"}</button>
               </>
             ) : (
               <>
-                <button type="submit" form={formId} className="btn btn-secondary" disabled={busy}>{busy ? "Guardando…" : "Guardar borrador"}</button>
-                <button type="button" className="btn btn-primary" disabled={busy || Boolean(unsubmittedRequired)}
+                <button type="submit" form={formId} className="btn btn-secondary" disabled={busy || !changed}>{busy ? "Guardando…" : "Guardar borrador"}</button>
+                <button type="button" className="btn btn-primary" disabled={busy || Boolean(unsubmittedRequired) || (!cutoff && !changed)}
                   onClick={() => {
                     const found = validateCutoff(values, { model, period, mode: "submit" });
                     setErrors(found);
@@ -333,7 +338,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
                 </button>
               </>
             )}
-          </div>)}
+          </FooterActions>
         </form>
       )}
 

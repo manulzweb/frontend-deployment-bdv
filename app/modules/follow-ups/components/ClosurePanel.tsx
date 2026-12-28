@@ -6,19 +6,23 @@ import { formatDateTime } from "~/modules/students/utils/format";
 import { ACADEMIC_STATUS_BADGES, LIMITS, TRACKING_STATUS_BADGES } from "../constants/tracking";
 import { trackingRecordService, type TrackingRecord } from "../services/trackingRecordService";
 import { closureBlockers, formatGrade, isEditable, pendingComponents } from "../utils/tracking";
-import { FormField, cardClassName } from "./fields";
+import { FooterActions, FormField, cardClassName, type PanelActions } from "./fields";
 
-interface ClosurePanelProps {
+interface ClosurePanelProps extends PanelActions {
   record: TrackingRecord;
   /** `ficha:registrar`: the operator requests the closure. */
   canRecord: boolean;
   /** `ficha:revisar`: the Administrator approves it or returns the record. */
   canReview: boolean;
   onRecord: (record: TrackingRecord) => void;
+  /** Another section has changes not saved yet: they would be left out of the closure. */
+  unsaved: boolean;
+  /** A returned record was already corrected since it came back. */
+  corrected: boolean;
 }
 
 /** What the system calculated, and the F5 closure: request (operator), approve or return (Administrator). */
-export function ClosurePanel({ record, canRecord, canReview, onRecord }: ClosurePanelProps) {
+export function ClosurePanel({ record, canRecord, canReview, onRecord, unsaved, corrected, active, actionsSlot }: ClosurePanelProps) {
   const model = record.gradingModel;
   const [dialog, setDialog] = useState<"request" | "approve" | "return" | null>(null);
   const [reason, setReason] = useState("");
@@ -26,6 +30,8 @@ export function ClosurePanel({ record, canRecord, canReview, onRecord }: Closure
   const total = model.components.length;
   const submitted = total - pendingComponents(record).length;
   const blockers = closureBlockers(record);
+  if (unsaved) blockers.push("Guarda los cambios pendientes en «Notas» o «Datos del periodo».");
+  else if (record.status === "CORRECTION_PENDING" && !corrected) blockers.push("Guarda al menos una corrección antes de volver a solicitar el cierre.");
   const canRequest = canRecord && isEditable(record.status);
   const canApprove = canReview && record.status === "CLOSURE_REQUESTED";
   const canReturn = canReview && (record.status === "CLOSURE_REQUESTED" || record.status === "CLOSED");
@@ -85,7 +91,7 @@ export function ClosurePanel({ record, canRecord, canReview, onRecord }: Closure
           </ul>
         )}
 
-        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <FooterActions active={active} actionsSlot={actionsSlot}>
           {canReturn && <button type="button" className="btn btn-secondary" onClick={() => setDialog("return")}>Devolver para corrección</button>}
           {canApprove && <button type="button" className="btn btn-primary" onClick={() => setDialog("approve")}>Aprobar cierre</button>}
           {canRequest && (
@@ -93,7 +99,7 @@ export function ClosurePanel({ record, canRecord, canReview, onRecord }: Closure
               Solicitar cierre
             </button>
           )}
-        </div>
+        </FooterActions>
       </section>
 
       <ConfirmationDialog

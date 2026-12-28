@@ -1,21 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { LIMITS } from "../constants/tracking";
 import { trackingRecordService, type TrackingRecord, type TrackingWarning } from "../services/trackingRecordService";
-import { initialMetrics, metricsPayload, validateMetrics, type MetricsErrors, type MetricsValues } from "../utils/metrics";
+import { initialMetrics, metricsChanged, metricsPayload, validateMetrics, type MetricsErrors, type MetricsValues } from "../utils/metrics";
 import { formatGrade, isEditable } from "../utils/tracking";
-import { FormField, FormMessage, cardClassName, errorText } from "./fields";
+import { FooterActions, FormField, FormMessage, cardClassName, decimalInput, errorText, type PanelActions } from "./fields";
 
-interface PeriodDataPanelProps {
+const FORM_ID = "tracking-period-form";
+
+interface PeriodDataPanelProps extends PanelActions {
   record: TrackingRecord;
   canRecord: boolean;
   restricted: boolean;
   onRecord: (record: TrackingRecord, warnings: TrackingWarning[]) => void;
+  /** Reports whether there are changes not saved yet. */
+  onUnsaved: (key: string, unsaved: boolean) => void;
 }
 
 /** Attendance, failed subjects, merits, observations, recommendations and extracurricular English. */
-export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: PeriodDataPanelProps) {
+export function PeriodDataPanel({ record, canRecord, restricted, onRecord, onUnsaved, active, actionsSlot }: PeriodDataPanelProps) {
   const model = record.gradingModel;
   const editable = canRecord && isEditable(record.status);
   const [values, setValues] = useState<MetricsValues>(() => initialMetrics(record));
@@ -23,6 +27,11 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: Per
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const once = useSingleSubmission();
+  const changed = metricsChanged(values, record);
+  useEffect(() => {
+    onUnsaved("period", changed);
+    return () => onUnsaved("period", false);
+  }, [onUnsaved, changed]);
 
   const set = <K extends keyof MetricsValues>(key: K, value: MetricsValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -38,6 +47,7 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: Per
     try {
       const result = await trackingRecordService.updateMetrics(record.id, metricsPayload(values, record));
       toast.success("Datos del periodo guardados.");
+      setValues(initialMetrics(result.record));
       onRecord(result.record, result.warnings);
     } catch (error) {
       setServerError(errorText(error, "No se pudieron guardar los datos del periodo."));
@@ -55,14 +65,14 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: Per
       <p className="mb-3 text-xs text-muted">
         {editable ? "Se guardan aparte de las notas y recalculan el estado académico." : "Solo lectura: la ficha no admite cambios en su estado actual."}
       </p>
-      <form noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <form id={FORM_ID} noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <fieldset disabled={!editable || busy} className="grid gap-3">
           {(model.tracksAttendance || model.tracksFailedSubjects) && (
             <div className="grid gap-3 sm:grid-cols-2">
               {model.tracksAttendance && (
                 <FormField id="tracking-attendance" label="Asistencia (%)" error={errors.attendancePct}
                   hint={hint([model.minAttendancePct !== null ? `Mínima ${formatGrade(model.minAttendancePct, 0)} %` : null])}>
-                  {(control) => <input {...control} className="input" inputMode="decimal" value={values.attendancePct} onChange={(e) => set("attendancePct", e.target.value)} />}
+                  {(control) => <input {...control} className="input" inputMode="decimal" value={values.attendancePct} onChange={(e) => set("attendancePct", decimalInput(e))} />}
                 </FormField>
               )}
               {model.tracksFailedSubjects && (
@@ -99,7 +109,7 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: Per
                 <div className="grid gap-3 sm:grid-cols-2">
                   <FormField id="tracking-english-grade" label="Nota de inglés" error={errors.englishGrade}
                     hint={model.englishPassingGrade !== null ? `Aprueba con ${formatGrade(model.englishPassingGrade, model.decimals)}` : undefined}>
-                    {(control) => <input {...control} className="input" inputMode="decimal" value={values.englishGrade} onChange={(e) => set("englishGrade", e.target.value)} />}
+                    {(control) => <input {...control} className="input" inputMode="decimal" value={values.englishGrade} onChange={(e) => set("englishGrade", decimalInput(e))} />}
                   </FormField>
                   <FormField id="tracking-english-level" label="Nivel (MCER)" error={errors.languageLevel} hint="Por ejemplo, B1.">
                     {(control) => <input {...control} className="input" maxLength={LIMITS.languageLevel} value={values.languageLevel} onChange={(e) => set("languageLevel", e.target.value)} />}
@@ -114,9 +124,11 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord }: Per
 
           <FormMessage error={serverError} />
           {editable && (
-            <div className="flex justify-end">
-              <button type="submit" className="btn btn-primary">{busy ? "Guardando…" : "Guardar datos del periodo"}</button>
-            </div>
+            <FooterActions active={active} actionsSlot={actionsSlot}>
+              <button type="submit" form={FORM_ID} className="btn btn-primary" disabled={busy || !changed}>
+                {busy ? "Guardando…" : "Guardar datos del periodo"}
+              </button>
+            </FooterActions>
           )}
         </fieldset>
       </form>
