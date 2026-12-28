@@ -61,7 +61,7 @@ export default function Settings() {
       <PageHeader
         title={risk ? "Motor de riesgo" : "Modelos de calificación"}
         actions={
-          !risk ? (
+          !risk && puedeNavegar(user, "/modelos") ? (
             <Link className="btn btn-primary" to="/modelos">
               Abrir catálogo
             </Link>
