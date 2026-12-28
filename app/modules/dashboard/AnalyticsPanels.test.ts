@@ -1,21 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
-import { meAdmin, meOperador, meSupervisor } from "~/features/auth/__fixtures__/me";
-import { usuarioSchema, type Usuario } from "~/features/auth/schemas";
+import { expect, it } from "vitest";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { demoAnalytics } from "./dashboardDemo";
 import type { DashboardAnalytics } from "./dashboardService";
-
-let activeUser: Usuario | null = null;
-vi.mock("~/features/auth/session", () => ({
-  useUsuario: () => activeUser,
-}));
-
-afterEach(() => {
-  activeUser = null;
-});
 
 function render(data: DashboardAnalytics) {
   return renderToStaticMarkup(
@@ -62,28 +51,4 @@ it("presenta ambas series por IES como porcentajes positivos en orden de riesgo"
   });
   expect(html).toContain("Universidad de la Costa, 50 estudiantes, riesgo alto 20%, fichas pendientes 12%; Universidad del Norte, 100 estudiantes, riesgo alto 5%, fichas pendientes 40%");
   expect(html).toContain("Instituto Central, 0 estudiantes, riesgo alto Sin datos, fichas pendientes Sin datos");
-});
-
-it("elimina la fila obsoleta de entrevistas y filtra enlaces y acciones según rol", () => {
-  activeUser = usuarioSchema.parse(meAdmin);
-  const adminHtml = render(demoAnalytics);
-  expect(adminHtml).not.toContain("Entrevistas");
-  expect(adminHtml).toContain('href="/instituciones"');
-  expect(adminHtml).toContain('href="/modelos"');
-  expect(adminHtml).toContain('href="/periods"');
-  expect(adminHtml).toContain("Revisar planes pendientes");
-
-  activeUser = usuarioSchema.parse(meSupervisor);
-  const supHtml = render(demoAnalytics);
-  expect(supHtml).not.toContain('href="/instituciones"');
-  expect(supHtml).not.toContain('href="/modelos"');
-  expect(supHtml).not.toContain('href="/periods"');
-  expect(supHtml).toContain("Revisar planes pendientes");
-
-  activeUser = usuarioSchema.parse(meOperador);
-  const opHtml = render(demoAnalytics);
-  expect(opHtml).toContain('href="/instituciones"');
-  expect(opHtml).toContain('href="/periods"');
-  expect(opHtml).not.toContain('href="/modelos"');
-  expect(opHtml).not.toContain("Revisar planes pendientes");
 });

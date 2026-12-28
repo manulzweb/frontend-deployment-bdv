@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
-import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeEditarCatalogo, puedeNavegar, puedeVerIes, tienePermiso } from "./rbac";
+import {
+  esSupervisor, iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeEditarCatalogo, puedeEliminar,
+  puedeNavegar, puedeVerIes, tienePermiso,
+} from "./rbac";
 import { usuarioSchema } from "./schemas";
 
 const admin = usuarioSchema.parse(meAdmin);
@@ -23,15 +26,15 @@ describe("destino de retorno después del login", () => {
     ["/beneficiarios/cargar-excel", [true, false, true, false]],
     ["/plan-condonacion", [true, true, true, true]],
     ["/reportes", [true, true, true, false]],
-    ["/cierres", [true, false, true, false]],
-    ["/instituciones", [true, false, true, false]],
-    ["/instituciones/ies-1/programas", [true, false, true, false]],
-    ["/instituciones/ies-1/modelo", [true, false, true, false]],
-    ["/instituciones/otra/programas", [true, false, false, false]],
-    ["/instituciones/otra/modelo", [true, false, false, false]],
-    ["/modelos", [true, false, false, false]],
-    ["/modelos/m1", [true, false, false, false]],
-    ["/periods", [true, false, true, false]],
+    ["/cierres", [true, true, true, false]],
+    ["/instituciones", [true, true, true, false]],
+    ["/instituciones/ies-1/programas", [true, true, true, false]],
+    ["/instituciones/ies-1/modelo", [true, true, true, false]],
+    ["/instituciones/otra/programas", [true, true, false, false]],
+    ["/instituciones/otra/modelo", [true, true, false, false]],
+    ["/modelos", [true, true, false, false]],
+    ["/modelos/m1", [true, true, false, false]],
+    ["/periods", [true, true, true, false]],
     ["/usuarios", [true, false, false, false]],
     ["/bitacora", [true, false, false, false]],
     ["/ayuda", [true, true, true, true]],
@@ -50,7 +53,7 @@ describe("destino de retorno después del login", () => {
   );
 });
 
-describe("alcance (regla 12)", () => {
+describe("alcance (regla 12) y restricciones de Supervisor", () => {
   it("el admin y el supervisor ven alcance global; el operador solo su IES y el estudiante no accede a IES", () => {
     expect(puedeVerIes(admin, "otra")).toBe(true);
     expect(puedeVerIes(supervisor, "otra")).toBe(true);
@@ -64,10 +67,17 @@ describe("alcance (regla 12)", () => {
     expect(iesDelUsuario(admin)).toBeNull();
     expect(iesDelUsuario(operador)).toBe("ies-1");
   });
-  it("consulta permisos explícitos", () => {
+  it("consulta permisos explícitos y prohíbe eliminar/anular al supervisor", () => {
     expect(tienePermiso(admin, "usuarios:gestionar")).toBe(true);
     expect(tienePermiso(supervisor, "plan:aprobar")).toBe(true);
     expect(tienePermiso(null, "exportar")).toBe(false);
+    expect(esSupervisor(supervisor)).toBe(true);
+    expect(esSupervisor(admin)).toBe(false);
+    expect(puedeEliminar(admin)).toBe(true);
+    expect(puedeEliminar(operador)).toBe(true);
+    expect(puedeEliminar(supervisor)).toBe(false);
+    expect(puedeEliminar(estudiante)).toBe(false);
+    expect(puedeEliminar(null)).toBe(false);
   });
 });
 
@@ -87,6 +97,7 @@ it("abre los planes de condonación a quien tenga algún permiso de plan", () =>
 it("reserva la edición global de modelos al administrador", () => {
   expect(operador.permisos).toContain("modelo:configurar");
   expect(puedeEditarCatalogo(operador)).toBe(false);
+  expect(puedeEditarCatalogo(supervisor)).toBe(false);
   expect(puedeEditarCatalogo(admin)).toBe(true);
   expect(admin.permisos).toContain("autorreporte:configurar");
 });

@@ -6,7 +6,17 @@ export function tienePermiso(usuario: Usuario | null, permiso: Permiso): boolean
   return !!usuario?.permisos.includes(permiso);
 }
 
-/** Regla 12: el Admin ve todo, el Operador solo su IES y el Estudiante no accede a vistas de IES. */
+/** El Supervisor tiene alcance global de consulta y revisión sin acciones destructivas. */
+export function esSupervisor(usuario: Usuario | null): boolean {
+  return usuario?.rol === "SUPERVISOR";
+}
+
+/** El Supervisor y el Estudiante nunca pueden eliminar, anular ni desactivar registros. */
+export function puedeEliminar(usuario: Usuario | null): boolean {
+  return !!usuario && !esSupervisor(usuario) && usuario.rol !== "ESTUDIANTE";
+}
+
+/** Regla 12: el Admin y el Supervisor ven todas las IES; el Operador solo la suya y el Estudiante no accede a IES. */
 export function puedeVerIes(usuario: Usuario | null, iesId: string): boolean {
   if (!usuario || usuario.alcance.tipo === "ESTUDIANTE") return false;
   if (usuario.alcance.tipo === "GLOBAL") return true;
@@ -63,20 +73,19 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   for (const [path, permission] of Object.entries(required)) {
     if (matchPath(path, destino) && !tienePermiso(usuario, permission)) return false;
   }
-  if ((matchPath("/modelos", destino) || matchPath("/modelos/:id", destino)) && !puedeEditarCatalogo(usuario)) {
+  if ((matchPath("/modelos", destino) || matchPath("/modelos/:id", destino)) && !puedeEditarCatalogo(usuario) && !esSupervisor(usuario)) {
     return false;
   }
-  if ((matchPath("/instituciones", destino) || matchPath("/instituciones/:id/*", destino))
-    && usuario.rol !== "ADMIN" && usuario.rol !== "OPERADOR") {
+  if ((matchPath("/instituciones", destino) || matchPath("/instituciones/:id/*", destino)) && usuario.rol === "ESTUDIANTE") {
     return false;
   }
   const periods: Permiso[] = ["ies:configurar", "periodo:cierre:aprobar", "periodo:cierre:solicitar"];
-  if (matchPath("/periods", destino) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
+  if (matchPath("/periods", destino) && !esSupervisor(usuario) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
   if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => tienePermiso(usuario, permiso))) return false;
-  // El operador solicita el cierre de sus fichas y el administrador lo revisa.
-  const closures: Permiso[] = ["ficha:registrar", "ficha:revisar"];
-  if (matchPath("/cierres", destino) && !closures.some((permiso) => tienePermiso(usuario, permiso))) return false;
+  // El operador solicita el cierre, el administrador lo revisa y el supervisor lo consulta en solo lectura.
+  const closures: Permiso[] = ["ficha:registrar", "ficha:revisar", "reportes:ver"];
+  if (matchPath("/cierres", destino) && (usuario.rol === "ESTUDIANTE" || !closures.some((permiso) => tienePermiso(usuario, permiso)))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [

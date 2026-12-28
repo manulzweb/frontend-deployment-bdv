@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { esSupervisor, puedeEliminar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { statusLabel } from "~/modules/students/constants/status";
 import { formatDateTime } from "~/modules/students/utils/format";
@@ -32,7 +33,9 @@ export function PlanClosurePanel({ plan, onSaved, onRefresh }: {
   const user = useUsuario();
   const completed = plan.status === "COMPLETED";
   const read = completed && !!user?.permisos.includes("reportes:ver");
-  const manage = (user?.rol === "ADMIN" || user?.rol === "SUPERVISOR") && user.permisos.includes("plan:aprobar");
+  const canPlanApprove = !!user?.permisos.includes("plan:aprobar");
+  const canAnnul = !completed && puedeEliminar(user) && canPlanApprove;
+  const manage = (user?.rol === "ADMIN" || esSupervisor(user)) && canPlanApprove;
   const [record, setRecord] = useState<PlanClosure | null>();
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -55,12 +58,12 @@ export function PlanClosurePanel({ plan, onSaved, onRefresh }: {
     return () => controller.abort();
   }, [plan.id, read, revision]);
 
-  if (plan.status === "ANNULLED" || !(read || (manage && !completed))) return null;
+  if (plan.status === "ANNULLED" || !(read || canAnnul)) return null;
   if (error) return <div role="alert">{error} <Button variant="secondary" onClick={() => setRevision(n => n + 1)}>Reintentar</Button></div>;
   if (completed && record === undefined) return <p role="status">Consultando acta…</p>;
   const action = !completed ? "annul" : record ? "reopen" : "close";
   const [label, description] = actions[action];
-  const allowed = manage && (action !== "close" || user.rol === "ADMIN");
+  const allowed = manage && (action === "close" ? user?.rol === "ADMIN" : puedeEliminar(user));
 
   async function confirm() {
     if (!allowed || !reason.trim() || (action === "close" && !verified)) return;

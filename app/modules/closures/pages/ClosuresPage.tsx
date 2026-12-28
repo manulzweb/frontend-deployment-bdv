@@ -33,7 +33,8 @@ export function ClosuresPage() {
   const me = useUsuario();
   const permissions = me?.permisos ?? [];
   const reviews = permissions.includes("ficha:revisar");
-  const canView = reviews || permissions.includes("ficha:registrar");
+  const registers = permissions.includes("ficha:registrar");
+  const canView = reviews || registers || (me?.rol !== "ESTUDIANTE" && permissions.includes("reportes:ver"));
   const isGlobal = me?.alcance.tipo === "GLOBAL";
   const { institutions, nameOf } = useInstitutions(canView);
 
@@ -95,7 +96,9 @@ export function ClosuresPage() {
   const header = (
     <PageHeader title="Cierre de fichas" subtitle={reviews
       ? "Revisa las fichas que las instituciones envían a cierre: apruébalas o devuélvelas con comentarios."
-      : "Revisa qué le falta a cada ficha, solicita su cierre y consulta las que te devuelven."} />
+      : registers
+        ? "Revisa qué le falta a cada ficha, solicita su cierre y consulta las que te devuelven."
+        : "Consulta el estado y los resultados de las fichas de seguimiento por periodo e institución."} />
   );
   if (!canView) {
     return (
