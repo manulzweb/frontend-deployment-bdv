@@ -1,10 +1,12 @@
 import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
 
 export default [
-  route("login", "routes/login.tsx"),
-  route("request-otp", "routes/request-otp.tsx"),
-  route("forgot-password", "routes/forgot-password.tsx"),
-  route("reset-password", "routes/reset-password.tsx"),
+  layout("layouts/guest-layout.tsx", [
+    route("login", "routes/login.tsx"),
+    route("request-otp", "routes/request-otp.tsx"),
+    route("forgot-password", "routes/forgot-password.tsx"),
+    route("reset-password", "routes/reset-password.tsx"),
+  ]),
   route("ayuda", "routes/help.tsx"),
   route("help", "routes/legacy-help.ts"),
   // Todo el panel exige sesión.
@@ -17,6 +19,7 @@ export default [
       route("plan-condonacion", "routes/condonation-plans.tsx"),
       route("reportes", "routes/reports.tsx"),
       route("cierres", "routes/closures.tsx"),
+      route("configuracion/:section?", "routes/settings.tsx"),
       route("usuarios", "routes/users.tsx"),
       route("instituciones", "layouts/institutions-layout.tsx", [
         index("routes/institutions.tsx"),

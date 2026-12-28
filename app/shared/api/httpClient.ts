@@ -21,6 +21,14 @@ export function maskUuids(text: string): string {
 }
 
 const KNOWN_MESSAGES: Array<[RegExp, string]> = [
+  [/Only the latest published version/i, "Solo se puede crear un borrador a partir de la última versión publicada, si no hay otra posterior."],
+  [/is closed for this IES.*grading model/i, "Esta asignación afectaría a un periodo cerrado. Elige un periodo posterior."],
+  [/The IES already has a grading model from period/i, "La asignación debe empezar después de la anterior."],
+  [/only a PUBLISHED version can be put in force/i, "Solo puedes asignar versiones publicadas."],
+  [/Graded records require an explicit/i, "Hay fichas con notas. Cancela esta confirmación, elige conservarlas o solicitar revisión e indica un motivo."],
+  [/Duplicate threshold/i, "Hay umbrales duplicados."],
+  [/Dimension weights must add up/i, "Las ponderaciones deben sumar 100 %."],
+  [/Unknown indicator for this dimension/i, "El indicador no pertenece a la dimensión."],
   [/is not ready to register beneficiaries/i, "La institución aún se está preparando para recibir beneficiarios. Intenta de nuevo en unos segundos."],
   [/^Program ".*" does not exist in IES/i, "El programa no pertenece a la institución seleccionada."],
   [/^Program ".*" is inactive/i, "El programa está inactivo."],

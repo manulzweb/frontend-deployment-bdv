@@ -408,7 +408,7 @@ export function RulesStep({ values, update, errorOf, touch }: StepProps) {
         )}
       </Block>
 
-      <Block title={`Reglas de riesgo (máximo ${MAX_RULES_PER_TYPE})`}
+      <Block title={`Reglas de riesgo de esta versión (máximo ${MAX_RULES_PER_TYPE})`}
         description="Umbrales por indicador que llevan al semáforo. Cuando varias reglas de una dimensión se cumplen, gana el nivel más alto."
         action={(
           <Button variant="secondary" disabled={values.riskRules.length >= MAX_RULES_PER_TYPE}

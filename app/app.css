@@ -560,6 +560,7 @@
 
 /* Compact sticky bar: the large title collapses into it while scrolling. */
 .app-header {
+  border-radius: 22px;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -567,14 +568,14 @@
   margin-bottom: 8px;
 }
 .app-header-bar {
-  border-radius: 22px;
+  border-radius: inherit;
   background: var(--surface);
   border: 1px solid var(--line);
   padding: calc(4px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 4px
     max(16px, env(safe-area-inset-left));
   transition:
     background-color 240ms ease,
-    box-shadow 240ms ease;
+    border-color 240ms ease;
 }
 .app-header[data-scrolled="true"] .app-header-bar {
   background: var(--glass);

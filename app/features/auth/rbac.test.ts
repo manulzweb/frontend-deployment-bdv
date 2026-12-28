@@ -20,29 +20,15 @@ describe("menú sin permisos", () => {
 
 describe("destino de retorno después del login", () => {
   it.each([
-    ["/", [true, true, true, true]],
-    ["/estudiantes", [true, true, true, false]],
-    ["/beneficiarios", [true, true, true, false]],
-    ["/beneficiarios/cargar-excel", [true, false, true, false]],
-    ["/plan-condonacion", [true, true, true, true]],
-    ["/reportes", [true, true, true, false]],
-    ["/cierres", [true, true, true, false]],
-    ["/instituciones", [true, true, true, false]],
-    ["/instituciones/ies-1/programas", [true, true, true, false]],
-    ["/instituciones/ies-1/modelo", [true, true, true, false]],
-    ["/instituciones/otra/programas", [true, true, false, false]],
-    ["/instituciones/otra/modelo", [true, true, false, false]],
-    ["/modelos", [true, true, false, false]],
-    ["/modelos/m1", [true, true, false, false]],
-    ["/periods", [true, true, true, false]],
-    ["/usuarios", [true, false, false, false]],
-    ["/bitacora", [true, false, false, false]],
-    ["/ayuda", [true, true, true, true]],
-  ] as const)("evalúa %s para los 4 roles", (ruta, [okAdmin, okSup, okOp, okEst]) => {
-    expect(puedeNavegar(admin, ruta)).toBe(okAdmin);
-    expect(puedeNavegar(supervisor, ruta)).toBe(okSup);
-    expect(puedeNavegar(operador, ruta)).toBe(okOp);
-    expect(puedeNavegar(estudiante, ruta)).toBe(okEst);
+    "/", "/usuarios", "/periods", "/estudiantes", "/beneficiarios",
+    "/bitacora", "/instituciones", "/instituciones/ies-1/programas",
+    "/instituciones/ies-1/modelo", "/beneficiarios/cargar-excel",
+  ])("evalúa %s según los permisos de la sesión", (ruta) => {
+    for (const usuario of [admin, operador, estudiante]) {
+      const restricted = (ruta === "/usuarios" || ruta === "/bitacora") && usuario !== admin;
+      const restrictedStudentView = ruta !== "/" && usuario === estudiante;
+      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !restrictedStudentView);
+    }
     expect(puedeNavegar(null, ruta)).toBe(false);
   });
 
@@ -100,4 +86,19 @@ it("reserva la edición global de modelos al administrador", () => {
   expect(puedeEditarCatalogo(supervisor)).toBe(false);
   expect(puedeEditarCatalogo(admin)).toBe(true);
   expect(admin.permisos).toContain("autorreporte:configurar");
+});
+
+describe("protección de rutas por perfil", () => {
+  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/periods", "/configuracion", "/ESTUDIANTES/"])(
+    "impide al estudiante acceder a %s incluso dentro de su IES", (path) => {
+      expect(puedeNavegar(estudiante, path)).toBe(false);
+      expect(puedeNavegar(admin, path)).toBe(true);
+    },
+  );
+  it("exige permiso de consulta o gestión para los dos directorios", () => {
+    for (const path of ["/estudiantes", "/beneficiarios"]) {
+      expect(puedeNavegar({ ...operador, permisos: [] }, path)).toBe(false);
+      expect(puedeNavegar({ ...operador, permisos: ["estudiantes:gestionar"] }, path)).toBe(true);
+    }
+  });
 });

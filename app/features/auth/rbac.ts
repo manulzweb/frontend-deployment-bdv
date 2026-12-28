@@ -61,13 +61,21 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
 
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
-  if (!usuario) return false;
+  if (!usuario || destino.includes("\\") || destino.startsWith("//")) return false;
+  if (usuario.rol === "ESTUDIANTE" && !["/", "/ayuda", "/plan-condonacion"].some(path => matchPath(path, destino))) return false;
+  if (matchPath("/configuracion/riesgo", destino)) {
+    return usuario.rol === "ADMIN" && usuario.alcance.tipo === "GLOBAL" && usuario.permisos.includes("ies:configurar");
+  }
+  if (matchPath("/configuracion", destino) || matchPath("/configuracion/calificaciones", destino)) {
+    return true;
+  }
+  const studentAccess = usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar";
   const required: Record<string, Permiso> = {
-    "/estudiantes": "estudiantes:consultar",
+    "/estudiantes": studentAccess,
     "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
-    "/beneficiarios": tienePermiso(usuario, "estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
+    "/beneficiarios": studentAccess,
     "/beneficiarios/cargar-excel": "estudiantes:gestionar",
   };
   for (const [path, permission] of Object.entries(required)) {
@@ -93,7 +101,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
     { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" },
   ];
-  return !!usuario && !destino.includes("\\") && destinos.some(({ to }) => to && matchPath(to, destino));
+  return destinos.some(({ to }) => to && matchPath(to, destino));
 }
 
 export const ETIQUETA_ROL: Record<Rol, string> = {

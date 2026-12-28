@@ -193,6 +193,12 @@ export const gradingService = {
     return parseOne(modelSchema, await httpClient.post<unknown>("/grading-models", payload), "el modelo");
   },
 
+  async createVersion(sourceVersionId: string, reason: string): Promise<GradingModelVersion> {
+    const payload = z.strictObject({ sourceVersionId: z.string().min(1), reason: z.string().trim().min(1).max(500) })
+      .parse({ sourceVersionId, reason });
+    return parseOne(versionSchema, await httpClient.post("/grading-model-versions", payload), "la nueva versión");
+  },
+
   /** Replaces the whole content of a DRAFT version (409 if already published). */
   async updateVersion(id: string, payload: UpdateVersionPayload): Promise<GradingModelVersion> {
     return parseOne(versionSchema, await httpClient.patch<unknown>(`/grading-model-versions/${enc(id)}`, payload), "la versión");

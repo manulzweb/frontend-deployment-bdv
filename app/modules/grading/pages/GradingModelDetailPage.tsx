@@ -32,6 +32,8 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const [versionError, setVersionError] = useState("");
   const [reloadModel, setReloadModel] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
+  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [revisionReason, setRevisionReason] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
   const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
@@ -61,12 +63,12 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
     setVersionError("");
     setVersion((current) => (current?.id === selectedId ? current : null));
     gradingService.getVersion(selectedId, controller.signal)
-      .then(setVersion)
+      .then(value => { if (!controller.signal.aborted && value.model.id === modelId) setVersion(value); else if (!controller.signal.aborted) setVersionError("La versión no pertenece al modelo."); })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setVersionError(cause instanceof Error ? cause.message : "No se pudo cargar la versión.");
       });
     return () => controller.abort();
-  }, [selectedId, reloadVersion]);
+  }, [modelId, selectedId, reloadVersion]);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(searchParams);
@@ -110,7 +112,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       {model ? (
         <PageHeader title={model.name}
           subtitle={MODEL_TYPE_LABEL[model.modelType]}
-          actions={version ? (
+          actions={version && version.id === selectedId && version.model.id === modelId ? (
             isDraft && canConfigure ? (
               <>
                 <Button variant="secondary" onClick={() => setParam("editar", "1")}><PencilLine size={18} aria-hidden />Editar borrador</Button>
@@ -119,7 +121,10 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
                 </Button>
               </>
             ) : isPublished && canAssign ? (
-              <Button onClick={() => setAssignOpen(true)}><Building2 size={18} aria-hidden />Asignar a una institución</Button>
+              <>
+                {canConfigure && sortedVersions[0]?.id === version.id && <Button variant="secondary" onClick={() => { setRevisionReason(""); setRevisionOpen(true); }}>Crear nueva versión</Button>}
+                <Button onClick={() => setAssignOpen(true)}><Building2 size={18} aria-hidden />Asignar a una institución</Button>
+              </>
             ) : undefined
           ) : undefined} />
       ) : (
@@ -175,6 +180,26 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
             )}
         </Surface>
       </div>
+
+      {canConfigure && version && isPublished && (
+        <ConfirmationDialog open={revisionOpen} onOpenChange={setRevisionOpen}
+          title="Crear nueva versión"
+          description={`Se copiará la versión ${version.version} en un borrador. La versión publicada y sus asignaciones se conservarán.`}
+          confirmLabel="Crear borrador" confirmDisabled={!revisionReason.trim()}
+          onConfirm={async () => {
+            const created = await gradingService.createVersion(version.id, revisionReason);
+            setVersion(created);
+            setReloadModel(value => value + 1);
+            setSearchParams({ version: created.id, editar: "1" });
+            notifyDataChanged();
+            toast.success("Borrador creado.");
+          }}>
+          <label><span className="field-label">Motivo obligatorio</span>
+            <textarea className="input" required maxLength={500} value={revisionReason}
+              onChange={event => setRevisionReason(event.target.value)} />
+          </label>
+        </ConfirmationDialog>
+      )}
 
       {canConfigure && version && isDraft && (
         <ConfirmationDialog open={publishOpen} onOpenChange={setPublishOpen}

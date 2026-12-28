@@ -138,7 +138,7 @@ export function VersionDetails({ content, modelType, review = false, onEdit }: {
       </div>
 
       <div>
-        {heading("Reglas de riesgo", "rules")}
+        {heading("Reglas de riesgo de esta versión académica", "rules")}
         {content.riskRules.length ? (
           <div className="list-group">
             {content.riskRules.map((rule, index) => (
