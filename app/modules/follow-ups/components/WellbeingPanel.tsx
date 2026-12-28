@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Download, FileText, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Skeleton } from "~/shared/ui/primitives";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
+import { formatDateTime } from "~/modules/students/utils/format";
 import {
   CORRECTION_REASON_LABELS,
   DIMENSION_LABELS,
@@ -20,7 +22,12 @@ import {
   type WellbeingScale,
   type WellbeingValue,
 } from "../services/trackingRecordService";
-import { formatDateTime } from "~/modules/students/utils/format";
+import {
+  EVIDENCE_ACCEPT,
+  EVIDENCE_MAX_BYTES,
+  lifeProjectEvidenceService,
+  type LifeProjectEvidence,
+} from "../services/lifeProjectEvidenceService";
 import { indicatorValueLabel, isEditable } from "../utils/tracking";
 import { FormField, FormMessage, cardClassName, errorText } from "./fields";
 
@@ -30,6 +37,8 @@ interface WellbeingPanelProps {
   canRecord: boolean;
   /** `ies:configurar` (the Administrator) sets the measurement interval. */
   canConfigure: boolean;
+  canViewEvidence: boolean;
+  canUploadEvidence: boolean;
 }
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; indicators: WellbeingIndicator[]; frequency: WellbeingFrequency };
@@ -43,7 +52,7 @@ function frequencyText(frequency: WellbeingFrequency): string {
 }
 
 /** F7: wellbeing and life-project indicators of the record, one value per indicator and measurement. */
-export function WellbeingPanel({ record, canRecord, canConfigure }: WellbeingPanelProps) {
+export function WellbeingPanel({ record, canRecord, canConfigure, canViewEvidence, canUploadEvidence }: WellbeingPanelProps) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
@@ -106,6 +115,13 @@ export function WellbeingPanel({ record, canRecord, canConfigure }: WellbeingPan
               />
             ))}
           </div>
+          {dimension === "LIFE_PROJECT" && (
+            <LifeProjectEvidencePanel
+              record={record}
+              canView={canViewEvidence}
+              canUpload={canUploadEvidence}
+            />
+          )}
         </section>
       ))}
 
@@ -120,6 +136,206 @@ export function WellbeingPanel({ record, canRecord, canConfigure }: WellbeingPan
           </ul>
         </section>
       )}
+    </div>
+  );
+}
+
+function evidenceFormatLabel(format: LifeProjectEvidence["fileFormat"]): string {
+  return format === "WORD" ? "Word" : format;
+}
+
+function evidenceStatusLabel(status: LifeProjectEvidence["status"]): string {
+  return { PENDING: "Pendiente de revisión", ACCEPTED: "Aceptada", REJECTED: "Rechazada" }[status];
+}
+
+function evidenceSize(sizeBytes: number): string {
+  return sizeBytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(sizeBytes / 1024))} KB`
+    : `${(sizeBytes / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
+}
+
+function fileProblem(file: File): string | null {
+  if (!/\.(pdf|doc|docx|png|jpe?g)$/i.test(file.name)) {
+    return "El archivo debe ser PDF, Word o imagen JPG/PNG.";
+  }
+  if (file.size === 0) return "El archivo está vacío.";
+  if (file.size > EVIDENCE_MAX_BYTES) return "El archivo no puede superar los 10 MB.";
+  return null;
+}
+
+function LifeProjectEvidencePanel({ record, canView, canUpload }: {
+  record: TrackingRecord;
+  canView: boolean;
+  canUpload: boolean;
+}) {
+  const [items, setItems] = useState<LifeProjectEvidence[]>([]);
+  const [loading, setLoading] = useState(canView);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const [file, setFile] = useState<File | null>(null);
+  const [description, setDescription] = useState("");
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const once = useSingleSubmission();
+
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
+
+  useEffect(() => {
+    if (!canView) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError(null);
+    lifeProjectEvidenceService.list(record.beneficiaryId, record.periodId, record.id, controller.signal).then(
+      (evidences) => {
+        if (!controller.signal.aborted) setItems(evidences);
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) setLoadError(errorText(error, "No se pudieron cargar los archivos del proyecto de vida."));
+      },
+    ).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [canView, record.beneficiaryId, record.id, record.periodId, revision]);
+
+  const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = event.target.files?.[0] ?? null;
+    setFileError(selected ? fileProblem(selected) : null);
+    setFile(selected && !fileProblem(selected) ? selected : null);
+  };
+
+  const upload = () => once(async () => {
+    if (!file) {
+      setFileError("Selecciona un archivo para cargar.");
+      return;
+    }
+    if (description.trim().length > 1000) {
+      setFileError("La descripción no puede superar los 1000 caracteres.");
+      return;
+    }
+    setFileError(null);
+    setServerError(null);
+    setBusy(true);
+    try {
+      await lifeProjectEvidenceService.upload({
+        beneficiaryId: record.beneficiaryId,
+        periodId: record.periodId,
+        trackingRecordId: record.id,
+        file,
+        description,
+      });
+      toast.success("Archivo del proyecto de vida cargado.");
+      setFile(null);
+      setDescription("");
+      if (picker.current) picker.current.value = "";
+      reload();
+    } catch (error) {
+      setServerError(errorText(error, "No se pudo cargar el archivo."));
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  const download = async (item: LifeProjectEvidence) => {
+    setDownloading(item.id);
+    try {
+      const { blob, fileName } = await lifeProjectEvidenceService.download(record.beneficiaryId, item.id);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.error(errorText(error, "No se pudo descargar el archivo."));
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  if (!canView && !canUpload) return null;
+
+  return (
+    <div className="mt-4 grid gap-3 border-t border-line pt-4">
+      <div>
+        <h4 className="text-[13px] font-bold text-ink">Archivos del proyecto de vida</h4>
+        <p className="text-xs text-muted">Adjunta soportes relacionados con las metas o el plan de acción del estudiante.</p>
+      </div>
+
+      {canUpload && (
+        <form noValidate onSubmit={(event) => { event.preventDefault(); void upload(); }} className="grid gap-3">
+          <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <FormField id={`life-project-file-${record.id}`} label="Archivo" required hint="PDF, Word, PNG o JPG · máximo 10 MB" error={fileError ?? undefined}>
+              {(control) => (
+                <input
+                  {...control}
+                  ref={picker}
+                  type="file"
+                  accept={EVIDENCE_ACCEPT}
+                  className="input file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1 file:text-sm file:font-semibold file:text-ink"
+                  onChange={handleFile}
+                />
+              )}
+            </FormField>
+            <FormField id={`life-project-description-${record.id}`} label="Descripción">
+              {(control) => (
+                <input
+                  {...control}
+                  className="input"
+                  maxLength={1000}
+                  value={description}
+                  placeholder="Ej. Plan de metas académicas"
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              )}
+            </FormField>
+            <button type="submit" className="btn btn-primary" disabled={busy || !file}>
+              <Upload size={16} aria-hidden />
+              {busy ? "Cargando…" : "Cargar archivo"}
+            </button>
+          </fieldset>
+          <FormMessage error={serverError} />
+        </form>
+      )}
+
+      {canView && (loading ? (
+        <Skeleton className="h-16 rounded-xl" />
+      ) : loadError ? (
+        <div className="grid gap-2">
+          <FormMessage error={loadError} />
+          <button type="button" className="btn btn-secondary w-fit" onClick={reload}>Reintentar</button>
+        </div>
+      ) : items.length ? (
+        <ul className="grid gap-2">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-canvas p-3">
+              <FileText size={18} aria-hidden className="shrink-0 text-muted" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-ink">
+                  {item.description || `Evidencia ${evidenceFormatLabel(item.fileFormat)}`}
+                </p>
+                <p className="text-xs text-muted">
+                  {evidenceStatusLabel(item.status)} · {evidenceSize(item.sizeBytes)} · {formatDateTime(item.uploadedAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={downloading === item.id}
+                onClick={() => void download(item)}
+              >
+                <Download size={16} aria-hidden />
+                {downloading === item.id ? "Descargando…" : "Descargar"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[13px] text-muted">Aún no hay archivos cargados para este periodo.</p>
+      ))}
     </div>
   );
 }

@@ -212,7 +212,13 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
             )}
           </section>
         ) : section === "wellbeing" ? (
-          <WellbeingPanel record={load.record} canRecord={has("bienestar:registrar")} canConfigure={has("ies:configurar")} />
+          <WellbeingPanel
+            record={load.record}
+            canRecord={has("bienestar:registrar")}
+            canConfigure={has("ies:configurar")}
+            canViewEvidence={has("evidencia:cargar") || has("plan:aprobar")}
+            canUploadEvidence={has("evidencia:cargar")}
+          />
         ) : (
           <>
             <div role="tablist" aria-label="Secciones de la ficha" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
