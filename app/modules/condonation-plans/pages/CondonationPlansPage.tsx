@@ -13,8 +13,9 @@ import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~
 import { notifyDataChanged } from "~/shell/data";
 import { NewPlanModal } from "../components/NewPlanModal";
 import { PlanDetailDrawer, type PlanActions } from "../components/PlanDetailDrawer";
+import { StudentPlanModal } from "../components/StudentPlanModal";
 import { StudentCombobox } from "../components/StudentCombobox";
-import { durationLabel, planDate, PLAN_STATUS_BADGES } from "../constants/status";
+import { durationLabel, planDate, PLAN_STATUS_BADGES, STUDENT_PLAN_STATUS_BADGES } from "../constants/status";
 import { useBeneficiaries } from "../hooks/useBeneficiaries";
 import { PLAN_STATUSES, planService, type CondonationPlan, type PlanStatus } from "../services/planService";
 
@@ -31,6 +32,9 @@ const statusParam = (value: string | null): "" | PlanStatus =>
 
 /** A page of plans; `students` is set when the program filter already loaded them. */
 interface Loaded { rows: CondonationPlan[]; total: number; students?: Student[] }
+
+/** Not in review nor approved: the operator may correct the plan and send it. */
+const OPERATOR_STATUSES: readonly PlanStatus[] = ["DRAFT", "REJECTED", "RETURNED", "CORRECTED"];
 
 const validYear = (value: string) => /^\d{4}$/.test(value) && Number(value) >= YEAR_RANGE.min && Number(value) <= YEAR_RANGE.max;
 
@@ -95,16 +99,17 @@ function useFilterStudents(iesId: string) {
 export function CondonationPlansPage() {
   const me = useUsuario();
   const canView = !!me && (["plan:aprobar", "plan:editar", "plan:actividades:registrar"] as const).some((p) => me.permisos.includes(p));
-  // The IES operator proposes plans for its students and a student for themselves; the
-  // backend answers 403 to the Secretaría.
+  // Only the IES operator creates and corrects plans. A student picks one already created and adds
+  // their activities, files and additional information.
   const ownStudent = me?.alcance.tipo === "ESTUDIANTE" ? { id: me.alcance.estudianteId, name: me.nombre } : undefined;
-  const canCreate = !!me?.permisos.includes("plan:editar") || (!!ownStudent && !!me?.permisos.includes("plan:actividades:registrar"));
-  // A DRAFT is corrected by whoever may create plans; a REJECTED plan only by the IES operator.
-  // Only the operator ("plan:editar") sends a DRAFT or REJECTED plan to review (F9 step 3).
+  const canCreate = !!me?.permisos.includes("plan:editar");
+  // Only the operator ("plan:editar") corrects a plan and sends it to review (F9 step 3). After a
+  // rejection it stands between the Secretaría and the student: it may return the plan to them.
   const isOperatorEditor = me?.rol === "OPERADOR" && me.permisos.includes("plan:editar");
   const planActions: PlanActions = {
-    edit: (status) => (status === "DRAFT" ? canCreate : status === "REJECTED" && isOperatorEditor),
-    submit: (status) => (status === "DRAFT" || status === "REJECTED") && isOperatorEditor,
+    edit: (status) => OPERATOR_STATUSES.includes(status) && isOperatorEditor,
+    submit: (status) => OPERATOR_STATUSES.includes(status) && isOperatorEditor,
+    returnToStudent: (status) => (status === "REJECTED" || status === "CORRECTED") && isOperatorEditor,
     // The Secretaría (Administrador, Supervisor) approves or rejects a plan in review (F9 step 4).
     review: (status) => status === "IN_REVIEW" && !!me?.permisos.includes("plan:aprobar"),
     // The operator or the student records what was done once the plan is approved (F9 step 6).
@@ -116,7 +121,11 @@ export function CondonationPlansPage() {
     // A version is saved on each submission, so a DRAFT plan never sent has none. The backend lets
     // the operator and the Secretaría read them, not the student.
     versions: (status) => status !== "DRAFT" && (["plan:editar", "plan:aprobar"] as const).some((p) => !!me?.permisos.includes(p)),
+    viewEvidence: (["evidencia:cargar", "plan:aprobar"] as const).some((p) => !!me?.permisos.includes(p)),
   };
+  const badges = ownStudent ? STUDENT_PLAN_STATUS_BADGES : PLAN_STATUS_BADGES;
+  // A student never gets a REJECTED plan: it reads in review until the operator returns it.
+  const statusOptions = ownStudent ? PLAN_STATUSES.filter((status) => status !== "REJECTED") : PLAN_STATUSES;
   const [searchParams] = useSearchParams();
   const isGlobal = me?.alcance.tipo === "GLOBAL";
   const scopeIesId = me && me.alcance.tipo !== "GLOBAL" ? me.alcance.iesId ?? "" : "";
@@ -217,7 +226,9 @@ export function CondonationPlansPage() {
     <div className="grid gap-6">
       <PageHeader
         title="Planes de condonación"
-        subtitle="Planes de condonación de los beneficiarios por año, institución y programa."
+        subtitle={ownStudent
+          ? "Selecciona un plan creado por tu institución para registrar tus actividades y subir tus archivos."
+          : "Planes de condonación de los beneficiarios por año, institución y programa."}
         actions={canCreate && (
           <Button onClick={() => setCreating(true)}><Plus size={18} aria-hidden />Nuevo plan de condonación</Button>
         )}
@@ -242,7 +253,7 @@ export function CondonationPlansPage() {
             <span className="field-label mb-0">Estado</span>
             <select className="input" value={draft.status} onChange={(e) => setDraft((d) => ({ ...d, status: statusParam(e.target.value) }))}>
               <option value="">Todos los estados</option>
-              {PLAN_STATUSES.map((status) => <option key={status} value={status}>{PLAN_STATUS_BADGES[status].label}</option>)}
+              {statusOptions.map((status) => <option key={status} value={status}>{badges[status].label}</option>)}
             </select>
           </label>
           {isGlobal ? (
@@ -329,7 +340,7 @@ export function CondonationPlansPage() {
           <EmptyState
             icon={<Sprout size={24} />}
             title="No hay planes para mostrar"
-            description={filtered ? "Prueba con otros filtros." : `No hay planes de condonación registrados en ${applied.year}.`}
+            description={filtered ? "Prueba con otros filtros." : ownStudent ? `Tu institución aún no ha creado un plan para ti en ${applied.year}.` : `No hay planes de condonación registrados en ${applied.year}.`}
           />
         ) : (
           <>
@@ -339,7 +350,7 @@ export function CondonationPlansPage() {
                   className="press flex w-full items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <StatusBadge status={plan.status} options={PLAN_STATUS_BADGES} />
+                      <StatusBadge status={plan.status} options={badges} />
                       <span className="text-[12px] text-faint">{plan.year} · Periodo {periodOf(plan)}</span>
                     </span>
                     <span className="mt-1 block text-[15px] font-semibold text-ink wrap-anywhere">{studentName(plan)}</span>
@@ -383,7 +394,7 @@ export function CondonationPlansPage() {
                         <span className="whitespace-nowrap">{planDate(plan.startDate)} – {planDate(plan.endDate)}</span>
                         <span className="block text-[13px] text-muted">{intensity(plan)}</span>
                       </td>
-                      <td className="px-5 py-3"><StatusBadge status={plan.status} options={PLAN_STATUS_BADGES} /></td>
+                      <td className="px-5 py-3"><StatusBadge status={plan.status} options={badges} /></td>
                       <td className="pr-5"><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
                     </tr>
                   ))}
@@ -405,7 +416,7 @@ export function CondonationPlansPage() {
       </Surface>
 
       <PlanDetailDrawer
-        isOpen={viewing}
+        isOpen={viewing && !ownStudent}
         plan={shownPlan}
         context={shownPlan
           ? { studentName: studentName(shownPlan), institutionName: nameOf(shownPlan.iesId), programName: programOf(shownPlan), periodCode: periodOf(shownPlan) }
@@ -415,8 +426,14 @@ export function CondonationPlansPage() {
         onClose={() => setViewing(false)}
       />
 
+      {/* The student completes the plan in a modal; everyone else follows it up in the side panel. */}
+      {ownStudent && viewing && shownPlan && (
+        <StudentPlanModal key={shownPlan.id} plan={shownPlan} periodCode={periodOf(shownPlan)}
+          onUpdated={() => { notifyDataChanged(); setRevision((value) => value + 1); }} onClose={() => setViewing(false)} />
+      )}
+
       {creating && (
-        <NewPlanModal iesId={isGlobal ? "" : scopeIesId} ownStudent={ownStudent} onClose={() => setCreating(false)}
+        <NewPlanModal iesId={isGlobal ? "" : scopeIesId} onClose={() => setCreating(false)}
           onSaved={() => { notifyDataChanged(); setCreating(false); setPage(1); setRevision((value) => value + 1); }} />
       )}
     </div>

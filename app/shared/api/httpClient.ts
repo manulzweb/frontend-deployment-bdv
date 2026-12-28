@@ -29,7 +29,7 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^The dates overlap with the active condonation plan/i, "Las fechas se cruzan con otro plan activo del beneficiario."],
   [/^The activity ".*" needs a description/i, 'La actividad "Otra" necesita una descripción.'],
   [/^A condonation plan cannot change from/i, "El plan ya no está en un estado que permita este paso. Actualiza la página."],
-  [/^A condonation plan in \w+ cannot be edited/i, "El plan está bloqueado: solo se corrige en borrador o rechazado."],
+  [/^A condonation plan in \w+ cannot be edited/i, "El plan está bloqueado: solo se corrige en borrador o después de un rechazo."],
   [/^The condonation plan status changed meanwhile/i, "Otra persona cambió el plan mientras tanto. Actualiza la página e intenta de nuevo."],
   [/^Executed activities are recorded only in APPROVED or IN_PROGRESS plans/i, "Solo se registran actividades en planes aprobados o en ejecución. Actualiza la página."],
   [/^Activity ".*" does not belong to condonation plan/i, "La actividad no pertenece a este plan. Actualiza la página."],
@@ -38,6 +38,11 @@ const KNOWN_MESSAGES: Array<[RegExp, string]> = [
   [/^Catalog activity ".*" does not exist or is inactive/i, "Una de las actividades elegidas ya no está disponible en el catálogo. Elige otra."],
   [/^Beneficiary ".*" does not exist/i, "El estudiante no existe o no está en tu alcance."],
   [/^Condonation plan ".*" does not exist/i, "El plan de condonación no existe o no está en tu alcance."],
+  // Evidence files (F10).
+  [/^A condonation plan in \w+ does not accept evidences/i, "El plan no admite archivos en su estado actual."],
+  [/^The condonation plan does not accept evidences now/i, "El plan no admite archivos en este momento. Actualiza la página."],
+  [/^The beneficiary has completed condonation/i, "La condonación ya se completó: no se pueden subir más archivos."],
+  [/^The content of the file does not match its extension/i, "El contenido del archivo no corresponde a su extensión."],
   // Tracking records (F4, F5) and wellbeing indicators (F7).
   [/^Grades cannot be modified because the academic period is closed/i, "El periodo está cerrado o venció el plazo de notas de esta institución: ya no se pueden modificar."],
   [/^Academic period ".*" is CLOSED and cannot change tracking records/i, "El periodo académico está cerrado: la ficha ya no admite cambios."],

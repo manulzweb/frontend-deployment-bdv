@@ -41,9 +41,6 @@ interface PlanFormValues {
   observations: string;
 }
 
-/** The student who signs in creates the plan for themselves; the operator picks one. */
-export interface OwnStudent { id: string; name: string }
-
 /** The plan to correct and the name of its beneficiary, who never changes. */
 export interface EditedPlan { plan: CondonationPlanDetail; studentName: string }
 
@@ -210,25 +207,23 @@ function TextArea({ name, ...rest }: { name: string } & Omit<React.ComponentProp
 const OTHER_HINT = 'Se habilita al elegir "Otra": escribe cuál es la actividad.';
 
 /**
- * "Nuevo plan de condonación": creates a DRAFT plan for a beneficiary (operator) or for oneself
- * (student). With `editing` it corrects a DRAFT or REJECTED plan instead ("Corregir plan").
+ * "Nuevo plan de condonación": the operator creates a DRAFT plan for a beneficiary. With `editing` it corrects a DRAFT or REJECTED plan instead ("Corregir plan").
  */
-export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
-  iesId: string; ownStudent?: OwnStudent; editing?: EditedPlan; onClose: () => void; onSaved: (plan?: CondonationPlanDetail) => void;
+export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
+  iesId: string; editing?: EditedPlan; onClose: () => void; onSaved: (plan?: CondonationPlanDetail) => void;
 }) {
   const submitOnce = useSingleSubmission();
   const [options, setOptions] = useState<Options | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
-  // The beneficiary is fixed for a student and for a correction: no list to choose from.
-  const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : ownStudent;
+  // The beneficiary is fixed for a correction: no list to choose from.
+  const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : undefined;
   const ownId = fixedStudent?.id;
 
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
       periodService.getAll(),
-      // A student cannot list beneficiaries, and only needs themselves.
       ownId ? Promise.resolve([]) : studentService.listAll({ iesId: iesId || undefined }, controller.signal),
       planService.catalog(controller.signal),
     ]).then(
@@ -249,7 +244,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
 
   const schema = useMemo(() => (options ? buildSchema(options) : undefined), [options]);
   const initialValues: PlanFormValues = editing && options ? valuesOf(editing, options.periods) : {
-    beneficiaryId: ownStudent?.id ?? "", year: String(new Date().getFullYear()), modality: "", catalogItemId: "", period: "",
+    beneficiaryId: "", year: String(new Date().getFullYear()), modality: "", catalogItemId: "", period: "",
     extraActivity: "", startDate: "", endDate: "", durationHours: "", moreActivities: [], observations: "",
   };
 
@@ -296,7 +291,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
                   <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,1fr)_17rem]">
                     <div className="grid content-start gap-5">
                       <Field name="beneficiaryId" label="Estudiante" required
-                        hint={editing ? "El estudiante de un plan no cambia." : ownStudent ? "El plan queda a tu nombre." : "Escribe parte del nombre o del documento y elige al estudiante de la lista."}>
+                        hint={editing ? "El estudiante de un plan no cambia." : "Escribe parte del nombre o del documento y elige al estudiante de la lista."}>
                         {(props) => fixedStudent ? (
                           <input id={props.id} aria-describedby={props["aria-describedby"]} value={fixedStudent.name} disabled readOnly
                             className="input min-w-0" style={inputStyle(true, undefined)} />
