@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Shield, SlidersHorizontal, UserRound } from "lucide-react";
+import { Plus, Shield, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
-import { Avatar, Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
+import { FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
+import { Avatar, Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
 import { ROLE_LABELS, USER_STATUS_BADGES } from "../constants/userLabels";
 import { type User, type UserPage, type UserRole, type UserStatus } from "../schemas/userSchemas";
 import { userService } from "../services/userService";
@@ -13,6 +14,11 @@ import { userService } from "../services/userService";
 const UserFormModal = lazy(() => import("../components/UserFormModal").then(m => ({ default: m.UserFormModal })));
 
 const ROLE_ORDER: UserRole[] = ["ADMIN", "SUPERVISOR", "IES_OPERATOR"];
+const ROLE_OPTIONS = ROLE_ORDER.map((value) => ({ value, label: ROLE_LABELS[value] }));
+const STATUS_OPTIONS: { value: UserStatus; label: string }[] = [{ value: "ACTIVE", label: "Activos" }, { value: "INACTIVE", label: "Inactivos" }];
+
+interface Filters { search: string; role: UserRole | ""; status: UserStatus | ""; iesId: string }
+const NO_FILTERS: Filters = { search: "", role: "", status: "", iesId: "" };
 
 function statusTone(status: UserStatus): "success" | "neutral" {
   return status === "ACTIVE" ? "success" : "neutral";
@@ -22,12 +28,9 @@ export function UsersPage() {
   const me = useUsuario();
   const canManage = !!me?.permisos.includes("usuarios:gestionar");
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [role, setRole] = useState<UserRole | "">("");
-  const [status, setStatus] = useState<UserStatus | "">("");
-  const [iesId, setIesId] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState(NO_FILTERS);
+  const [applied, setApplied] = useState(NO_FILTERS);
+  const applyFilters = (next: Filters) => { setDraft(next); setApplied({ ...next, search: next.search.trim() }); setPage(1); };
   const [result, setResult] = useState<UserPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -37,11 +40,6 @@ export function UsersPage() {
   const [statusReason, setStatusReason] = useState("");
   const [statusReasonError, setStatusReasonError] = useState("");
   const { institutions, nameOf } = useInstitutions(canManage);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [search]);
 
   const pending = useRef<AbortController | null>(null);
   const load = useCallback(async () => {
@@ -56,10 +54,10 @@ export function UsersPage() {
         page,
         limit: 20,
         staffOnly: "true",
-        search: debouncedSearch || undefined,
-        role: role || undefined,
-        status: status || undefined,
-        iesId: iesId || undefined,
+        search: applied.search || undefined,
+        role: applied.role || undefined,
+        status: applied.status || undefined,
+        iesId: applied.iesId || undefined,
       }, signal);
       if (signal.aborted) return;
       setResult(data);
@@ -69,7 +67,7 @@ export function UsersPage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [page, debouncedSearch, role, status, iesId]);
+  }, [page, applied]);
 
   useEffect(() => {
     void load();
@@ -87,7 +85,7 @@ export function UsersPage() {
     return ROLE_ORDER.filter((r) => map.has(r)).map((r) => ({ role: r, items: map.get(r)! }));
   }, [rows]);
 
-  const activeFilters = [debouncedSearch, role, status, iesId].filter(Boolean).length;
+  const activeFilters = Object.values(applied).filter(Boolean).length;
 
   function openCreate() {
     setEditing(null);
@@ -147,57 +145,13 @@ export function UsersPage() {
         actions={<Button onClick={openCreate}><Plus size={18} /> Nuevo usuario</Button>}
       />
 
-      <Surface className="p-4 sm:p-5">
-        <div className="grid min-w-0 grid-cols-1 items-end gap-3 md:grid-cols-3 xl:grid-cols-[minmax(0,1fr)_180px_160px_210px]">
-          <div className="flex min-w-0 items-center gap-2 md:col-span-3 xl:col-span-1">
-            <SearchField
-              className="flex-1"
-              label="Buscar usuarios"
-              placeholder="Buscar por nombre o correo…"
-              maxLength={150}
-              value={search}
-              onChange={(value) => { setSearch(value); setPage(1); }}
-            />
-            <button type="button" className="btn btn-secondary px-3 md:hidden" aria-expanded={filtersOpen} aria-controls="user-filters"
-              aria-label={`Filtros${activeFilters ? `, ${activeFilters} activos` : ""}`} onClick={() => setFiltersOpen((open) => !open)}>
-              <SlidersHorizontal size={18} aria-hidden />{activeFilters > 0 && <span className="tnum">{activeFilters}</span>}
-            </button>
-          </div>
-          {/* Phones show the selects on demand; tablet/desktop place them in the grid. */}
-          <div id="user-filters" className={`${filtersOpen ? "grid" : "hidden"} gap-3 sm:grid-cols-3 md:contents`}>
-          <label className="grid min-w-0 gap-1.5">
-            <span className="field-label mb-0">Rol</span>
-            <select className="input" value={role} onChange={(e) => { setRole(e.target.value as UserRole | ""); setPage(1); }}>
-              <option value="">Todos los roles</option>
-              {ROLE_ORDER.map((value) => <option key={value} value={value}>{ROLE_LABELS[value]}</option>)}
-            </select>
-          </label>
-          <label className="grid min-w-0 gap-1.5">
-            <span className="field-label mb-0">Estado</span>
-            <select className="input" value={status} onChange={(e) => { setStatus(e.target.value as UserStatus | ""); setPage(1); }}>
-              <option value="">Todos los estados</option>
-              <option value="ACTIVE">Activos</option>
-              <option value="INACTIVE">Inactivos</option>
-            </select>
-          </label>
-          <label className="grid min-w-0 gap-1.5">
-            <span className="field-label mb-0">Institución</span>
-            <select className="input" value={iesId} onChange={(e) => { setIesId(e.target.value); setPage(1); }}>
-              <option value="">Todas las instituciones</option>
-              {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-            </select>
-          </label>
-          </div>
-        </div>
-        {activeFilters > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-            <span>{activeFilters} filtro{activeFilters === 1 ? "" : "s"} activo{activeFilters === 1 ? "" : "s"}.</span>
-            <button type="button" className="font-semibold text-secondary underline underline-offset-2" onClick={() => { setSearch(""); setDebouncedSearch(""); setRole(""); setStatus(""); setIesId(""); setPage(1); }}>
-              Limpiar filtros
-            </button>
-          </div>
-        )}
-      </Surface>
+      <FilterPanel onSubmit={() => applyFilters(draft)} onClear={activeFilters ? () => applyFilters(NO_FILTERS) : undefined}>
+        <FilterSearch label="Buscar" placeholder="Nombre o correo" value={draft.search} onChange={(search) => setDraft((d) => ({ ...d, search }))} />
+        <FilterSelect label="Rol" value={draft.role} options={ROLE_OPTIONS} onChange={(role) => setDraft((d) => ({ ...d, role }))} />
+        <FilterSelect label="Estado" value={draft.status} options={STATUS_OPTIONS} onChange={(status) => setDraft((d) => ({ ...d, status }))} />
+        <FilterSelect label="Universidad" value={draft.iesId} onChange={(iesId) => setDraft((d) => ({ ...d, iesId }))}
+          options={institutions.map((ies) => ({ value: ies.id, label: ies.name }))} />
+      </FilterPanel>
 
       {error && <ErrorState message={error} onRetry={() => void load()} />}
 
@@ -216,7 +170,7 @@ export function UsersPage() {
             icon={<UserRound size={24} />}
             title="No se encontraron usuarios"
             description={activeFilters > 0 ? "Prueba ajustando la búsqueda o los filtros." : "Crea la primera cuenta para empezar."}
-            action={activeFilters > 0 ? <Button variant="secondary" onClick={() => { setSearch(""); setDebouncedSearch(""); setRole(""); setStatus(""); setIesId(""); setPage(1); }}>Limpiar filtros</Button> : <Button onClick={openCreate}><Plus size={18} /> Nuevo usuario</Button>}
+            action={activeFilters > 0 ? <Button variant="secondary" onClick={() => applyFilters(NO_FILTERS)}>Limpiar filtros</Button> : <Button onClick={openCreate}><Plus size={18} /> Nuevo usuario</Button>}
           />
         ) : (
           <>

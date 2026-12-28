@@ -71,7 +71,7 @@ export function useNotifications() {
           title: `${nameOf(config.iesId)} solicita cerrar ${period.code}`,
           detail: config.closureRequestReason ? `Motivo: ${maskUuids(config.closureRequestReason)}` : "Revisa y aprueba o rechaza la solicitud.",
           at: config.closureRequestedAt ?? config.updatedAt,
-          to: `/periods?pendientes=1&id=${encodeURIComponent(period.id)}`,
+          to: `/periodos?pendientes=1&id=${encodeURIComponent(period.id)}`,
         })),
         ...upcomingDeadlines(periods, 21).map((deadline) => ({
           id: `deadline:${deadline.id}:${deadline.date}`,
@@ -79,7 +79,7 @@ export function useNotifications() {
           title: deadline.label,
           detail: `${formatDate(deadline.date, { weekday: "long", day: "numeric", month: "long" })}`,
           at: deadline.date,
-          to: `/periods?id=${encodeURIComponent(deadline.period.id)}`,
+          to: `/periodos?id=${encodeURIComponent(deadline.period.id)}`,
         })),
       ];
       setNotices(list);

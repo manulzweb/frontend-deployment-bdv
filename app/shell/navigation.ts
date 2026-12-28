@@ -35,7 +35,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: "Instituciones", short: "IES", to: "/instituciones", icon: Building2, keywords: ["ies", "universidades", "programas"] },
       { label: "Plantilla de modelo", short: "Plantillas", to: "/modelos", icon: SlidersHorizontal, keywords: ["notas", "cortes", "pesos", "escala"] },
-      { label: "Periodos académicos", short: "Periodos", to: "/periods", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
+      { label: "Periodos académicos", short: "Periodos", to: "/periodos", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
       { label: "Reportes", to: "/reportes", icon: FileSpreadsheet, keywords: ["excel", "exportaciones", "descargas"] },
       { label: "Cierre de fichas", short: "Cierres", to: "/cierres", icon: ClipboardCheck, keywords: ["fichas", "seguimiento", "aprobar", "devolver", "cortes"] },
     ],
@@ -60,7 +60,7 @@ export function visibleSections(usuario: Usuario | null): NavSection[] {
 }
 
 /** Tabs for one-handed use: the four most frequent destinations; the rest live under "Más". */
-export const TAB_ITEMS = ["/", "/estudiantes", "/periods", "/instituciones"];
+export const TAB_ITEMS = ["/", "/estudiantes", "/periodos", "/instituciones"];
 
 const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/beneficiarios/cargar-excel", trail: ["Beneficiarios", "Cargar Excel"] },

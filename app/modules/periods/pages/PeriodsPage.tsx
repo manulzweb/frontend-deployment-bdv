@@ -7,8 +7,9 @@ import { useUsuario } from "~/features/auth/session";
 import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { notifyDataChanged as notify } from "~/shell/data";
 import { Modal } from "~/shared/components/Modal";
+import { FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
 import { BottomSheet } from "~/shared/ui/Sheet";
-import { Button, EmptyState, PageHeader, SearchField, SegmentedControl, Surface } from "~/shared/ui/primitives";
+import { Button, EmptyState, PageHeader, SegmentedControl, Surface } from "~/shared/ui/primitives";
 import type { Action } from "../components/PeriodAction";
 import { Pager, PeriodData } from "../components/PeriodData";
 import { PeriodInstitutions } from "../components/PeriodInstitutions";
@@ -20,6 +21,11 @@ import { displayWindowName, formatDisplayDate as date } from "../utils/date";
 
 const PeriodAction = lazy(() => import("../components/PeriodAction").then(m => ({ default: m.PeriodAction })));
 const PeriodFormModal = lazy(() => import("../components/PeriodFormModal").then(m => ({ default: m.PeriodFormModal })));
+
+const STATUS_OPTIONS: { value: PeriodStatus; label: string }[] = [
+  { value: "SCHEDULED", label: "Programado" }, { value: "OPEN", label: "Abierto" }, { value: "CLOSED", label: "Cerrado" },
+];
+const NO_FILTERS: { search: string; status: PeriodStatus | "" } = { search: "", status: "" };
 
 function Detail({ period, close, saved }: {
   period: AcademicPeriod; close: () => void; saved: () => void;
@@ -98,19 +104,14 @@ export function PeriodsPage() {
   const id = params.get("id") ?? "";
   const pending = params.get("pendientes") === "1" && canSeePending;
   const [creating, setCreating] = useState(false);
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<PeriodStatus | "">("");
+  const [draft, setDraft] = useState(NO_FILTERS);
+  const [applied, setApplied] = useState(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  useEffect(() => {
-    if (query === search.trim()) return;
-    const timer = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
-    return () => clearTimeout(timer);
-  }, [search, query]);
+  const applyFilters = (next: typeof NO_FILTERS) => { setDraft(next); setApplied({ ...next, search: next.search.trim() }); setPage(1); };
   const list = useCallback((signal: AbortSignal) =>
-    periodService.page(page, pending ? { status: "OPEN" } : { search: query, status }, signal),
-    [page, pending, query, status]);
+    periodService.page(page, pending ? { status: "OPEN" } : applied, signal),
+    [page, pending, applied]);
   const detail = useCallback((signal: AbortSignal) => periodService.getById(id, signal), [id]);
   const navigate = (pendingView: boolean, periodId?: string) => {
     const next = new URLSearchParams(params);
@@ -133,14 +134,11 @@ export function PeriodsPage() {
         options={[{ value: "all", label: "Periodos" }, { value: "pending", label: "Pendientes" }]}
         onChange={value => { setPage(1); navigate(value === "pending"); }} />
     </div>}
-    {!pending && <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem]">
-      <SearchField value={search} onChange={setSearch} label="Buscar por código" placeholder="Buscar por código" maxLength={150} />
-      <select className="input" aria-label="Estado del periodo" value={status}
-        onChange={e => { setPage(1); setStatus(e.target.value as PeriodStatus | ""); }}>
-        <option value="">Todos los estados</option><option value="SCHEDULED">Programado</option>
-        <option value="OPEN">Abierto</option><option value="CLOSED">Cerrado</option>
-      </select>
-    </div>}
+    {!pending && <FilterPanel onSubmit={() => applyFilters(draft)}
+      onClear={applied.search || applied.status ? () => applyFilters(NO_FILTERS) : undefined}>
+      <FilterSearch label="Buscar" placeholder="Código del periodo" value={draft.search} onChange={search => setDraft(d => ({ ...d, search }))} />
+      <FilterSelect label="Estado" value={draft.status} options={STATUS_OPTIONS} onChange={status => setDraft(d => ({ ...d, status }))} />
+    </FilterPanel>}
     <Surface className={pending ? "grid min-w-0 gap-4 p-4 sm:p-6" : "min-w-0 overflow-hidden p-0"}>
       {pending && <h2 className="text-xl font-bold">Solicitudes de cierre pendientes</h2>}
       <PeriodData key={version} load={list}>{({ data, meta }) => <>
@@ -171,7 +169,7 @@ export function PeriodsPage() {
     </PeriodData>}
     {creating && <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}>
       <PeriodFormModal cancel={() => setCreating(false)} saved={period => {
-        setCreating(false); setSearch(""); setQuery(""); setStatus(""); saved(); navigate(false, period.id);
+        setCreating(false); applyFilters(NO_FILTERS); saved(); navigate(false, period.id);
       }} />
     </Suspense>}
   </div>;

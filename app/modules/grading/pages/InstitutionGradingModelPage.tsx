@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ClipboardList, Plus } from "lucide-react";
+import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, StatusDot, Surface } from "~/shared/ui/primitives";
@@ -18,6 +19,7 @@ const PAGE_SIZE = 20;
 export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string; embedded?: boolean }) {
   const usuario = useUsuario();
   const canConfigure = Boolean(usuario?.permisos.includes("modelo:configurar"));
+  const canOpenCatalog = puedeNavegar(usuario, "/modelos");
   const { nameOf } = useInstitutions();
 
   const [assignments, setAssignments] = useState<GradingAssignment[]>([]);
@@ -130,7 +132,7 @@ export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string
             action={canConfigure ? (
               publishedChoices.length
                 ? <Button onClick={() => setAssignOpen(true)}><Plus size={18} aria-hidden />Asignar modelo</Button>
-                : <Link to="/modelos" className="btn btn-secondary">Ir a modelos para publicar uno</Link>
+                : canOpenCatalog && <Link to="/modelos" className="btn btn-secondary">Ir a modelos para publicar uno</Link>
             ) : undefined} />
         </Surface>
       ) : assignments.length > 0 && (
@@ -140,7 +142,7 @@ export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string
               <p id="vigente" className="text-[13px] font-semibold tracking-[.02em] text-muted uppercase">Vigente para la institución</p>
               <p className="mt-1 text-[22px] font-bold text-ink">{currentVersion?.label ?? "Versión no disponible"}</p>
               <p className="mt-1 text-[15px] text-muted">Desde el periodo {periodCode(current.fromPeriodId)} · registrada el {formatDate(current.registeredAt)}</p>
-              {currentVersion && (
+              {currentVersion && canOpenCatalog && (
                 <Link to={`/modelos/${encodeURIComponent(currentVersion.modelId)}?version=${encodeURIComponent(current.versionId)}`}
                   className="btn btn-secondary mt-4">Ver configuración</Link>
               )}
@@ -157,9 +159,9 @@ export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string
                   <li key={item.id} className="grid gap-1 px-4 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                     <div className="min-w-0">
                       <p className="text-[16px] font-semibold text-ink">
-                        {version
+                        {version && canOpenCatalog
                           ? <Link to={`/modelos/${encodeURIComponent(version.modelId)}?version=${encodeURIComponent(item.versionId)}`} className="hover:underline">{version.label}</Link>
-                          : "Versión no disponible"}
+                          : version?.label ?? "Versión no disponible"}
                       </p>
                       <p className="text-[14px] text-muted">
                         {programName(item.programId)} · desde {periodCode(item.fromPeriodId)}{item.toPeriodId ? ` hasta ${periodCode(item.toPeriodId)}` : ""}

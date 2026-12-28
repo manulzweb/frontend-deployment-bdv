@@ -1,10 +1,15 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { meAdmin, meEstudiante, meOperador, meSupervisor } from "~/features/auth/__fixtures__/me";
+import { usuarioSchema, type Usuario } from "~/features/auth/schemas";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { demoAnalytics } from "./dashboardDemo";
 import type { DashboardAnalytics } from "./dashboardService";
+
+const session = vi.hoisted(() => ({ user: null as Usuario | null }));
+vi.mock("~/features/auth/session", () => ({ useUsuario: () => session.user }));
 
 function render(data: DashboardAnalytics) {
   return renderToStaticMarkup(
@@ -51,4 +56,16 @@ it("presenta ambas series por IES como porcentajes positivos en orden de riesgo"
   });
   expect(html).toContain("Universidad de la Costa, 50 estudiantes, riesgo alto 20%, fichas pendientes 12%; Universidad del Norte, 100 estudiantes, riesgo alto 5%, fichas pendientes 40%");
   expect(html).toContain("Instituto Central, 0 estudiantes, riesgo alto Sin datos, fichas pendientes Sin datos");
+});
+
+it.each([
+  ["administrador", meAdmin, ["/instituciones", "/modelos", "/periodos"]],
+  ["supervisor", meSupervisor, ["/instituciones", "/modelos", "/periodos"]],
+  ["operador", meOperador, ["/instituciones", "/periodos"]],
+  ["estudiante", meEstudiante, []],
+])("solo enlaza a las vistas que puede abrir: %s", (_role, me, expected) => {
+  session.user = usuarioSchema.parse(me);
+  const links = [...render(demoAnalytics).matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+  session.user = null;
+  expect(links).toEqual(expected);
 });

@@ -1,7 +1,8 @@
 import { useField } from "formik";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, EmptyState, ErrorState, SearchField, Skeleton } from "~/shared/ui/primitives";
+import { FilterPanel, FilterSearch } from "~/shared/ui/FilterPanel";
+import { Button, EmptyState, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import type { useDirectory } from "../hooks/useDirectory";
 
 type Filters = ReturnType<typeof useDirectory>;
@@ -11,20 +12,18 @@ export function Directory({ filters, placeholder, children, controls, meta, erro
   meta?: { total: number; totalPages: number; page: number; hasPrev: boolean; hasNext: boolean };
   error?: string; retry: () => void; empty: string; filtered: boolean;
 }) {
-  const { input, setInput, change, reset } = filters;
+  const { value, edit, apply, goToPage, reset } = filters;
   return <div className="grid min-w-0 gap-4">
-    <div className="flex flex-wrap items-center gap-2">
-      <SearchField className="basis-60 grow [&>input]:pr-12 [&>button]:size-11" label={placeholder} placeholder={placeholder}
-        value={input} onChange={setInput} maxLength={150} />
+    <FilterPanel onSubmit={apply} onClear={filtered ? reset : undefined}>
+      <FilterSearch label="Buscar" placeholder={placeholder} value={value("search")} onChange={(text) => edit("search", text)} />
       {controls}
-      {(filtered || input) && <Button variant="ghost" onClick={reset}>Limpiar filtros</Button>}
-    </div>
+    </FilterPanel>
     {error ? <ErrorState message={error} onRetry={retry} /> : !meta ? (
       <div role="status" aria-label="Cargando resultados" className="grid gap-2">
         <Skeleton className="h-16" /><Skeleton className="h-16" /><Skeleton className="h-16" />
       </div>
     ) : meta.page > Math.max(1, meta.totalPages) ? (
-      <EmptyState title="Esta página ya no tiene resultados" action={<Button onClick={() => change("page", "")}>Volver al inicio</Button>} />
+      <EmptyState title="Esta página ya no tiene resultados" action={<Button onClick={() => goToPage(1)}>Volver al inicio</Button>} />
     ) : !meta.total ? (
       <EmptyState title={filtered ? "Sin coincidencias" : empty}
         description={filtered ? "Prueba con otro nombre o cambia los filtros." : undefined} />
@@ -32,9 +31,9 @@ export function Directory({ filters, placeholder, children, controls, meta, erro
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted tnum">
         <span role="status">{meta.total.toLocaleString("es-CO")} {meta.total === 1 ? "resultado" : "resultados"}</span>
         {meta.totalPages > 1 && <nav aria-label="Páginas de resultados" className="flex items-center gap-2">
-          <Button variant="secondary" aria-label="Página anterior" disabled={!meta.hasPrev} onClick={() => change("page", String(meta.page - 1))}><ChevronLeft size={18} /></Button>
+          <Button variant="secondary" aria-label="Página anterior" disabled={!meta.hasPrev} onClick={() => goToPage(meta.page - 1)}><ChevronLeft size={18} /></Button>
           {meta.page} de {meta.totalPages}
-          <Button variant="secondary" aria-label="Página siguiente" disabled={!meta.hasNext} onClick={() => change("page", String(meta.page + 1))}><ChevronRight size={18} /></Button>
+          <Button variant="secondary" aria-label="Página siguiente" disabled={!meta.hasNext} onClick={() => goToPage(meta.page + 1)}><ChevronRight size={18} /></Button>
         </nav>}
       </div>
       {children}

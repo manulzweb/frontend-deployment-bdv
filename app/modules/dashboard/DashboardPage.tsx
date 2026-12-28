@@ -54,17 +54,20 @@ function useBlock<T>(load: (force: boolean) => Promise<T>, enabled = true) {
 }
 
 function ListRowLink({ to, icon, title, detail, trailing }: { to: string; icon: ReactNode; title: string; detail: string; trailing?: string }) {
-  return (
-    <Link to={to} className="list-row press">
+  const allowed = puedeNavegar(useUsuario(), to.split("?")[0]);
+  const content = (
+    <>
       <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-primary-soft text-ink">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-semibold">{title}</span>
         <span className="block truncate text-[14px] text-muted">{detail}</span>
       </span>
       {trailing && <span className="shrink-0 text-[13px] text-faint">{trailing}</span>}
-      <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
-    </Link>
+      {allowed && <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />}
+    </>
   );
+  // Roles without access to the destination still read the row, without a link that would bounce them.
+  return allowed ? <Link to={to} className="list-row press">{content}</Link> : <div className="list-row">{content}</div>;
 }
 
 export function DashboardPage() {
@@ -92,7 +95,7 @@ export function DashboardPage() {
     can("estudiantes:gestionar") && { to: "/beneficiarios?registrar=1", icon: <UserPlus size={18} aria-hidden />, title: "Registrar beneficiario", detail: "Alta individual con validación inmediata" },
     can("estudiantes:gestionar") && { to: "/beneficiarios/cargar-excel", icon: <FileSpreadsheet size={18} aria-hidden />, title: "Cargar desde Excel", detail: "Valida antes de importar" },
     puedeEditarCatalogo(usuario) && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear plantilla", detail: "Desde una plantilla o desde cero" },
-    can("periodo:cierre:solicitar") && !canApprove && period && { to: `/periods?id=${encodeURIComponent(period.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${period.code}` },
+    can("periodo:cierre:solicitar") && !canApprove && period && { to: `/periodos?id=${encodeURIComponent(period.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${period.code}` },
   ].filter((action) => !!action);
 
   return (
@@ -113,7 +116,7 @@ export function DashboardPage() {
             badge={analytics.data ? `${nf.format(analytics.data.beneficiaries.active)} activos` : undefined}
             detail={`${analytics.data?.byInstitution.length ?? "—"} IES · Todas las convocatorias`}
             tone="green"
-            onClick={() => navigate("/beneficiarios")}
+            onClick={puedeNavegar(usuario, "/beneficiarios") ? () => navigate("/beneficiarios") : undefined}
           />
           <DashboardKpi icon={FileCheck2} title="Fichas de seguimiento" help="Se divide el número de fichas cerradas entre el total de fichas del periodo y se multiplica por 100. Las demás fichas quedan pendientes." value={analytics.data ? `${pct.format(analytics.data.tracking.completionPct)} %` : null} detail={analytics.data ? `${nf.format(analytics.data.tracking.closed)} completadas · ${nf.format(analytics.data.tracking.pending)} pendientes` : "Completadas · pendientes"} badge={analytics.data ? `${nf.format(analytics.data.tracking.pending)} pendientes` : "— pendientes"} tone="mint" loading={analytics.loading} />
           <DashboardKpi icon={AlertCircle} title="Estudiantes en riesgo alto" help="Cuenta a los estudiantes cuya última evaluación general del periodo indica riesgo alto. El porcentaje se calcula sobre todos los beneficiarios, incluidos quienes aún no tienen evaluación." value={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? nf.format(analytics.data.risk.high) : null} detail={analytics.data && Object.keys(analytics.data.risk.byLevel).length ? `${analytics.data.beneficiaries.total ? pct.format(analytics.data.risk.high / analytics.data.beneficiaries.total * 100) : "0,0"}% · ${nf.format(moderateRisk)} moderados` : "Sin evaluaciones de riesgo general"} badge={analytics.data?.risk.high ? "Atención urgente" : undefined} tone="red" loading={analytics.loading} />
@@ -123,8 +126,8 @@ export function DashboardPage() {
       {!analytics.loading && analytics.data && <AnalyticsPanels data={analytics.data} />}
       <div className="dashboard-panels dashboard-panels-bottom">
         <div className="grid gap-5">
-          {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periods?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periods?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}
-          <section aria-labelledby="deadlines-title"><h2 id="deadlines-title" className="px-1 pb-2 text-[20px]">Próximos vencimientos</h2>{periods.loading && !periods.data ? <Skeleton className="h-32 rounded-[20px]" /> : deadlines.length ? <div className="list-group">{deadlines.slice(0, 4).map((deadline) => <ListRowLink key={deadline.id} to={`/periods?id=${encodeURIComponent(deadline.period.id)}`} icon={<span className="tnum text-[13px] font-bold">{formatDate(deadline.date, { day: "numeric" })}</span>} title={deadline.label} detail={formatDate(deadline.date, { weekday: "long", day: "numeric", month: "long" })} trailing={relativeTime(deadline.date)} />)}</div> : <div className="list-group"><EmptyState title="Nada en las próximas semanas" description="No hay vencimientos en las próximas semanas." /></div>}</section>
+          {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periodos?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periodos?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}
+          <section aria-labelledby="deadlines-title"><h2 id="deadlines-title" className="px-1 pb-2 text-[20px]">Próximos vencimientos</h2>{periods.loading && !periods.data ? <Skeleton className="h-32 rounded-[20px]" /> : deadlines.length ? <div className="list-group">{deadlines.slice(0, 4).map((deadline) => <ListRowLink key={deadline.id} to={`/periodos?id=${encodeURIComponent(deadline.period.id)}`} icon={<span className="tnum text-[13px] font-bold">{formatDate(deadline.date, { day: "numeric" })}</span>} title={deadline.label} detail={formatDate(deadline.date, { weekday: "long", day: "numeric", month: "long" })} trailing={relativeTime(deadline.date)} />)}</div> : <div className="list-group"><EmptyState title="Nada en las próximas semanas" description="No hay vencimientos en las próximas semanas." /></div>}</section>
           {!canApprove && quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}
         </div>
       </div>

@@ -53,7 +53,7 @@ const descriptions: Record<string, string> = {
   "/plan-condonacion": "Consulta los planes de condonación y su estado.",
   "/instituciones": "Explora las instituciones y sus programas académicos.",
   "/modelos": "Consulta las plantillas, escalas y reglas de calificación.",
-  "/periods": "Consulta el calendario y los cierres de los periodos académicos.",
+  "/periodos": "Consulta el calendario y los cierres de los periodos académicos.",
   "/configuracion": "Consulta los modelos de calificación y los ajustes disponibles.",
   "/usuarios": "Gestiona las cuentas, los roles y los permisos.",
   "/bitacora": "Consulta el historial de acciones del sistema.",
@@ -86,7 +86,7 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
     can("estudiantes:gestionar") && { value: "action:new-beneficiary", label: "Registrar beneficiario", icon: Plus, to: "/beneficiarios?registrar=1", keywords: ["nuevo", "crear"] },
     can("estudiantes:gestionar") && { value: "action:import", label: "Cargar beneficiarios desde Excel", icon: FileSpreadsheet, to: "/beneficiarios/cargar-excel", keywords: ["importar", "plantilla"] },
     puedeEditarCatalogo(usuario) && { value: "action:new-model", label: "Crear modelo de calificación", icon: Plus, to: "/modelos?nuevo=1", keywords: ["nuevo", "plantilla"] },
-    can("periodo:cierre:aprobar") && { value: "action:closures", label: "Revisar solicitudes de cierre", icon: CalendarClock, to: "/periods?pendientes=1", keywords: ["aprobar", "rechazar"] },
+    can("periodo:cierre:aprobar") && { value: "action:closures", label: "Revisar solicitudes de cierre", icon: CalendarClock, to: "/periodos?pendientes=1", keywords: ["aprobar", "rechazar"] },
     { value: "action:help", label: "Ayuda", icon: BookOpen, to: "/ayuda", keywords: ["soporte"] },
   ].filter((action) => !!action);
 
@@ -99,7 +99,7 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
   const searching = Boolean(query.trim());
   const entries = [
     ...pages.filter(page => searching || !["/usuarios", "/bitacora"].includes(page.to)).map(page => ({
-      ...page, value: "page:" + page.to, label: page.to === "/periods" ? "Periodos" : page.label,
+      ...page, value: "page:" + page.to, label: page.to === "/periodos" ? "Periodos" : page.label,
       detail: descriptions[page.to], group: "Ir a", run: () => navigate(page.to),
     })),
     ...(searching ? [

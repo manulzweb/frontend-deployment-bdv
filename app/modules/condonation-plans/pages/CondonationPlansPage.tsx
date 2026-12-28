@@ -260,14 +260,14 @@ export function CondonationPlansPage() {
           <label className="grid gap-1.5">
             <span className="field-label mb-0">Periodo</span>
             <select className="input" value={draft.periodId} onChange={(e) => setDraft((d) => ({ ...d, periodId: e.target.value }))}>
-              <option value="">Todos los periodos</option>
+              <option value="">Todos</option>
               {periodOptions.map((period) => <option key={period.id} value={period.id}>{period.code}</option>)}
             </select>
           </label>
           <label className="grid gap-1.5">
             <span className="field-label mb-0">Estado</span>
             <select className="input" value={draft.status} onChange={(e) => setDraft((d) => ({ ...d, status: statusParam(e.target.value) }))}>
-              <option value="">Todos los estados</option>
+              <option value="">Todos</option>
               {PLAN_STATUSES.map((status) => <option key={status} value={status}>{PLAN_STATUS_BADGES[status].label}</option>)}
             </select>
           </label>
@@ -275,7 +275,7 @@ export function CondonationPlansPage() {
             <label className="grid gap-1.5">
               <span className="field-label mb-0">Universidad</span>
               <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value, programId: "", beneficiaryId: "" }))}>
-                <option value="">Todas las universidades</option>
+                <option value="">Todos</option>
                 {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
               </select>
             </label>
@@ -288,16 +288,16 @@ export function CondonationPlansPage() {
           {!ownStudent && <label className="grid gap-1.5">
             <span className="field-label mb-0">Programa</span>
             <select className="input" value={draft.programId} onChange={(e) => setDraft((d) => ({ ...d, programId: e.target.value, beneficiaryId: "" }))}>
-              <option value="">Todos los programas</option>
+              <option value="">Todos</option>
               {/* Without a university, the same program name repeats once per IES. */}
               {programOptions.map((program) => <option key={program.id} value={program.id}>{draftIes ? program.name : `${program.name} · ${nameOf(program.iesId)}`}</option>)}
             </select>
           </label>}
           {!ownStudent && (
-            <div className="grid gap-1.5 @[30rem]:col-span-2" onFocus={filterStudents.request}>
+            <div className="grid min-w-0 gap-1.5" onFocus={filterStudents.request}>
               <div className="flex items-center gap-2">
                 <label htmlFor="plan-filter-student" className="field-label mb-0">Estudiante</label>
-                <p id="plan-filter-student-hint" className="text-[13px] text-muted">
+                <p id="plan-filter-student-hint" className={filterStudents.loading ? "text-[13px] text-muted" : "sr-only"}>
                   {filterStudents.loading ? "Cargando estudiantes…" : "Escribe el nombre o el documento."}
                 </p>
               </div>

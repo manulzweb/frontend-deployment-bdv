@@ -54,7 +54,7 @@ export const NAVEGACION: readonly ItemNavegacion[] = [
 export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Instituciones", icon: "institutions", to: "/instituciones", end: false },
   { label: "Plantillas de modelo de calificaciones", icon: "grading", to: "/modelos", end: false },
-  { label: "Periodos", icon: "periods", to: "/periods" },
+  { label: "Periodos", icon: "periods", to: "/periodos" },
   { label: "Usuarios", icon: "users", to: "/usuarios", end: false },
   { label: "Bitácora", icon: "audit", to: "/bitacora" },
 ];
@@ -88,7 +88,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
     return false;
   }
   const periods: Permiso[] = ["ies:configurar", "periodo:cierre:aprobar", "periodo:cierre:solicitar"];
-  if (matchPath("/periods", destino) && !esSupervisor(usuario) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
+  if (matchPath("/periodos", destino) && !esSupervisor(usuario) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
   if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => tienePermiso(usuario, permiso))) return false;
   // El operador solicita el cierre, el administrador lo revisa y el supervisor lo consulta en solo lectura.

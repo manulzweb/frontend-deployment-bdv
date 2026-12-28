@@ -14,13 +14,13 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periodos", "/usuarios", "/bitacora"]);
   });
 });
 
 describe("destino de retorno después del login", () => {
   it.each([
-    "/", "/usuarios", "/periods", "/estudiantes", "/beneficiarios",
+    "/", "/usuarios", "/periodos", "/estudiantes", "/beneficiarios",
     "/bitacora", "/instituciones", "/instituciones/ies-1/programas",
     "/instituciones/ies-1/modelo", "/beneficiarios/cargar-excel",
   ])("evalúa %s según los permisos de la sesión", (ruta) => {
@@ -32,7 +32,7 @@ describe("destino de retorno después del login", () => {
     expect(puedeNavegar(null, ruta)).toBe(false);
   });
 
-  it.each(["/login", "/app", "/periodos", "/usuarios-x", "//example.org", "https://example.org"])(
+  it.each(["/login", "/app", "/periods", "/usuarios-x", "//example.org", "https://example.org"])(
     "descarta %s como destino del panel", (ruta) => {
       expect(puedeNavegar(admin, ruta)).toBe(false);
     },
@@ -89,7 +89,7 @@ it("reserva la edición global de modelos al administrador", () => {
 });
 
 describe("protección de rutas por perfil", () => {
-  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/periods", "/configuracion", "/ESTUDIANTES/"])(
+  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/periodos", "/configuracion", "/ESTUDIANTES/"])(
     "impide al estudiante acceder a %s incluso dentro de su IES", (path) => {
       expect(puedeNavegar(estudiante, path)).toBe(false);
       expect(puedeNavegar(admin, path)).toBe(true);
