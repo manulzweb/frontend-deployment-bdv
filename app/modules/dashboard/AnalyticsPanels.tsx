@@ -1,5 +1,6 @@
 import { DistributionDoughnut, InstitutionBars } from "./charts";
 import { CalculationHelp } from "./CalculationHelp";
+import { PRIORITY_LIST_PATH, PriorityCases } from "./PriorityCases";
 import { PendingPlansModal } from "./PendingPlansModal";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -124,7 +125,7 @@ function Panel({
   );
 }
 
-export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
+export function AnalyticsPanels({ data, periodId }: { data: DashboardAnalytics; periodId?: string }) {
   const { beneficiaries, risk, tracking, plans } = data;
   const [pendingOpen, setPendingOpen] = useState(false);
   const total = beneficiaries.total;
@@ -254,36 +255,14 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
       </Panel>
       <Panel
         title="Casos prioritarios"
-        help="Se cuenta una vez a cada estudiante cuya última evaluación general del periodo indica riesgo alto."
+        help="Muestra a los estudiantes activos cuya última evaluación general del periodo indica riesgo alto. El motivo son las dimensiones en riesgo alto. Los días se cuentan desde la alerta de riesgo abierta más antigua, y los casos con más días aparecen primero."
         subtitle={
           risk.high + " casos de riesgo alto · ordenados por antigüedad"
         }
         action="Ver todos los casos"
-        detail="El resumen disponible contiene conteos por institución. El detalle individual por antigüedad aún no está disponible."
+        to={PRIORITY_LIST_PATH}
       >
-        <p className="sm:hidden">Sin datos individuales para estos filtros.</p>
-        <div className="hidden overflow-x-auto sm:block">
-          <table className="min-w-[480px]">
-            <thead>
-              <tr>
-                {[
-                  "Estudiante / IES",
-                  "Motivo",
-                  "Tendencia",
-                  "Días",
-                  "Acción",
-                ].map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={5}>Sin datos individuales para estos filtros.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <PriorityCases periodId={periodId} />
       </Panel>
       <Panel
         title="Plan de condonación"
