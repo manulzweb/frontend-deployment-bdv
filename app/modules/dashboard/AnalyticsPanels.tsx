@@ -3,6 +3,8 @@ import { CalculationHelp } from "./CalculationHelp";
 import { PendingPlansModal } from "./PendingPlansModal";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import { puedeNavegar, tienePermiso } from "~/features/auth/rbac";
+import { useUsuario } from "~/features/auth/session";
 import type { DashboardAnalytics } from "./dashboardService";
 
 const fmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
@@ -84,7 +86,7 @@ function Panel({
   title: string;
   help: string;
   subtitle: string;
-  action: string;
+  action?: string;
   to?: string;
   /** Runs the action (e.g. opens a modal) instead of unfolding `detail`, so the panel keeps its size. */
   onAction?: () => void;
@@ -101,11 +103,11 @@ function Panel({
       </div>
       <p>{subtitle}</p>
       <div className="analysis-body">{children}</div>
-      {to ? (
+      {action && to ? (
         <Link to={to}>{action} →</Link>
-      ) : onAction ? (
+      ) : action && onAction ? (
         <button type="button" aria-haspopup="dialog" onClick={onAction}>{action} →</button>
-      ) : (
+      ) : action && detail ? (
         <>
           <button
             type="button"
@@ -119,12 +121,14 @@ function Panel({
             {detail}
           </p>
         </>
-      )}
+      ) : null}
     </article>
   );
 }
 
 export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
+  const usuario = useUsuario();
+  const canReviewPlans = tienePermiso(usuario, "plan:aprobar");
   const { beneficiaries, risk, tracking, plans } = data;
   const [pendingOpen, setPendingOpen] = useState(false);
   const total = beneficiaries.total;
@@ -151,7 +155,7 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
         help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Desde el cero, el riesgo alto crece hacia arriba y las fichas pendientes hacia abajo. Ambos porcentajes usan la misma escala."
         subtitle={`Ordenado por riesgo alto · escala de 0 a ${scale}%`}
         action="Ver detalle por universidad"
-        to="/instituciones"
+        to={puedeNavegar(usuario, "/instituciones") ? "/instituciones" : undefined}
       >
         {institutions.length ? <InstitutionBars rows={institutions} scale={scale} /> : <p>Sin datos</p>}
       </Panel>
@@ -188,7 +192,7 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
         help="La nota es el promedio de las notas normalizadas de 0 a 100. La asistencia promedia los porcentajes registrados. Cada promedio excluye las fichas sin ese dato. Para calcular la aprobación y la reprobación, se divide el número de fichas de cada grupo entre el total de aprobadas, reprobadas y en riesgo, y se multiplica por 100."
         subtitle="Nota normalizada · comparable entre modelos de IES"
         action="Ver rendimiento y cortes"
-        to="/modelos"
+        to={puedeNavegar(usuario, "/modelos") ? "/modelos" : undefined}
       >
         <p>
           <strong>
@@ -217,7 +221,7 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
         help="El avance es el número de fichas cerradas dividido entre el total de fichas del periodo, multiplicado por 100. «Sin datos» indica que aún no hay un resultado disponible."
         subtitle="Cobertura, plazos y cumplimiento"
         action="Ver fechas límite y seguimiento"
-        to="/periods"
+        to={puedeNavegar(usuario, "/periods") ? "/periods" : undefined}
       >
         {(
           [
@@ -234,11 +238,6 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
             [
               "Inglés",
               "Aprobación · población aplicable",
-              null,
-            ],
-            [
-              "Entrevistas",
-              "Cobertura por rol · fase 2",
               null,
             ],
           ] as const
@@ -290,7 +289,7 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
         help="Cada segmento representa los planes de ese estado divididos entre todos los planes del periodo. «Otros estados» agrupa los planes que no están en ejecución ni por revisar."
         subtitle={plans.total + " planes del periodo"}
         action="Revisar planes pendientes"
-        onAction={() => setPendingOpen(true)}
+        onAction={canReviewPlans ? () => setPendingOpen(true) : undefined}
       >
         <Distribution
           total={plans.total}
@@ -303,7 +302,7 @@ export function AnalyticsPanels({ data }: { data: DashboardAnalytics }) {
         />
         <p>Evidencias y propuestas · Sin datos</p>
       </Panel>
-      {pendingOpen && <PendingPlansModal onClose={() => setPendingOpen(false)} />}
+      {pendingOpen && canReviewPlans && <PendingPlansModal onClose={() => setPendingOpen(false)} />}
     </div>
   );
 }
