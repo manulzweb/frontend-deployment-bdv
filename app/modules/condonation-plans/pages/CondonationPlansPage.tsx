@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Plus, Sprout } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { useUsuario } from "~/features/auth/session";
@@ -12,6 +12,7 @@ import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { notifyDataChanged } from "~/shell/data";
 import { NewPlanModal } from "../components/NewPlanModal";
+import { PlanFilters } from "../components/PlanFilters";
 import { PlanDetailDrawer, type PlanActions } from "../components/PlanDetailDrawer";
 import { StudentCombobox } from "../components/StudentCombobox";
 import { durationLabel, planDate, PLAN_STATUS_BADGES } from "../constants/status";
@@ -21,6 +22,7 @@ import { PLAN_STATUSES, planService, type CondonationPlan, type PlanStatus } fro
 const PAGE_SIZES = [10, 20, 30] as const;
 type PageSize = (typeof PAGE_SIZES)[number];
 const YEAR_RANGE = { min: 2020, max: 2100 };
+const YEAR_MESSAGE = `Escribe un año entre ${YEAR_RANGE.min} y ${YEAR_RANGE.max}.`;
 const currentYear = () => new Date().getFullYear();
 
 type Filters = { year: string; iesId: string; programId: string; status: "" | PlanStatus; periodId: string; beneficiaryId: string };
@@ -128,8 +130,9 @@ export function CondonationPlansPage() {
   const initial: Filters = {
     year: String(currentYear()), iesId: "", programId: "", status: statusParam(searchParams.get("estado")), periodId: "", beneficiaryId: "",
   };
-  const [draft, setDraft] = useState<Filters>(initial);
-  const [applied, setApplied] = useState<Filters>(initial);
+  const [filters, setFilters] = useState<Filters>(initial);
+  const [yearText, setYearText] = useState(initial.year);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[0]);
   const [revision, setRevision] = useState(0);
@@ -143,22 +146,28 @@ export function CondonationPlansPage() {
   const [viewing, setViewing] = useState(false);
   const openPlan = (plan: CondonationPlan) => { setShownPlan(plan); setViewing(true); };
 
-  const draftIes = isGlobal ? draft.iesId : scopeIesId;
-  const programOptions = draftIes ? programs.filter((program) => program.iesId === draftIes) : programs;
-  // A plan's period belongs to its year ("2026-1"); without a valid year every period is listed.
-  const periodOptions = validYear(draft.year) ? periods.filter((period) => period.code.startsWith(`${draft.year}-`)) : periods;
-  const filterStudents = useFilterStudents(draftIes);
+  const filterIes = isGlobal ? filters.iesId : scopeIesId;
+  const programOptions = filterIes ? programs.filter((program) => program.iesId === filterIes) : programs;
+  // A plan's period belongs to its year ("2026-1").
+  const periodOptions = periods.filter((period) => period.code.startsWith(`${filters.year}-`));
+  const filterStudents = useFilterStudents(filterIes);
   // Remounts the student picker, which keeps its own text, when its choice is cleared from outside.
   const [studentReset, setStudentReset] = useState(0);
-  const studentOptions = (filterStudents.students ?? []).filter((s) => !draft.programId || s.programId === draft.programId);
-  const filtered = !!(applied.iesId || applied.programId || applied.status || applied.periodId || applied.beneficiaryId);
+  const studentOptions = (filterStudents.students ?? []).filter((s) => !filters.programId || s.programId === filters.programId);
+  const filtered = !!(filters.iesId || filters.programId || filters.status || filters.periodId || filters.beneficiaryId);
+  const summary = [
+    filters.periodId ? `Periodo ${periodCodes.get(filters.periodId) ?? ""}` : "",
+    filters.status ? PLAN_STATUS_BADGES[filters.status].label : "",
+    filters.iesId ? nameOf(filters.iesId) : "",
+    filters.programId ? programName(filters.programId) : "",
+  ].filter(Boolean).join(" · ");
 
   useEffect(() => {
     if (!canView) return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    loadPlans({ ...applied, iesId: isGlobal ? applied.iesId : scopeIesId }, page, pageSize, controller.signal).then(
+    loadPlans({ ...filters, iesId: isGlobal ? filters.iesId : scopeIesId }, page, pageSize, controller.signal).then(
       (loaded) => { if (!controller.signal.aborted) { setResult(loaded); setLoading(false); } },
       (cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -167,23 +176,32 @@ export function CondonationPlansPage() {
       },
     );
     return () => controller.abort();
-  }, [canView, applied, page, pageSize, revision, isGlobal, scopeIesId]);
+  }, [canView, filters, page, pageSize, revision, isGlobal, scopeIesId]);
 
   const rows = result?.rows ?? [];
   // A student cannot read beneficiaries, and every plan listed is their own.
   const ids = useMemo(() => (ownStudent ? [] : rows.map((plan) => plan.beneficiaryId)), [rows, ownStudent?.id]);
   const beneficiaries = useBeneficiaries(ids, result?.students);
 
-  function applyFilters(event: FormEvent) {
-    event.preventDefault();
-    if (!validYear(draft.year)) {
-      setYearError(`Escribe un año entre ${YEAR_RANGE.min} y ${YEAR_RANGE.max}.`);
-      return;
-    }
-    setYearError("");
+  /** Every change applies at once and goes back to the first page. */
+  function change(patch: Partial<Filters>) {
+    setFilters((current) => ({ ...current, ...patch }));
     setPage(1);
-    setApplied(draft);
-    setRevision((value) => value + 1);
+  }
+
+  /** The list follows the year once it is complete; meanwhile it keeps the last valid one. */
+  function changeYear(year: string) {
+    setYearText(year);
+    setYearError(year.length === 4 && !validYear(year) ? YEAR_MESSAGE : "");
+    if (validYear(year) && year !== filters.year) change({ year, periodId: "" });
+  }
+
+  function clearAll() {
+    const year = String(currentYear());
+    change({ year, iesId: "", programId: "", status: "", periodId: "", beneficiaryId: "" });
+    setYearText(year);
+    setYearError("");
+    setStudentReset((value) => value + 1);
   }
 
   if (!canView) {
@@ -223,87 +241,61 @@ export function CondonationPlansPage() {
         )}
       />
 
-      <Surface className="@container p-4 sm:p-5">
-        <form onSubmit={applyFilters} noValidate
-          className="grid items-end gap-4 @[30rem]:grid-cols-2 @[58rem]:grid-cols-4">
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Año <span aria-hidden className="text-danger">*</span></span>
-            <input className="input" inputMode="numeric" required maxLength={4} value={draft.year} aria-invalid={!!yearError}
-              onChange={(e) => setDraft((d) => ({ ...d, year: e.target.value.replace(/\D/g, ""), periodId: "" }))} />
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Periodo</span>
-            <select className="input" value={draft.periodId} onChange={(e) => setDraft((d) => ({ ...d, periodId: e.target.value }))}>
-              <option value="">Todos los periodos</option>
-              {periodOptions.map((period) => <option key={period.id} value={period.id}>{period.code}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Estado</span>
-            <select className="input" value={draft.status} onChange={(e) => setDraft((d) => ({ ...d, status: statusParam(e.target.value) }))}>
-              <option value="">Todos los estados</option>
-              {PLAN_STATUSES.map((status) => <option key={status} value={status}>{PLAN_STATUS_BADGES[status].label}</option>)}
-            </select>
-          </label>
-          {isGlobal ? (
-            <label className="grid gap-1.5">
-              <span className="field-label mb-0">Universidad</span>
-              <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value, programId: "", beneficiaryId: "" }))}>
-                <option value="">Todas las universidades</option>
-                {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-              </select>
-            </label>
-          ) : (
-            <label className="grid gap-1.5">
-              <span className="field-label mb-0">Universidad</span>
-              <input className="input" value={nameOf(scopeIesId)} disabled />
-            </label>
-          )}
-          {!ownStudent && <label className="grid gap-1.5">
-            <span className="field-label mb-0">Programa</span>
-            <select className="input" value={draft.programId} onChange={(e) => setDraft((d) => ({ ...d, programId: e.target.value, beneficiaryId: "" }))}>
-              <option value="">Todos los programas</option>
-              {/* Without a university, the same program name repeats once per IES. */}
-              {programOptions.map((program) => <option key={program.id} value={program.id}>{draftIes ? program.name : `${program.name} · ${nameOf(program.iesId)}`}</option>)}
-            </select>
-          </label>}
+      <div className="grid gap-2">
+        {/* What is typed stays here; what is chosen from a list goes inside "Filtros". */}
+        <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 ${ownStudent ? "sm:grid-cols-[9rem_auto] sm:justify-start" : "sm:grid-cols-[minmax(0,1fr)_9rem_auto]"}`}>
           {!ownStudent && (
-            <div className="grid gap-1.5 @[30rem]:col-span-2" onFocus={filterStudents.request}>
-              <div className="flex items-center gap-2">
-                <label htmlFor="plan-filter-student" className="field-label mb-0">Estudiante</label>
-                <p id="plan-filter-student-hint" className="text-[13px] text-muted">
-                  {filterStudents.loading ? "Cargando estudiantes…" : "Escribe el nombre o el documento."}
-                </p>
-              </div>
-              <StudentCombobox id="plan-filter-student" key={`${draftIes}:${draft.programId}:${studentReset}`}
-                students={studentOptions} value={draft.beneficiaryId} invalid={false} describedBy="plan-filter-student-hint"
-                onChange={(beneficiaryId) => setDraft((d) => ({ ...d, beneficiaryId }))} onBlur={() => undefined} />
-
+            <div className="col-span-full min-w-0 sm:col-span-1" onFocus={filterStudents.request}>
+              <label htmlFor="plan-filter-student" className="field-label">Estudiante</label>
+              <StudentCombobox id="plan-filter-student" key={`${filterIes}:${filters.programId}:${studentReset}`}
+                students={studentOptions} value={filters.beneficiaryId} invalid={false}
+                describedBy={filterStudents.loading ? "plan-filter-student-hint" : undefined}
+                onChange={(beneficiaryId) => change({ beneficiaryId })} onBlur={() => undefined} />
             </div>
           )}
-          <div className="flex gap-2 @[30rem]:col-span-2 @[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end">
-            {filtered && (
-              <Button variant="secondary" disabled={loading} onClick={() => {
-                const reset = { ...initial, status: "" as const };
-                setDraft(reset); setApplied(reset); setPage(1); setYearError(""); setStudentReset((value) => value + 1);
-              }}>
-                Limpiar
-              </Button>
-            )}
-            <Button type="submit" disabled={loading}>Filtrar</Button>
+          <div className="min-w-0">
+            <label htmlFor="plan-filter-year" className="field-label">Año</label>
+            <input id="plan-filter-year" className="input" inputMode="numeric" autoComplete="off" maxLength={4} value={yearText}
+              aria-invalid={!!yearError} aria-describedby={yearError ? "plan-filter-year-error" : undefined}
+              onChange={(event) => changeYear(event.target.value.replace(/\D/g, ""))}
+              onBlur={() => { if (!validYear(yearText)) setYearError(YEAR_MESSAGE); }} />
           </div>
-        </form>
-        {yearError && <p role="alert" className="mt-2 text-[13px] text-danger">{yearError}</p>}
-      </Surface>
+          <PlanFilters
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            filters={filters}
+            onChange={(patch) => change("iesId" in patch || "programId" in patch ? { ...patch, beneficiaryId: "" } : patch)}
+            // The student picker starts over with another university or program, so its choice goes with them.
+            onClear={() => change({
+              periodId: "", status: "", iesId: "", programId: "",
+              ...((filters.iesId || filters.programId) && { beneficiaryId: "" }),
+            })}
+            periods={periodOptions.map((period) => ({ id: period.id, label: period.code }))}
+            institutions={isGlobal ? institutions.map((ies) => ({ id: ies.id, label: ies.name })) : undefined}
+            // Without a university, the same program name repeats once per IES.
+            programs={ownStudent ? undefined : programOptions.map((program) =>
+              ({ id: program.id, label: filterIes ? program.name : `${program.name} · ${nameOf(program.iesId)}` }))}
+            total={loading || error ? null : total}
+          />
+        </div>
+        {filterStudents.loading && <p id="plan-filter-student-hint" role="status" className="px-1 text-[13px] text-muted">Cargando estudiantes…</p>}
+        {yearError && <p id="plan-filter-year-error" role="alert" className="px-1 text-[13px] text-danger">{yearError}</p>}
+        {filtered && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[14px] text-muted">
+            {summary && <span className="min-w-0">{summary}</span>}
+            <button type="button" onClick={clearAll} className="min-h-11 font-semibold text-secondary">Limpiar filtros</button>
+          </p>
+        )}
+      </div>
 
       {error && <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} />}
 
-      <Surface className="@container overflow-hidden p-0">
+      <Surface className={`@container overflow-hidden p-0 transition-opacity duration-200 ${loading && result ? "opacity-60" : ""}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
             <p className="text-[15px] font-semibold text-ink">Planes</p>
             <p role="status" className="text-[13px] text-muted">
-              {result ? `${total} plan${total === 1 ? "" : "es"} en ${applied.year}` : "Cargando…"}
+              {result ? `${total} plan${total === 1 ? "" : "es"} en ${filters.year}` : "Cargando…"}
             </p>
           </div>
           <label className="flex items-center gap-2 text-[14px] text-muted">
@@ -329,7 +321,7 @@ export function CondonationPlansPage() {
           <EmptyState
             icon={<Sprout size={24} />}
             title="No hay planes para mostrar"
-            description={filtered ? "Prueba con otros filtros." : `No hay planes de condonación registrados en ${applied.year}.`}
+            description={filtered ? "Prueba con otros filtros." : `No hay planes de condonación registrados en ${filters.year}.`}
           />
         ) : (
           <>
