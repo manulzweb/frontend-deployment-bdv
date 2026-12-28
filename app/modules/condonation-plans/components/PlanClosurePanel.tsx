@@ -11,7 +11,7 @@ import { planService, type CondonationPlanDetail, type PlanClosure } from "../se
 const actions = {
   close: ["Cerrar plan", "Se emitirá el acta y el egresado quedará como condonado."],
   reopen: ["Reabrir acta", "El acta dejará de estar vigente y el estudiante volverá a figurar como egresado."],
-  annul: ["Anular plan", "El plan quedará anulado y dejará de bloquear la condonación."],
+  annul: ["Anular plan", "El plan quedará anulado y se podrá generar uno nuevo."],
 };
 
 function failure(error: unknown) {

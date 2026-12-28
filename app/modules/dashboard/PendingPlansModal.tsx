@@ -49,39 +49,42 @@ export function PendingPlansModal({ onClose }: { onClose: () => void }) {
   const total = loaded?.total ?? 0;
 
   return (
-    <Modal isOpen onClose={onClose} size="2xl" title="Planes por revisar"
-      description={loaded ? `${total} plan${total === 1 ? "" : "es"} esperando aprobación o rechazo.` : undefined}>
-      {error ? (
-        <ErrorState message={error} onRetry={() => setAttempt((value) => value + 1)} />
-      ) : !loaded ? (
-        <div role="status" aria-label="Cargando planes" className="grid gap-2">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}
-        </div>
-      ) : loaded.plans.length === 0 ? (
-        <EmptyState title="No hay planes por revisar" description="Cuando un operador envíe un plan a revisión aparecerá aquí." />
-      ) : (
-        <ul className="grid gap-2">
-          {loaded.plans.map((plan) => (
-            <li key={plan.id} className="rounded-[12px] border border-line bg-surface-2 px-4 py-3">
-              <p className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{studentName(plan)}</p>
-              <p className="mt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">
-                {nameOf(plan.iesId)} · {plan.modality}
-              </p>
-              <p className="mt-0.5 text-[13px] text-muted">
-                {planDate(plan.startDate)} – {planDate(plan.endDate)}
-                {plan.intensityHours !== null ? ` · ${plan.intensityHours.toLocaleString("es-CO")} h` : ""}
-                {plan.version > 1 ? ` · Versión ${plan.version}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="modal-footer -mx-6 -mb-6 mt-5">
+    <Modal isOpen onClose={onClose} size="2xl" fixedHeader bodyClassName="bg-surface" title="Planes por revisar"
+      description={loaded ? `${total} plan${total === 1 ? "" : "es"} esperando aprobación o rechazo.` : undefined}
+      footer={<>
         <Button variant="secondary" onClick={onClose}>Cerrar</Button>
         {canOpenList && (
           <Button onClick={() => navigate(LIST_PATH)}>
             {total > SHOWN ? `Ver los ${total} en planes` : "Revisar en planes"}
           </Button>
+        )}
+      </>}>
+      {/* Only the list scrolls: the title bar and the footer stay in place. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">
+        {error ? (
+          <ErrorState message={error} onRetry={() => setAttempt((value) => value + 1)} />
+        ) : !loaded ? (
+          <div role="status" aria-label="Cargando planes" className="grid gap-2">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}
+          </div>
+        ) : loaded.plans.length === 0 ? (
+          <EmptyState title="No hay planes por revisar" description="Cuando un operador envíe un plan a revisión aparecerá aquí." />
+        ) : (
+          <ul className="grid gap-2">
+            {loaded.plans.map((plan) => (
+              <li key={plan.id} className="rounded-[12px] border border-line bg-surface-2 px-4 py-3">
+                <p className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{studentName(plan)}</p>
+                <p className="mt-0.5 text-[13px] text-muted [overflow-wrap:anywhere]">
+                  {nameOf(plan.iesId)} · {plan.modality}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  {planDate(plan.startDate)} – {planDate(plan.endDate)}
+                  {plan.intensityHours !== null ? ` · ${plan.intensityHours.toLocaleString("es-CO")} h` : ""}
+                  {plan.version > 1 ? ` · Versión ${plan.version}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </Modal>
