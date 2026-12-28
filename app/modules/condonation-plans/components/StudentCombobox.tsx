@@ -12,10 +12,11 @@ const label = (student: Student) => `${student.fullName} · ${student.documentNu
  * Student picker that filters as the user types: any part of the name or the document, with
  * spaces and in any order. `value` is the selected student id; typing again clears it.
  */
-export function StudentCombobox({ id, students, value, onChange, onBlur, invalid, describedBy }: {
+export function StudentCombobox({ id, students, value, initialQuery = "", onChange, onBlur, invalid, describedBy }: {
   id: string;
   students: Student[];
   value: string;
+  initialQuery?: string;
   onChange: (studentId: string) => void;
   onBlur: () => void;
   invalid: boolean;
@@ -23,7 +24,7 @@ export function StudentCombobox({ id, students, value, onChange, onBlur, invalid
 }) {
   const listId = useId();
   const selected = students.find((student) => student.id === value);
-  const [query, setQuery] = useState(selected ? label(selected) : "");
+  const [query, setQuery] = useState(selected ? label(selected) : initialQuery);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);

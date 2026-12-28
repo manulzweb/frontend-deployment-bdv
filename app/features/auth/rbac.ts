@@ -1,16 +1,21 @@
 import { matchPath } from "react-router";
 import type { Permiso, Rol, Usuario } from "./schemas";
 
-/** Regla 12: el Admin ve todo, el Operador solo su IES y el Estudiante solo la suya. */
+/** Permiso explícito concedido al usuario actual. */
+export function tienePermiso(usuario: Usuario | null, permiso: Permiso): boolean {
+  return !!usuario?.permisos.includes(permiso);
+}
+
+/** Regla 12: el Admin ve todo, el Operador solo su IES y el Estudiante no accede a vistas de IES. */
 export function puedeVerIes(usuario: Usuario | null, iesId: string): boolean {
-  if (!usuario) return false;
+  if (!usuario || usuario.alcance.tipo === "ESTUDIANTE") return false;
   if (usuario.alcance.tipo === "GLOBAL") return true;
   return usuario.alcance.iesId === iesId;
 }
 
 /** El operador delegado asigna versiones publicadas a su IES. El catálogo es global. */
 export function puedeEditarCatalogo(usuario: Usuario | null) {
-  return usuario?.rol === "ADMIN" && usuario.permisos.includes("modelo:configurar");
+  return usuario?.rol === "ADMIN" && tienePermiso(usuario, "modelo:configurar");
 }
 
 export function iesDelUsuario(usuario: Usuario | null): string | null {
@@ -48,20 +53,30 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
   if (!usuario) return false;
   const required: Record<string, Permiso> = {
+    "/estudiantes": "estudiantes:consultar",
     "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
-    "/beneficiarios": usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
+    "/beneficiarios": tienePermiso(usuario, "estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar",
     "/beneficiarios/cargar-excel": "estudiantes:gestionar",
   };
   for (const [path, permission] of Object.entries(required)) {
-    if (matchPath(path, destino) && !usuario.permisos.includes(permission)) return false;
+    if (matchPath(path, destino) && !tienePermiso(usuario, permission)) return false;
   }
+  if ((matchPath("/modelos", destino) || matchPath("/modelos/:id", destino)) && !puedeEditarCatalogo(usuario)) {
+    return false;
+  }
+  if ((matchPath("/instituciones", destino) || matchPath("/instituciones/:id/*", destino))
+    && usuario.rol !== "ADMIN" && usuario.rol !== "OPERADOR") {
+    return false;
+  }
+  const periods: Permiso[] = ["ies:configurar", "periodo:cierre:aprobar", "periodo:cierre:solicitar"];
+  if (matchPath("/periods", destino) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
-  if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => usuario.permisos.includes(permiso))) return false;
+  if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => tienePermiso(usuario, permiso))) return false;
   // El operador solicita el cierre de sus fichas y el administrador lo revisa.
   const closures: Permiso[] = ["ficha:registrar", "ficha:revisar"];
-  if (matchPath("/cierres", destino) && !closures.some((permiso) => usuario.permisos.includes(permiso))) return false;
+  if (matchPath("/cierres", destino) && !closures.some((permiso) => tienePermiso(usuario, permiso))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [

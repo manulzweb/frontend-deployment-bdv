@@ -2,6 +2,7 @@ import { useCalendarOptions } from "../utils/useCalendarOptions";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Plus } from "lucide-react";
+import { tienePermiso } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { notifyDataChanged as notify } from "~/shell/data";
@@ -24,8 +25,10 @@ function Detail({ period, close, saved }: {
   period: AcademicPeriod; close: () => void; saved: () => void;
 }) {
   const user = useUsuario();
-  const global = user?.alcance.tipo === "GLOBAL";
-  const configure = global && user.permisos.includes("ies:configurar");
+  const configure = tienePermiso(user, "ies:configurar");
+  const canApproveClosure = tienePermiso(user, "periodo:cierre:aprobar");
+  const canReopen = tienePermiso(user, "periodo:reabrir");
+  const canManageIesClosures = configure || canApproveClosure || tienePermiso(user, "periodo:cierre:solicitar");
   const [view, setView] = useState<"summary" | "edit" | "ies">("summary");
   const [action, setAction] = useState<Action>();
   const [pending, setPending] = useState(false);
@@ -51,13 +54,13 @@ function Detail({ period, close, saved }: {
       title="Detalle del periodo"
       footer={
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
-          {(global || user?.alcance.tipo === "IES") &&
+          {canManageIesClosures &&
             <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}
           {configure && <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setView("edit")}>{period.status === "CLOSED" ? "Editar código" : "Editar periodo"}</Button>}
           {configure && period.status === "SCHEDULED" && <Button className="w-full sm:w-auto" onClick={() => setAction({ type: "open" })}>Abrir periodo</Button>}
-          {global && period.status === "OPEN" && user.permisos.includes("periodo:cierre:aprobar") &&
+          {canApproveClosure && period.status === "OPEN" &&
             <Button variant="danger" className="w-full sm:w-auto" onClick={() => setAction({ type: "close" })}>Cerrar periodo</Button>}
-          {global && period.status === "CLOSED" && user.permisos.includes("periodo:reabrir") &&
+          {canReopen && period.status === "CLOSED" &&
             <Button className="w-full sm:w-auto" onClick={() => setAction({ type: "reopen" })}>Reabrir periodo</Button>}
         </div>
       }
@@ -90,8 +93,10 @@ function Detail({ period, close, saved }: {
 export function PeriodsPage() {
   const user = useUsuario();
   const [params, setParams] = useSearchParams();
+  const canConfigure = tienePermiso(user, "ies:configurar");
+  const canSeePending = canConfigure || tienePermiso(user, "periodo:cierre:aprobar") || tienePermiso(user, "periodo:cierre:solicitar");
   const id = params.get("id") ?? "";
-  const pending = params.get("pendientes") === "1" && (user?.alcance.tipo === "GLOBAL" || user?.alcance.tipo === "IES");
+  const pending = params.get("pendientes") === "1" && canSeePending;
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -121,9 +126,9 @@ export function PeriodsPage() {
 
   return <div className="grid min-w-0 gap-4">
     <PageHeader title="Periodos académicos" subtitle="Calendario, ventanas de registro y cierres por institución. Fechas en hora de Bogotá."
-      actions={user?.alcance.tipo === "GLOBAL" && user.permisos.includes("ies:configurar") &&
+      actions={canConfigure &&
         <Button onClick={() => setCreating(true)}><Plus size={18} aria-hidden />Nuevo periodo</Button>} />
-    {(user?.alcance.tipo === "GLOBAL" || user?.alcance.tipo === "IES") && <div className="max-w-md">
+    {canSeePending && <div className="max-w-md">
       <SegmentedControl label="Vista de periodos" value={pending ? "pending" : "all"}
         options={[{ value: "all", label: "Periodos" }, { value: "pending", label: "Pendientes" }]}
         onChange={value => { setPage(1); navigate(value === "pending"); }} />

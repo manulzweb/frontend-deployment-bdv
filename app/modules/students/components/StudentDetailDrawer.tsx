@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Link } from "react-router";
 import {
   ArrowLeftRight,
   ChevronRight,
   FilePlus2,
   HeartPulse,
   PencilLine,
+  Sprout,
   X,
 } from "lucide-react";
 import {
@@ -39,6 +41,7 @@ import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
 import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
 import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
+import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 
 interface StudentDetailDrawerProps {
@@ -230,10 +233,11 @@ function LoadedDetail({
     setRecordOpen(true);
   };
   const me = useUsuario();
-  // The operator fills the record, the Administrator reviews it; the backend also lets "reportes:ver" read it.
-  const canOpenRecord = !!me && me.rol !== "ESTUDIANTE" &&
-    (["ficha:registrar", "ficha:revisar", "reportes:ver"] as const).some((permiso) => me.permisos.includes(permiso));
+  // The operator fills the record and the Administrator reviews it; supervisors consult results and risk directly.
+  const canOpenRecord = !!me &&
+    (["ficha:registrar", "ficha:revisar"] as const).some((permiso) => me.permisos.includes(permiso));
   const canSeeWellbeing = canOpenRecord && me.permisos.includes("bienestar:ver");
+  const canOpenPlans = puedeNavegar(me, "/plan-condonacion");
   const { programName } = usePrograms(student.iesId);
   const [period, setPeriod] = useState("…");
   useEffect(() => {
@@ -360,6 +364,18 @@ function LoadedDetail({
                         />
                       </div>
                     )}
+                  </div>
+                )}
+                {canOpenPlans && (
+                  <div className="list-group">
+                    <Link
+                      to={`/plan-condonacion?beneficiaryId=${encodeURIComponent(student.id)}&q=${encodeURIComponent(student.documentNumber)}`}
+                      className="list-row press text-[16px] font-medium text-ink"
+                    >
+                      <span className="text-secondary"><Sprout size={20} aria-hidden /></span>
+                      <span className="min-w-0 flex-1">Planes de condonación</span>
+                      <ChevronRight size={18} aria-hidden className="text-faint" />
+                    </Link>
                   </div>
                 )}
                 <AcademicResultsSection

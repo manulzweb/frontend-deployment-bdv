@@ -120,16 +120,19 @@ export function CondonationPlansPage() {
   const [searchParams] = useSearchParams();
   const isGlobal = me?.alcance.tipo === "GLOBAL";
   const scopeIesId = me && me.alcance.tipo !== "GLOBAL" ? me.alcance.iesId ?? "" : "";
+  const initialBeneficiaryId = searchParams.get("beneficiaryId")?.trim() ?? "";
+  const initialQuery = searchParams.get("q")?.trim() ?? "";
 
   const { institutions, nameOf } = useInstitutions(canView);
   const { programs, programName } = usePrograms("", canView);
   const { periods, codes: periodCodes } = usePeriods(canView);
 
   const initial: Filters = {
-    year: String(currentYear()), iesId: "", programId: "", status: statusParam(searchParams.get("estado")), periodId: "", beneficiaryId: "",
+    year: String(currentYear()), iesId: "", programId: "", status: statusParam(searchParams.get("estado")), periodId: "", beneficiaryId: initialBeneficiaryId,
   };
   const [draft, setDraft] = useState<Filters>(initial);
   const [applied, setApplied] = useState<Filters>(initial);
+  const [studentQuery, setStudentQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[0]);
   const [revision, setRevision] = useState(0);
@@ -152,6 +155,29 @@ export function CondonationPlansPage() {
   const [studentReset, setStudentReset] = useState(0);
   const studentOptions = (filterStudents.students ?? []).filter((s) => !draft.programId || s.programId === draft.programId);
   const filtered = !!(applied.iesId || applied.programId || applied.status || applied.periodId || applied.beneficiaryId);
+
+  // Supports deep-linking with `?q=<documento>` even without `?beneficiaryId=`.
+  useEffect(() => {
+    if (!canView || ownStudent || initialBeneficiaryId || !initialQuery) return;
+    const controller = new AbortController();
+    studentService.getAll({
+      search: initialQuery,
+      iesId: isGlobal ? undefined : scopeIesId || undefined,
+      page: 1,
+      limit: 5,
+    }, controller.signal).then(
+      ({ data }) => {
+        if (controller.signal.aborted || !data[0]) return;
+        const found = data[0];
+        setStudentQuery(`${found.fullName} · ${found.documentNumber}`);
+        setStudentReset((value) => value + 1);
+        setDraft((current) => ({ ...current, beneficiaryId: found.id }));
+        setApplied((current) => ({ ...current, beneficiaryId: found.id }));
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [canView, ownStudent?.id, initialBeneficiaryId, initialQuery, isGlobal, scopeIesId]);
 
   useEffect(() => {
     if (!canView) return;
@@ -276,7 +302,7 @@ export function CondonationPlansPage() {
                 </p>
               </div>
               <StudentCombobox id="plan-filter-student" key={`${draftIes}:${draft.programId}:${studentReset}`}
-                students={studentOptions} value={draft.beneficiaryId} invalid={false} describedBy="plan-filter-student-hint"
+                students={studentOptions} value={draft.beneficiaryId} initialQuery={studentQuery} invalid={false} describedBy="plan-filter-student-hint"
                 onChange={(beneficiaryId) => setDraft((d) => ({ ...d, beneficiaryId }))} onBlur={() => undefined} />
 
             </div>
@@ -284,8 +310,8 @@ export function CondonationPlansPage() {
           <div className="flex gap-2 @[30rem]:col-span-2 @[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end">
             {filtered && (
               <Button variant="secondary" disabled={loading} onClick={() => {
-                const reset = { ...initial, status: "" as const };
-                setDraft(reset); setApplied(reset); setPage(1); setYearError(""); setStudentReset((value) => value + 1);
+                const reset = { ...initial, status: "" as const, beneficiaryId: "" };
+                setDraft(reset); setApplied(reset); setPage(1); setYearError(""); setStudentQuery(""); setStudentReset((value) => value + 1);
               }}>
                 Limpiar
               </Button>
