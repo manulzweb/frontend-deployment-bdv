@@ -25,12 +25,12 @@ export interface ItemNavegacion {
   end?: boolean;
 }
 
-// Only sections with a real screen. The backend already exposes
-// self-reports and alerts, but they have no screen yet.
+// Only sections with a real screen. Alerts have no screen yet.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
+  { label: "Autorreporte", icon: "self-report", to: "/autorreporte" },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
   { label: "Reportes", icon: "reports", to: "/reportes" },
   { label: "Cierre de fichas", icon: "closures", to: "/cierres" },
@@ -48,6 +48,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
   if (!usuario) return false;
   const required: Record<string, Permiso> = {
+    "/autorreporte": "autorreporte:diligenciar",
     "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
@@ -56,6 +57,12 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   };
   for (const [path, permission] of Object.entries(required)) {
     if (matchPath(path, destino) && !usuario.permisos.includes(permission)) return false;
+  }
+  if (
+    usuario.rol === "ESTUDIANTE" &&
+    ["/estudiantes", "/instituciones", "/instituciones/*", "/modelos", "/modelos/*"].some((pattern) => matchPath(pattern, destino))
+  ) {
+    return false;
   }
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
   if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => usuario.permisos.includes(permiso))) return false;

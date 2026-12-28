@@ -10,7 +10,7 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/autorreporte", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periods", "/usuarios", "/bitacora"]);
   });
 });
 
@@ -22,8 +22,13 @@ describe("destino de retorno después del login", () => {
   ])("evalúa %s según los permisos de la sesión", (ruta) => {
     for (const usuario of [admin, operador, estudiante]) {
       const restricted = (ruta === "/usuarios" || ruta === "/bitacora") && usuario !== admin;
-      const registration = ruta.startsWith("/beneficiarios") && usuario === estudiante;
-      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !registration);
+      const studentBlocked =
+        usuario === estudiante &&
+        (ruta.startsWith("/beneficiarios") ||
+          ruta === "/estudiantes" ||
+          ruta.startsWith("/instituciones") ||
+          ruta.startsWith("/modelos"));
+      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !studentBlocked);
     }
     expect(puedeNavegar(null, ruta)).toBe(false);
   });
@@ -94,4 +99,13 @@ it("reserva la edición global de modelos al administrador", () => {
   expect(puedeEditarCatalogo(operador)).toBe(false);
   expect(puedeEditarCatalogo(admin)).toBe(true);
   expect(admin.permisos).toContain("autorreporte:configurar");
+});
+
+it("habilita autorreporte solo para estudiante y bloquea vistas de gestión", () => {
+  expect(puedeNavegar(estudiante, "/autorreporte")).toBe(true);
+  expect(puedeNavegar(admin, "/autorreporte")).toBe(false);
+  expect(puedeNavegar(operador, "/autorreporte")).toBe(false);
+  for (const ruta of ["/estudiantes", "/instituciones", "/instituciones/ies-1/programas", "/modelos", "/modelos/m1"]) {
+    expect(puedeNavegar(estudiante, ruta)).toBe(false);
+  }
 });
