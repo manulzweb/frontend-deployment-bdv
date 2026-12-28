@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { CircleHelp, LogOut } from "lucide-react";
+import { ChevronDown, CircleHelp, LogOut } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { logout } from "~/features/auth/auth";
 import { ETIQUETA_ROL } from "~/features/auth/rbac";
@@ -42,7 +42,7 @@ export function useScopeLabel() {
   return iesId ? nameOf(iesId) : "Alcance global · todas las IES";
 }
 
-export function AccountPanel({ onNavigate, showLogout = true }: { onNavigate?: () => void; showLogout?: boolean }) {
+export function AccountPanel({ onNavigate }: { onNavigate?: () => void }) {
   const usuario = useUsuario();
   const scope = useScopeLabel();
   const [appearance, setAppearance] = useAppearance();
@@ -65,37 +65,33 @@ export function AccountPanel({ onNavigate, showLogout = true }: { onNavigate?: (
       </div>
       <div className="grid gap-0.5 border-t border-line pt-2">
         <Link to="/ayuda" onClick={onNavigate} className="menu-item"><CircleHelp size={18} aria-hidden className="text-muted" />Ayuda y soporte</Link>
-        {showLogout && <button type="button" disabled={busy} onClick={doLogout} className="menu-item text-danger">
+        <button type="button" disabled={busy} onClick={doLogout} className="menu-item text-danger">
           <LogOut size={18} aria-hidden />{busy ? "Cerrando sesión…" : "Cerrar sesión"}
-        </button>}
+        </button>
       </div>
     </div>
   );
 }
 
-/** Compact account control: avatar that opens the account panel. */
-export function AccountMenu({ compact = false, sidebar = false }: { compact?: boolean; sidebar?: boolean }) {
+/** The header always exposes the account, even with the sidebar collapsed. */
+export function AccountMenu() {
   const usuario = useUsuario();
   const [open, setOpen] = useState(false);
   if (!usuario) return null;
-  const side = sidebar ? (compact ? "right" : "top") : "bottom";
-  const align = sidebar ? (compact ? "end" : "start") : "end";
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger aria-label={`Cuenta de ${usuario.nombre}`}
-        className={compact ? "grid size-11 place-items-center rounded-full border-0 bg-transparent font-normal p-0 transition-colors hover:bg-primary-soft" :
-          "flex h-auto w-full min-w-0 items-center justify-start gap-3 rounded-[18px] border-0 bg-transparent font-normal p-2 text-left whitespace-normal transition-colors hover:bg-primary-soft"}>
+        className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-line bg-transparent p-1 text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--focus) lg:max-w-52">
         <Avatar name={usuario.nombre} size={38} />
-        {!compact && (
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold">{usuario.nombre}</span>
-            <span className="block truncate text-[13px] text-muted">{ETIQUETA_ROL[usuario.rol]}</span>
-          </span>
-        )}
+        <span className="hidden min-w-0 flex-1 lg:block">
+          <span className="block truncate text-[15px] font-semibold">{usuario.nombre}</span>
+          <span className="block truncate text-[13px] text-muted">{ETIQUETA_ROL[usuario.rol]}</span>
+        </span>
+        <ChevronDown size={16} className="hidden shrink-0 lg:block" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent side={side} align={align} sideOffset={10}
+      <PopoverContent side="bottom" align="end" sideOffset={10}
         className="popover-surface w-[min(340px,calc(100vw-24px))]">
-        <AccountPanel showLogout={!sidebar} onNavigate={() => setOpen(false)} />
+        <AccountPanel onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   );

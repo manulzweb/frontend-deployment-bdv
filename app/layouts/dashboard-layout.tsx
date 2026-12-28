@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import { AppHeader } from "~/shell/AppHeader";
 import { FloatingSidebar, isActive } from "~/shell/FloatingSidebar";
 import { FloatingTabBar } from "~/shell/FloatingTabBar";
-import { AccountPanel } from "~/shell/AccountMenu";
 import { visibleSections } from "~/shell/navigation";
 import { useUsuario } from "~/features/auth/session";
 import { BottomSheet } from "~/shared/ui/Sheet";
@@ -85,7 +84,6 @@ export default function DashboardLayout() {
               </div>
             </div>
           ))}
-          <div className="list-group"><AccountPanel onNavigate={() => setMoreOpen(false)} /></div>
         </div>
       </BottomSheet>
     </div>

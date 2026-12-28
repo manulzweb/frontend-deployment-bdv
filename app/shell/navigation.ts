@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, ClipboardCheck, FileSpreadsheet, GraduationCap, House, ScrollText, SlidersHorizontal, Sprout, UserCog,
+  BadgeCheck, Building2, CalendarRange, ClipboardCheck, FileSpreadsheet, GraduationCap, House, ScrollText, Settings, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -43,6 +43,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Administración",
     items: [
+      { label: "Configuración", to: "/configuracion", icon: Settings, keywords: ["ajustes", "riesgo", "calificaciones", "modelos"] },
       { label: "Usuarios y permisos", short: "Usuarios", to: "/usuarios", icon: UserCog, keywords: ["roles", "cuentas"] },
       { label: "Bitácora", to: "/bitacora", icon: ScrollText, keywords: ["auditoría", "cambios", "historial"] },
     ],
@@ -66,6 +67,8 @@ const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/instituciones/:id/programas", trail: ["Instituciones", "Programas"] },
   { pattern: "/instituciones/:id/modelo", trail: ["Instituciones", "Modelo de calificación"] },
   { pattern: "/modelos/:id", trail: ["Plantillas de modelo de calificaciones", "Detalle"] },
+  { pattern: "/configuracion/riesgo", trail: ["Configuración", "Motor de riesgo"] },
+  { pattern: "/configuracion/calificaciones", trail: ["Configuración", "Modelos de calificación"] },
   { pattern: "/ayuda", trail: ["Ayuda"] },
 ];
 

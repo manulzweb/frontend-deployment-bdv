@@ -64,7 +64,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
           <Search size={20} aria-hidden />
         </button>
         <NotificationCenter />
-        <div className="lg:hidden"><AccountMenu compact /></div>
+        <AccountMenu />
       </div>
     </header>
   );

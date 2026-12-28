@@ -32,7 +32,7 @@ export function UnsavedChangesGuard({ when, allowNextRef }: { when: boolean; all
         if (blocker.state === "blocked") blocker.reset();
       }}
       title="Salir sin guardar?"
-      description="Los cambios de este modelo se perderán. Puedes quedarte y guardarlos como borrador."
+      description="Se perderán los cambios que no hayas guardado."
       confirmLabel="Salir sin guardar"
       tone="danger"
       onConfirm={() => {

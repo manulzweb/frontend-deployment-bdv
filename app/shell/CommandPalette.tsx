@@ -8,7 +8,7 @@ import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
   BookOpen, Building2, CalendarClock, FileSearch, FileSpreadsheet, GraduationCap, Monitor, Moon, Plus, Search, Sun, UserRound,
 } from "lucide-react";
-import { puedeEditarCatalogo } from "~/features/auth/rbac";
+import { puedeEditarCatalogo, puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { httpClient } from "~/shared/api/httpClient";
 import { loadInstitutions } from "~/modules/institutions/hooks/useInstitutions";
@@ -54,6 +54,7 @@ const descriptions: Record<string, string> = {
   "/instituciones": "Explora las instituciones y sus programas académicos.",
   "/modelos": "Consulta las plantillas, escalas y reglas de calificación.",
   "/periods": "Consulta el calendario y los cierres de los periodos académicos.",
+  "/configuracion": "Consulta los modelos de calificación y los ajustes disponibles.",
   "/usuarios": "Gestiona las cuentas, los roles y los permisos.",
   "/bitacora": "Consulta el historial de acciones del sistema.",
 };
@@ -74,7 +75,9 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const usuario = useUsuario();
   const iesId = usuario?.alcance.tipo === "IES" ? usuario.alcance.iesId : undefined;
-  const load = useCallback((query: string, options: { signal: AbortSignal }) => searchRecords(query, options, iesId), [iesId]);
+  const load = useCallback((query: string, options: { signal: AbortSignal }) =>
+    usuario?.rol === "ESTUDIANTE" ? Promise.resolve([]) : searchRecords(query, options, iesId),
+    [usuario, iesId]);
   const records = useAsyncOptions(load, { debounce: 300 });
   const pages = useMemo(() => visibleSections(usuario).flatMap((section) => section.items), [usuario]);
   const can = (permission: string) => !!usuario?.permisos.some((value) => value === permission);
@@ -100,7 +103,7 @@ function PaletteContent({ onClose }: { onClose: () => void }) {
       detail: descriptions[page.to], group: "Ir a", run: () => navigate(page.to),
     })),
     ...(searching ? [
-      ...records.items.map(item => ({ ...item, icon: icons[item.kind], group: "Resultados", run: () => navigate(item.to) })),
+      ...records.items.filter(item => puedeNavegar(usuario, item.to.split("?")[0])).map(item => ({ ...item, icon: icons[item.kind], group: "Resultados", run: () => navigate(item.to) })),
       ...actions.map(action => ({ ...action, detail: action.label, group: "Acciones", run: () => navigate(action.to) })),
       ...themes.map(theme => ({ ...theme, keywords: ["tema"], detail: "Cambia la apariencia de la aplicación.", group: "Apariencia", run: () => setAppearance(theme.value) })),
     ] : []),

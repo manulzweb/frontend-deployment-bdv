@@ -153,6 +153,7 @@ export interface GradingAssignment {
 
 /** Body of `POST /ies/:iesId/grading-model-assignments`. */
 export interface AssignmentPayload {
+  gradedRecords?: "KEEP" | "REQUEST_REVIEW";
   versionId: string;
   fromPeriodId: string;
   programId: string | null;

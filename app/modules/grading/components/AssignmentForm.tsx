@@ -56,6 +56,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   const [scope, setScope] = useState<"ies" | "program">("ies");
   const [programId, setProgramId] = useState("");
   const [periodId, setPeriodId] = useState("");
+  const [decision, setDecision] = useState<"" | "KEEP" | "REQUEST_REVIEW">("");
   const [reason, setReason] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -93,13 +94,14 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
 
   const errors = useMemo(() => {
     const found: Record<string, string> = {};
-    if (!versionId) found.version = "Elige la versión publicada.";
-    if (!iesId) found.ies = "Elige la institución.";
-    if (scope === "program" && !programId) found.program = "Elige el programa.";
-    if (!periodId) found.period = "Elige el periodo desde el que rige.";
+    if (!versions.some(v => v.id === versionId)) found.version = "Elige la versión publicada.";
+    if (!iesId || (!lockedIes && !institutions.some(i => i.id === iesId))) found.ies = "Elige la institución.";
+    if (scope === "program" && !programs.some(p => p.id === programId)) found.program = "Elige el programa.";
+    if (!periods.some(p => p.id === periodId && p.status !== "CLOSED")) found.period = "Elige el periodo desde el que rige.";
+    if (decision && !reason.trim()) found.reason = "Explica la decisión para las fichas con notas.";
     if (reason.trim().length > 500) found.reason = "Máximo 500 caracteres.";
     return found;
-  }, [versionId, iesId, scope, programId, periodId, reason]);
+  }, [versionId, iesId, scope, programId, periodId, reason, decision, versions, lockedIes, institutions, programs, periods]);
   const show = (key: string) => (attempted ? errors[key] : undefined);
 
   const iesName = lockedIes
@@ -185,7 +187,17 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
         )}
       </Field>
 
-      <Field label="Motivo (opcional)" error={show("reason")} hint="Queda en el historial de asignaciones.">
+      <Field label="Si existen fichas con notas" hint="Si hay fichas afectadas, se requiere una decisión explícita y un motivo.">
+        {({ id, describedBy }) => (
+          <Select id={id} aria-describedby={describedBy} value={decision}
+            onChange={event => setDecision(event.target.value as typeof decision)}>
+            <option value="">Sin decisión</option>
+            <option value="KEEP">Conservar las fichas con notas</option>
+            <option value="REQUEST_REVIEW">Solicitar revisión</option>
+          </Select>
+        )}
+      </Field>
+      <Field label={decision ? "Motivo obligatorio" : "Motivo (opcional)"} error={show("reason")} hint="Queda en el historial de asignaciones.">
         {({ id, describedBy, invalid }) => (
           <textarea id={id} aria-describedby={describedBy} aria-invalid={invalid || undefined} rows={3} maxLength={500}
             className="input min-h-[96px] resize-y" value={reason} onChange={(event) => setReason(event.target.value)} />
@@ -206,7 +218,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
         description={(
           <>
             {version?.label ?? "La versión"} regirá para {scope === "program" ? (program?.name ?? "el programa") : (iesName ?? "la institución")} desde
-            el periodo {period?.code ?? ""}. La asignación anterior del mismo destino se cierra y los periodos cerrados conservan su modelo.
+            el periodo {period?.code ?? ""}. {decision === "KEEP" ? "Se conservarán las fichas con notas." : decision === "REQUEST_REVIEW" ? "Se solicitará revisión de las fichas con notas." : ""} La asignación anterior del mismo destino se cierra y los periodos cerrados conservan su modelo.
           </>
         )}
         confirmLabel="Asignar"
@@ -214,6 +226,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
           const assignment = await gradingService.createAssignment(iesId, {
             versionId,
             fromPeriodId: periodId,
+            ...(decision ? { gradedRecords: decision } : {}),
             programId: scope === "program" ? programId : null,
             reason: reason.trim() ? reason.trim() : null,
           });

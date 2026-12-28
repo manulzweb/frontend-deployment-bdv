@@ -22,8 +22,8 @@ describe("destino de retorno después del login", () => {
   ])("evalúa %s según los permisos de la sesión", (ruta) => {
     for (const usuario of [admin, operador, estudiante]) {
       const restricted = (ruta === "/usuarios" || ruta === "/bitacora") && usuario !== admin;
-      const registration = ruta.startsWith("/beneficiarios") && usuario === estudiante;
-      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !registration);
+      const restrictedStudentView = ruta !== "/" && usuario === estudiante;
+      expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !restrictedStudentView);
     }
     expect(puedeNavegar(null, ruta)).toBe(false);
   });
@@ -94,4 +94,19 @@ it("reserva la edición global de modelos al administrador", () => {
   expect(puedeEditarCatalogo(operador)).toBe(false);
   expect(puedeEditarCatalogo(admin)).toBe(true);
   expect(admin.permisos).toContain("autorreporte:configurar");
+});
+
+describe("protección de rutas por perfil", () => {
+  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/periods", "/configuracion", "/ESTUDIANTES/"])(
+    "impide al estudiante acceder a %s incluso dentro de su IES", (path) => {
+      expect(puedeNavegar(estudiante, path)).toBe(false);
+      expect(puedeNavegar(admin, path)).toBe(true);
+    },
+  );
+  it("exige permiso de consulta o gestión para los dos directorios", () => {
+    for (const path of ["/estudiantes", "/beneficiarios"]) {
+      expect(puedeNavegar({ ...operador, permisos: [] }, path)).toBe(false);
+      expect(puedeNavegar({ ...operador, permisos: ["estudiantes:gestionar"] }, path)).toBe(true);
+    }
+  });
 });

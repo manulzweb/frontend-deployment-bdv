@@ -15,7 +15,7 @@ const AssignmentForm = lazy(() => import("../components/AssignmentForm").then(m 
 const PAGE_SIZE = 20;
 
 /** Assignment history of one IES (most recent first) and the flow to put a published version in force. */
-export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
+export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string; embedded?: boolean }) {
   const usuario = useUsuario();
   const canConfigure = Boolean(usuario?.permisos.includes("modelo:configurar"));
   const { nameOf } = useInstitutions();
@@ -98,18 +98,25 @@ export function InstitutionGradingModelPage({ iesId }: { iesId: string }) {
   const currentVersion = current ? versionNames.get(current.versionId) : undefined;
   const institutionName = nameOf(iesId);
 
+  const assignAction = canConfigure && !loading && !error
+    ? <Button onClick={() => setAssignOpen(true)}><Plus size={18} aria-hidden />Nueva asignación</Button>
+    : undefined;
+
   return (
     <div className="grid gap-6">
-      <div>
+      {!embedded && <div>
         <Link to="/instituciones" className="inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-secondary">
           <ChevronLeft size={18} aria-hidden />Instituciones
         </Link>
-      </div>
-      <PageHeader title="Modelo de calificación" eyebrow={institutionName}
+      </div>}
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl">{institutionName}</h2>
+          {assignAction}
+        </div>
+      ) : <PageHeader title="Modelo de calificación" eyebrow={institutionName}
         subtitle="Qué versión califica a la institución y a cada programa, desde qué periodo. Los periodos cerrados conservan el modelo con el que se calificaron."
-        actions={canConfigure && !loading && !error
-          ? <Button onClick={() => setAssignOpen(true)}><Plus size={18} aria-hidden />Nueva asignación</Button>
-          : undefined} />
+        actions={assignAction} />}
 
       {error && <ErrorState message={error} onRetry={() => setReload((value) => value + 1)} />}
 
