@@ -62,7 +62,7 @@ export function StudentCombobox({ id, students, value, initialQuery = "", onChan
         aria-invalid={invalid}
         aria-describedby={describedBy}
         autoComplete="off"
-        placeholder="Escribe el nombre o el documento"
+        placeholder="Nombre o documento"
         className="input min-w-0 pr-10"
         value={query}
         onChange={(event) => {

@@ -8,6 +8,7 @@ import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import { studentService } from "~/modules/students/services/studentService";
 import { formatDateTime } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
+import { FilterField, FilterPanel, FilterSelect } from "~/shared/ui/FilterPanel";
 import { Button, PageHeader, Surface } from "~/shared/ui/primitives";
 import { reportService, reportStatus, reportTypes, type Report, type ReportFilters } from "./reportService";
 
@@ -141,47 +142,25 @@ function Exports() {
   return (
     <div className="grid gap-6">
       <PageHeader title="Reportes" subtitle="Cada archivo Excel admite una descarga. Si se interrumpe, puedes reintentar durante 24 horas desde que esté listo." />
-      <Surface className="p-5">
-        <form
-          className={`grid items-end gap-4 sm:grid-cols-2 ${isGlobal ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]" : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"}`}
-          onSubmit={event => {
-            event.preventDefault();
-            void create({
-              reportType: type,
-              periodId: periodId || undefined,
-              iesId: isGlobal && iesId ? iesId : undefined,
-              cohortYear: year ? Number(year) : undefined,
-            });
-          }}
-        >
-          <label className="grid min-w-0 gap-2 text-sm">Tipo de reporte
-            <select className="input min-w-0" value={type} onChange={event => setType(event.target.value as typeof type)}>
-              {Object.entries(reportTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className="grid min-w-0 gap-2 text-sm">Periodo (opcional)
-            <select className="input min-w-0" value={periodId} onChange={event => setPeriodId(event.target.value)}>
-              <option value="">Todos los periodos</option>
-              {periods.map(period => <option key={period.id} value={period.id}>{period.code}</option>)}
-            </select>
-          </label>
-          {isGlobal && (
-            <label className="grid min-w-0 gap-2 text-sm">Institución (opcional)
-              <select className="input min-w-0" value={iesId} onChange={event => setIesId(event.target.value)}>
-                <option value="">Todas las instituciones</option>
-                {sortedInstitutions.map(ies => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-              </select>
-            </label>
-          )}
-          <label className="grid min-w-0 gap-2 text-sm">Convocatoria (opcional)
-            <select className="input min-w-0" value={year} onChange={e => setYear(e.target.value)}>
-              <option value="">Todas</option>
-              {cohortYears.map(option => <option key={option} value={option}>{option}</option>)}
-            </select>
-          </label>
-          <Button type="submit" className="w-full sm:col-span-2 sm:w-auto xl:col-span-1" disabled={blocked}>Generar reporte</Button>
-        </form>
-      </Surface>
+      <FilterPanel submitLabel="Generar reporte" disabled={blocked}
+        onSubmit={() => void create({
+          reportType: type,
+          periodId: periodId || undefined,
+          iesId: isGlobal && iesId ? iesId : undefined,
+          cohortYear: year ? Number(year) : undefined,
+        })}>
+        <FilterField label="Tipo de reporte">
+          <select className="input" value={type} onChange={event => setType(event.target.value as typeof type)}>
+            {Object.entries(reportTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </FilterField>
+        <FilterSelect label="Periodo" value={periodId} onChange={setPeriodId}
+          options={periods.map(period => ({ value: period.id, label: period.code }))} />
+        {isGlobal && <FilterSelect label="Universidad" value={iesId} onChange={setIesId}
+          options={sortedInstitutions.map(ies => ({ value: ies.id, label: ies.name }))} />}
+        <FilterSelect label="Convocatoria" value={year} onChange={setYear}
+          options={cohortYears.map(option => ({ value: String(option), label: String(option) }))} />
+      </FilterPanel>
       <Surface className="grid gap-3 p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold">Mis exportaciones</h2>

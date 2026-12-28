@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { invalidatePrograms } from "~/modules/students/hooks/usePrograms";
 import { notifyDataChanged } from "~/shell/data";
+import { FilterSelect } from "~/shared/ui/FilterPanel";
 import { Button, ErrorState, Skeleton, Surface } from "~/shared/ui/primitives";
 import { Directory } from "~/modules/institutions/components/Directory";
 import { InstitutionDetail } from "~/modules/institutions/components/InstitutionDetail";
@@ -34,7 +35,7 @@ function Programs({ iesId, name }: { iesId: string; name: string }) {
   const canWrite = Boolean(useUsuario()?.permisos.includes("ies:configurar"));
   const [action, setAction] = useState<Action | null>(null);
   const filters = useDirectory();
-  const { search, page, params, change } = filters;
+  const { search, page, params, value, edit } = filters;
   const schedule = PROGRAM_SCHEDULES.find(value => value === params.get("schedule"));
   const flag = params.get("active");
   const active = flag === "true" ? true : flag === "false" ? false : undefined;
@@ -65,17 +66,13 @@ function Programs({ iesId, name }: { iesId: string; name: string }) {
             </div>)}
         </dl>
       </Surface> : <Skeleton className="h-16" />}
-    <Directory filters={filters} placeholder="Buscar programa" filtered={Boolean(search || schedule || active !== undefined)}
+    <Directory filters={filters} placeholder="Nombre del programa" filtered={Boolean(search || schedule || active !== undefined)}
       meta={list.data?.meta} error={list.error} retry={list.retry} empty="Esta institución aún no tiene programas"
       controls={<>
-        <select className="input sm:w-auto" aria-label="Jornada" value={schedule ?? ""} onChange={e => change("schedule", e.target.value)}>
-          <option value="">Todas las jornadas</option>
-          {PROGRAM_SCHEDULES.map(value => <option key={value} value={value}>{PROGRAM_SCHEDULE_LABELS[value]}</option>)}
-        </select>
-        <select className="input sm:w-auto" aria-label="Estado del programa" value={active === undefined ? "" : String(active)}
-          onChange={e => change("active", e.target.value)}>
-          <option value="">Todos los estados</option><option value="true">Activos</option><option value="false">Inactivos</option>
-        </select>
+        <FilterSelect label="Jornada" value={value("schedule")} onChange={next => edit("schedule", next)}
+          options={PROGRAM_SCHEDULES.map(option => ({ value: option, label: PROGRAM_SCHEDULE_LABELS[option] }))} />
+        <FilterSelect label="Estado" value={value("active")} onChange={next => edit("active", next)}
+          options={[{ value: "true", label: "Activos" }, { value: "false", label: "Inactivos" }]} />
       </>}>
       {list.data && <ProgramTable programs={list.data.data} onView={id => setAction({ type: "view", id })} />}
     </Directory>

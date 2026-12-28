@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react
 import { puedeEditarCatalogo } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { StatusBadge } from "~/shared/components/StatusBadge";
-import { Button, EmptyState, ErrorState, PageHeader, SearchField, SegmentedControl, Skeleton, Surface } from "~/shared/ui/primitives";
+import { FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { gradingService } from "../services/gradingService";
 import type { GradingModel, ModelType } from "../types/grading.types";
 import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/labels";
@@ -12,6 +13,8 @@ import { MODEL_TYPE_LABEL, VERSION_STATUS_BADGE, formatDate } from "../utils/lab
 const ModelWizard = lazy(() => import("../components/ModelWizard").then(m => ({ default: m.ModelWizard })));
 
 const PAGE_SIZE = 20;
+const TYPE_OPTIONS = (["CUTOFFS", "SINGLE_GRADE"] as const).map((value) => ({ value, label: MODEL_TYPE_LABEL[value] }));
+const NO_FILTERS: { search: string; type: "" | ModelType } = { search: "", type: "" };
 
 function latestVersion(model: GradingModel) {
   return [...model.versions].sort((a, b) => b.version - a.version)[0];
@@ -23,9 +26,8 @@ export function GradingModelsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const creating = canConfigure && searchParams.get("nuevo") === "1";
 
-  const [search, setSearch] = useState("");
-  const [debounced, setDebounced] = useState("");
-  const [type, setType] = useState<"" | ModelType>("");
+  const [draft, setDraft] = useState(NO_FILTERS);
+  const [applied, setApplied] = useState(NO_FILTERS);
   const [page, setPage] = useState(1);
   const [models, setModels] = useState<GradingModel[]>([]);
   const [meta, setMeta] = useState<{ total: number; totalPages: number; hasNext: boolean; hasPrev: boolean } | null>(null);
@@ -33,17 +35,14 @@ export function GradingModelsPage() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  useEffect(() => {
-    const timer = setTimeout(() => { setDebounced(search.trim()); setPage(1); }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+  const applyFilters = (next: typeof NO_FILTERS) => { setDraft(next); setApplied({ ...next, search: next.search.trim() }); setPage(1); };
 
   useEffect(() => {
     if (creating) return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    gradingService.listModels({ search: debounced || undefined, modelType: type || undefined, page, limit: PAGE_SIZE }, controller.signal)
+    gradingService.listModels({ search: applied.search || undefined, modelType: applied.type || undefined, page, limit: PAGE_SIZE }, controller.signal)
       .then((result) => { setModels(result.data); setMeta(result.meta); })
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
@@ -51,14 +50,14 @@ export function GradingModelsPage() {
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [debounced, type, page, reload, creating]);
+  }, [applied, page, reload, creating]);
 
   const openWizard = () => setSearchParams({ nuevo: "1" });
   const closeWizard = () => setSearchParams({}, { replace: false });
 
   if (creating) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><ModelWizard mode="create" onClose={closeWizard} /></Suspense>;
 
-  const filtered = Boolean(debounced || type);
+  const filtered = Boolean(applied.search || applied.type);
 
   return (
     <div className="grid gap-6">
@@ -66,12 +65,10 @@ export function GradingModelsPage() {
         subtitle="Cómo califica cada institución: escala, cortes, pesos y reglas. Una versión publicada no cambia; se asigna a instituciones y programas desde un periodo."
         actions={canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Crear plantilla</Button> : undefined} />
 
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        <SearchField label="Buscar por código o nombre" placeholder="Buscar por código o nombre" value={search} maxLength={150} onChange={setSearch} />
-        <SegmentedControl<"" | ModelType> label="Filtrar por tipo" value={type}
-          options={[{ value: "", label: "Todas" }, { value: "CUTOFFS", label: MODEL_TYPE_LABEL.CUTOFFS }, { value: "SINGLE_GRADE", label: MODEL_TYPE_LABEL.SINGLE_GRADE }]}
-          onChange={(next) => { setType(next); setPage(1); }} />
-      </div>
+      <FilterPanel onSubmit={() => applyFilters(draft)} onClear={filtered ? () => applyFilters(NO_FILTERS) : undefined}>
+        <FilterSearch label="Buscar" placeholder="Código o nombre" value={draft.search} onChange={(search) => setDraft((d) => ({ ...d, search }))} />
+        <FilterSelect label="Tipo" value={draft.type} options={TYPE_OPTIONS} onChange={(type) => setDraft((d) => ({ ...d, type }))} />
+      </FilterPanel>
 
       {error && <ErrorState message={error} onRetry={() => setReload((value) => value + 1)} />}
 
@@ -87,7 +84,7 @@ export function GradingModelsPage() {
             title={filtered ? "Ninguna plantilla coincide" : "Aún no hay plantillas"}
             description={filtered ? "Prueba con otro código, nombre o tipo." : "Crea una plantilla y simula sus resultados antes de publicarla."}
             action={filtered
-              ? <Button variant="secondary" onClick={() => { setSearch(""); setType(""); }}>Quitar filtros</Button>
+              ? <Button variant="secondary" onClick={() => applyFilters(NO_FILTERS)}>Limpiar filtros</Button>
               : canConfigure ? <Button onClick={openWizard}><Plus size={18} aria-hidden />Crear plantilla</Button> : undefined} />
         ) : (
           <>

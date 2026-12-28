@@ -5,7 +5,8 @@ import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import { formatNumber } from "~/modules/students/utils/format";
 import { StatusBadge } from "~/shared/components/StatusBadge";
-import { Button, EmptyState, ErrorState, PageHeader, SearchField, Skeleton, Surface } from "~/shared/ui/primitives";
+import { FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
+import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
 import { loadPeriods, notifyDataChanged } from "~/shell/data";
 import { ClosureDetailDrawer } from "../components/ClosureDetailDrawer";
 import { ACADEMIC_STATUS_BADGES, CLOSURE_STATUS_BADGES } from "../constants/status";
@@ -13,7 +14,6 @@ import { CLOSURE_STATUSES, closureService, type ClosureRow, type ClosureStatus }
 import { closureErrorText, pendingCutoffs } from "../utils/closure";
 
 const PAGE_SIZE = 20;
-const SEARCH_DELAY_MS = 350;
 
 interface Filters { status: "" | ClosureStatus; periodId: string; iesId: string; search: string }
 
@@ -39,8 +39,9 @@ export function ClosuresPage() {
   const { institutions, nameOf } = useInstitutions(canView);
 
   // The reviewer lands on the records waiting for a decision.
-  const [filters, setFilters] = useState<Filters>({ status: reviews ? "CLOSURE_REQUESTED" : "", periodId: "", iesId: "", search: "" });
-  const [searchText, setSearchText] = useState("");
+  const initial: Filters = { status: reviews ? "CLOSURE_REQUESTED" : "", periodId: "", iesId: "", search: "" };
+  const [draft, setDraft] = useState(initial);
+  const [filters, setFilters] = useState(initial);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [periods, setPeriods] = useState<AcademicPeriod[]>([]);
@@ -51,7 +52,8 @@ export function ClosuresPage() {
   const [shown, setShown] = useState<ClosureRow | null>(null);
   const [viewing, setViewing] = useState(false);
   const open = (row: ClosureRow) => { setShown(row); setViewing(true); };
-  const change = (next: Partial<Filters>) => { setFilters((current) => ({ ...current, ...next })); setPage(1); };
+  const change = (next: Partial<Filters>) => setDraft((current) => ({ ...current, ...next }));
+  const applyFilters = (next: Filters) => { setDraft(next); setFilters({ ...next, search: next.search.trim() }); setPage(1); };
 
   useEffect(() => {
     if (!canView) return;
@@ -59,13 +61,6 @@ export function ClosuresPage() {
     loadPeriods().then((list) => { if (active) setPeriods(list); }, () => undefined);
     return () => { active = false; };
   }, [canView]);
-
-  useEffect(() => {
-    const search = searchText.trim();
-    if (search === filters.search) return;
-    const timer = setTimeout(() => { setFilters((current) => ({ ...current, search })); setPage(1); }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [searchText, filters.search]);
 
   useEffect(() => {
     if (!canView) return;
@@ -118,35 +113,16 @@ export function ClosuresPage() {
     <div className="grid gap-6">
       {header}
 
-      <Surface className="@container p-4 sm:p-5">
-        <div className={`grid items-end gap-4 @[30rem]:grid-cols-2 ${isGlobal ? "@[58rem]:grid-cols-4" : "@[58rem]:grid-cols-3"}`}>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Estado de la ficha</span>
-            <select className="input" value={filters.status}
-              onChange={(event) => change({ status: CLOSURE_STATUSES.find((status) => status === event.target.value) ?? "" })}>
-              <option value="">Todos los estados</option>
-              {CLOSURE_STATUSES.map((status) => <option key={status} value={status}>{CLOSURE_STATUS_BADGES[status].label}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5">
-            <span className="field-label mb-0">Periodo</span>
-            <select className="input" value={filters.periodId} onChange={(event) => change({ periodId: event.target.value })}>
-              <option value="">Todos los periodos</option>
-              {periods.map((period) => <option key={period.id} value={period.id}>{period.code}</option>)}
-            </select>
-          </label>
-          {isGlobal && (
-            <label className="grid gap-1.5">
-              <span className="field-label mb-0">Universidad</span>
-              <select className="input" value={filters.iesId} onChange={(event) => change({ iesId: event.target.value })}>
-                <option value="">Todas las universidades</option>
-                {institutions.map((ies) => <option key={ies.id} value={ies.id}>{ies.name}</option>)}
-              </select>
-            </label>
-          )}
-          <SearchField label="Buscar estudiante" placeholder="Nombre o documento" maxLength={100} value={searchText} onChange={setSearchText} />
-        </div>
-      </Surface>
+      <FilterPanel onSubmit={() => applyFilters(draft)}
+        onClear={filtered || filters.status !== initial.status ? () => applyFilters(initial) : undefined}>
+        <FilterSelect label="Estado" value={draft.status} onChange={(status) => change({ status })}
+          options={CLOSURE_STATUSES.map((status) => ({ value: status, label: CLOSURE_STATUS_BADGES[status].label }))} />
+        <FilterSelect label="Periodo" value={draft.periodId} onChange={(periodId) => change({ periodId })}
+          options={periods.map((period) => ({ value: period.id, label: period.code }))} />
+        {isGlobal && <FilterSelect label="Universidad" value={draft.iesId} onChange={(iesId) => change({ iesId })}
+          options={institutions.map((ies) => ({ value: ies.id, label: ies.name }))} />}
+        <FilterSearch label="Estudiante" placeholder="Nombre o documento" maxLength={100} value={draft.search} onChange={(search) => change({ search })} />
+      </FilterPanel>
 
       {error && <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} />}
 

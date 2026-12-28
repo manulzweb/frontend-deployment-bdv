@@ -31,42 +31,47 @@ export function useResource<T>(load: (signal: AbortSignal) => Promise<T>, fallba
   return { data: current?.data, error: current?.error, replaceData, retry: () => setRevision(n => n + 1) };
 }
 
+/** Search and filters of the URL, except the page. */
+function readFilters(params: URLSearchParams): Record<string, string> {
+  return Object.fromEntries([...params].filter(([key]) => key !== "page").map(([key, value]) => [key, value.slice(0, 150)]));
+}
+
+/** Directory state kept in the URL. The fields edit a draft, applied together with `apply`. */
 export function useDirectory() {
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
-  const search = (params.get("search") ?? "").slice(0, 150);
-  const [input, setInput] = useState(search);
-  const [previous, setPrevious] = useState(search);
-  if (previous !== search) {
-    setPrevious(search);
-    setInput(search);
+  const applied = readFilters(params);
+  const appliedKey = JSON.stringify(applied);
+  const [draft, setDraft] = useState(applied);
+  const [previous, setPrevious] = useState(appliedKey);
+  if (previous !== appliedKey) {
+    setPrevious(appliedKey);
+    setDraft(applied);
   }
   const requested = Number(params.get("page"));
   const page = Number.isSafeInteger(requested) && requested > 0 ? requested : 1;
 
-  useEffect(() => {
-    if (input.trim() === search) return;
-    const timer = setTimeout(() => {
-      const next = new URLSearchParams(params);
-      if (input.trim()) next.set("search", input.trim());
-      else next.delete("search");
-      next.delete("page");
-      void setParams(next, { replace: true, preventScrollReset: true, state });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [input, search, params, setParams, state]);
+  function apply() {
+    const next = new URLSearchParams();
+    for (const [key, value] of Object.entries(draft)) if (value.trim()) next.set(key, value.trim());
+    void setParams(next, { replace: true, preventScrollReset: true, state });
+  }
 
-  function change(key: string, value: string) {
+  function goToPage(value: number) {
     const next = new URLSearchParams(params);
-    next.delete("page");
-    if (value) next.set(key, value);
-    else next.delete(key);
-    void setParams(next, { replace: true, preventScrollReset: key !== "page", state });
+    if (value > 1) next.set("page", String(value));
+    else next.delete("page");
+    void setParams(next, { replace: true, state });
   }
 
   function reset() {
-    setInput("");
+    setDraft({});
     void setParams({}, { replace: true, preventScrollReset: true, state });
   }
-  return { params, input, setInput, search: search.trim(), page, change, reset };
+  return {
+    params, page, search: (applied.search ?? "").trim(),
+    value: (key: string) => draft[key] ?? "",
+    edit: (key: string, value: string) => setDraft((current) => ({ ...current, [key]: value })),
+    apply, goToPage, reset,
+  };
 }

@@ -1,23 +1,21 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { maskUuids } from "~/shared/api/httpClient";
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
-  type FormEvent,
 } from "react";
 import { Calendar, Eye, SlidersHorizontal } from "lucide-react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { useUsuario } from "~/features/auth/session";
 import { ROLE_LABELS } from "~/modules/users/constants/userLabels";
 import type { UserRole } from "~/modules/users/schemas/userSchemas";
+import { FilterField, FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
 import {
   Button,
   EmptyState,
   ErrorState,
   PageHeader,
-  SearchField,
   Skeleton,
   StatusDot,
   Surface,
@@ -131,8 +129,6 @@ function actionTone(
 const PILL =
   "inline-block max-w-full rounded-full bg-primary-soft px-3 py-1 wrap-anywhere";
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 /** One page from the server or, while searching by name, every record the search covers. */
 interface Loaded {
   forSearch: boolean;
@@ -196,18 +192,11 @@ export function AuditPage() {
   const [result, setResult] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filterError, setFilterError] = useState("");
   const [selected, setSelected] = useState<AuditEntry | null>(null);
 
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setTerm(search.trim());
-      setPage(1);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
   const searching = term !== "";
 
   // A search is paginated here: changing its text, page or size must not request the records again.
@@ -259,28 +248,26 @@ export function AuditPage() {
 
   useEffect(() => load(), [load]);
 
-  function applyFilters(event?: FormEvent) {
-    event?.preventDefault();
+  const edit = (next: Partial<Draft>) => setDraft((d) => ({ ...d, ...next }));
+
+  function applyFilters() {
     if (draft.dateFrom && draft.dateTo && draft.dateFrom > draft.dateTo) {
-      setError("La fecha inicial no puede ser posterior a la fecha final.");
+      setFilterError("La fecha inicial no puede ser posterior a la fecha final.");
       return;
     }
+    setFilterError("");
     setPage(1);
     setApplied(draft);
-    setFiltersOpen(false);
+    setTerm(search.trim());
   }
 
   function clearFilters() {
     setDraft(emptyDraft);
     setApplied(emptyDraft);
-    setPage(1);
-    setError("");
-  }
-
-  function clearSearch() {
     setSearch("");
     setTerm("");
     setPage(1);
+    setFilterError("");
   }
 
   if (!canView) {
@@ -329,159 +316,34 @@ export function AuditPage() {
         subtitle="Consulta quién hizo qué, cuándo y sobre qué registro. Los filtros se aplican en el servidor."
       />
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <SearchField
-          className="min-w-0 flex-1"
-          label="Buscar por entidad"
-          placeholder="Buscar por entidad"
-          value={search}
-          onChange={setSearch}
-          maxLength={150}
-          enterKeyHint="search"
-        />
-        <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <PopoverTrigger
-            className={`btn shrink-0 ${activeCount > 0 ? "btn-primary" : "btn-secondary"}`}
-          >
-            <SlidersHorizontal size={18} aria-hidden />
-            Filtros{activeCount > 0 ? " (" + activeCount + ")" : ""}
-          </PopoverTrigger>
-          <PopoverContent
-            side="bottom"
-            align="end"
-            sideOffset={8}
-            aria-label="Filtros"
-            className="popover-surface flex max-h-[min(65dvh,540px)] w-[min(420px,calc(100vw-32px))] flex-col gap-0 overflow-hidden p-0!"
-          >
-            {/* Only the fields scroll; the actions below stay fixed. */}
-            <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-4">
-              <h2 className="text-lg">Filtros</h2>
-              <form
-                id="audit-filters"
-                onSubmit={applyFilters}
-                className="grid gap-4"
-              >
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="field-label mb-0">Acción</span>
-                  <select
-                    className="input"
-                    value={draft.action}
-                    onChange={(e) =>
-                      setDraft((d) => ({
-                        ...d,
-                        action: e.target.value as Draft["action"],
-                      }))
-                    }
-                  >
-                    <option value="">Todas las acciones</option>
-                    {ACTIONS.map((action) => (
-                      <option key={action} value={action}>
-                        {actionLabels[action]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="field-label mb-0">Institución</span>
-                  <select
-                    className="input"
-                    value={draft.iesId}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, iesId: e.target.value }))
-                    }
-                  >
-                    <option value="">Todas las instituciones</option>
-                    {institutions.map((ies) => (
-                      <option key={ies.id} value={ies.id}>
-                        {ies.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="field-label mb-0">
-                    Identificador de entidad
-                  </span>
-                  <input
-                    className="input"
-                    value={draft.entityId}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, entityId: e.target.value }))
-                    }
-                    placeholder="Identificador interno"
-                    maxLength={120}
-                  />
-                  <span className="field-hint">
-                    Úsalo solo si conoces el identificador del registro.
-                  </span>
-                </label>
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="field-label mb-0">
-                    Identificador de usuario
-                  </span>
-                  <input
-                    className="input"
-                    value={draft.userId}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, userId: e.target.value }))
-                    }
-                    placeholder="Identificador interno"
-                    maxLength={100}
-                  />
-                </label>
-                <label className="grid min-w-0 gap-1.5">
-                  <span className="field-label mb-0">
-                    Identificador de beneficiario
-                  </span>
-                  <input
-                    className="input"
-                    value={draft.studentId}
-                    onChange={(e) =>
-                      setDraft((d) => ({ ...d, studentId: e.target.value }))
-                    }
-                    placeholder="Identificador interno"
-                    maxLength={100}
-                  />
-                </label>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <label className="grid min-w-0 gap-1.5">
-                    <span className="field-label mb-0">Desde</span>
-                    <input
-                      className="input"
-                      type="date"
-                      value={draft.dateFrom}
-                      max={draft.dateTo || undefined}
-                      onChange={(e) =>
-                        setDraft((d) => ({ ...d, dateFrom: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label className="grid min-w-0 gap-1.5">
-                    <span className="field-label mb-0">Hasta</span>
-                    <input
-                      className="input"
-                      type="date"
-                      value={draft.dateTo}
-                      min={draft.dateFrom || undefined}
-                      onChange={(e) =>
-                        setDraft((d) => ({ ...d, dateTo: e.target.value }))
-                      }
-                    />
-                  </label>
-                </div>
-              </form>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2 border-t border-line-strong p-4">
-              <Button type="button" variant="ghost" onClick={clearFilters}>
-                Limpiar
-              </Button>
-              <Button type="submit" form="audit-filters" className="ml-auto">
-                Aplicar filtros
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <FilterPanel onSubmit={applyFilters} error={filterError}
+        onClear={searching || activeCount > 0 ? clearFilters : undefined}>
+        <FilterSearch label="Entidad" placeholder="Nombre del registro afectado" value={search} onChange={setSearch} />
+        <FilterSelect label="Acción" value={draft.action} onChange={(action) => edit({ action })}
+          options={ACTIONS.map((action) => ({ value: action, label: actionLabels[action] }))} />
+        <FilterSelect label="Universidad" value={draft.iesId} onChange={(iesId) => edit({ iesId })}
+          options={institutions.map((ies) => ({ value: ies.id, label: ies.name }))} />
+        <FilterField label="Desde">
+          <input className="input" type="date" value={draft.dateFrom} max={draft.dateTo || undefined}
+            onChange={(e) => edit({ dateFrom: e.target.value })} />
+        </FilterField>
+        <FilterField label="Hasta">
+          <input className="input" type="date" value={draft.dateTo} min={draft.dateFrom || undefined}
+            onChange={(e) => edit({ dateTo: e.target.value })} />
+        </FilterField>
+        <FilterField label="ID de usuario">
+          <input className="input" placeholder="Identificador interno" maxLength={100} value={draft.userId}
+            onChange={(e) => edit({ userId: e.target.value })} />
+        </FilterField>
+        <FilterField label="ID de beneficiario">
+          <input className="input" placeholder="Identificador interno" maxLength={100} value={draft.studentId}
+            onChange={(e) => edit({ studentId: e.target.value })} />
+        </FilterField>
+        <FilterField label="ID de entidad">
+          <input className="input" placeholder="Identificador interno" maxLength={120} value={draft.entityId}
+            onChange={(e) => edit({ entityId: e.target.value })} />
+        </FilterField>
+      </FilterPanel>
 
       {error && <ErrorState message={error} onRetry={load} />}
 
@@ -546,9 +408,9 @@ export function AuditPage() {
               searching || activeCount > 0 ? (
                 <Button
                   variant="secondary"
-                  onClick={searching ? clearSearch : clearFilters}
+                  onClick={clearFilters}
                 >
-                  {searching ? "Limpiar búsqueda" : "Limpiar filtros"}
+                  Limpiar filtros
                 </Button>
               ) : undefined
             }

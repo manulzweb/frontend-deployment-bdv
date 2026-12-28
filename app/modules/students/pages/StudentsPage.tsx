@@ -3,9 +3,9 @@ import { Link, useSearchParams } from "react-router";
 import { SearchX, FileSpreadsheet, UserPlus, Users } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
-import { EmptyState, ErrorState, PageHeader, SearchField, Skeleton } from "~/shared/ui/primitives";
+import { FilterField, FilterPanel, FilterSearch, FilterSelect } from "~/shared/ui/FilterPanel";
+import { EmptyState, ErrorState, PageHeader, Skeleton } from "~/shared/ui/primitives";
 import { Pager, StudentList, StudentTable } from "../components/StudentDirectory";
-import { StudentFiltersSheet } from "../components/StudentFiltersSheet";
 import { isStudentStatus, STUDENT_STATUSES, statusLabel, STUDENTS_PAGE_SIZE } from "../constants/status";
 import { usePrograms } from "../hooks/usePrograms";
 import { studentService } from "../services/studentService";
@@ -16,7 +16,7 @@ import { plural } from "../utils/format";
 
 const StudentDetailDrawer = lazy(() => import("../components/StudentDetailDrawer").then(m => ({ default: m.StudentDetailDrawer })));
 
-const SEARCH_DEBOUNCE_MS = 300;
+const INACTIVE_OPTIONS = STUDENT_STATUSES.filter((status) => status !== "ACTIVE").map((status) => ({ value: status, label: statusLabel(status) }));
 
 /**
  * URL contract shared with the dashboard and the command palette:
@@ -73,30 +73,36 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
     }, { replace: true, preventScrollReset: true });
   }, [setParams]);
 
-  // Instant search: the field answers every keystroke, the URL and the request follow 300 ms later.
-  const [search, setSearch] = useState(q);
-  const lastWritten = useRef(q);
-  useEffect(() => {
-    if (q !== lastWritten.current) { lastWritten.current = q; setSearch(q); }
-  }, [q]);
-  useEffect(() => {
-    const value = search.trim().slice(0, 150);
-    if (value === q) return;
-    const timer = setTimeout(() => { lastWritten.current = value; update({ q: value, page: null }); }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [search, q, update]);
+  // The fields edit a draft; it follows the URL when it changes from outside (dashboard, command palette).
+  const applied = { q, ...filters };
+  const appliedKey = JSON.stringify(applied);
+  const [draft, setDraft] = useState(applied);
+  const [previousKey, setPreviousKey] = useState(appliedKey);
+  const [filterError, setFilterError] = useState("");
+  if (previousKey !== appliedKey) {
+    setPreviousKey(appliedKey);
+    setDraft(applied);
+  }
+  const edit = (patch: Partial<typeof applied>) => setDraft((current) => ({ ...current, ...patch }));
+  const applyFilters = () => {
+    if (draft.cohortYear && !(/^\d{4}$/.test(draft.cohortYear) && Number(draft.cohortYear) >= 1900)) {
+      setFilterError("Escribe una convocatoria entre 1900 y 9999.");
+      return;
+    }
+    setFilterError("");
+    update({ ...draft, q: draft.q.trim(), page: null });
+  };
 
   const { institutions, nameOf } = useInstitutions();
   const sortedInstitutions = useMemo(
     () => [...institutions].sort((a, b) => a.name.localeCompare(b.name, "es")), [institutions],
   );
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // Program names (desktop table) and the program filter share one cached catalog.
-  const programIesId = isGlobal ? filters.iesId : scopeIesId;
-  const programScopeReady = !isGlobal || Boolean(filters.iesId);
-  const { programs, programName, loading: programsLoading } =
-    usePrograms(programIesId, Boolean(usuario) && (tableFits || sortBy === "program" || filtersOpen || Boolean(filters.programId)));
+  const { programs, programName } = usePrograms(isGlobal ? "" : scopeIesId, Boolean(usuario));
+  const programOptions = (draft.iesId ? programs.filter((program) => program.iesId === draft.iesId) : programs)
+    // Without a university, the same program name repeats once per IES.
+    .map((program) => ({ value: program.id, label: isGlobal && !draft.iesId ? `${program.name} · ${nameOf(program.iesId)}` : program.name }));
 
   const [result, setResult] = useState<StudentListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -172,17 +178,10 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
 
   const activeFilters = [isGlobal && filters.iesId, filters.programId, filters.status, filters.cohortYear].filter(Boolean).length;
   const clearAll = () => {
-    setSearch("");
-    lastWritten.current = "";
+    setFilterError("");
+    setDraft({ q: "", iesId: "", programId: "", status: "", cohortYear: "" });
     update({ q: null, iesId: null, programId: null, status: null, cohortYear: null, page: null });
   };
-  const summary = [
-    isGlobal && filters.iesId ? nameOf(filters.iesId) : "",
-    filters.programId ? programName(filters.programId) : "",
-    filters.status ? statusLabel(filters.status) : "",
-    filters.cohortYear ? `Convocatoria ${filters.cohortYear}` : "",
-  ].filter(Boolean).join(" · ");
-
   const students = result?.data ?? [];
   const total = result?.pagination.total ?? null;
   const initialRow = students.find((student) => student.id === shownId);
@@ -205,33 +204,17 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
       />
 
       <div className="grid gap-3">
-        <div className={beneficiaries
-          ? "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2"
-          : "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem_auto]"}>
-          <SearchField className={beneficiaries ? "min-w-0 flex-1" : "col-span-full min-w-0 flex-1 sm:col-span-1"} label="Buscar por nombre o documento" placeholder="Nombre o documento"
-            value={search} onChange={setSearch} maxLength={150} enterKeyHint="search" />
-          {!beneficiaries && (
-            <select className="input min-w-0" aria-label="Estado del estudiante" value={filters.status}
-              onChange={(event) => update({ status: event.target.value || null, page: null })}>
-              <option value="">Todos los estados</option>
-              {STUDENT_STATUSES.filter((status) => status !== "ACTIVE").map((status) =>
-                <option key={status} value={status}>{statusLabel(status)}</option>)}
-            </select>
-          )}
-          <StudentFiltersSheet
-            open={filtersOpen}
-            onOpenChange={setFiltersOpen}
-            filters={filters}
-            onChange={(patch) => update({ ...patch, page: null })}
-            onClear={() => update({ iesId: null, programId: null, cohortYear: null, page: null })}
-            institutions={sortedInstitutions}
-            showInstitution={isGlobal}
-            programs={programScopeReady ? programs : []}
-            programsLoading={programScopeReady && programsLoading}
-            programScopeReady={programScopeReady}
-            total={loading || error ? null : total}
-          />
-        </div>
+        <FilterPanel onSubmit={applyFilters} onClear={activeFilters || q ? clearAll : undefined} error={filterError}>
+          <FilterSearch label="Buscar" placeholder="Nombre o documento" value={draft.q} onChange={(text) => edit({ q: text })} />
+          {!beneficiaries && <FilterSelect label="Estado" value={draft.status} options={INACTIVE_OPTIONS} onChange={(status) => edit({ status })} />}
+          {isGlobal && <FilterSelect label="Universidad" value={draft.iesId} onChange={(iesId) => edit({ iesId, programId: "" })}
+            options={sortedInstitutions.map((ies) => ({ value: ies.id, label: ies.name }))} />}
+          <FilterSelect label="Programa" value={draft.programId} options={programOptions} onChange={(programId) => edit({ programId })} />
+          <FilterField label="Convocatoria">
+            <input className="input tnum" inputMode="numeric" maxLength={4} placeholder="Ej. 2025" value={draft.cohortYear}
+              aria-invalid={!!filterError} onChange={(event) => edit({ cohortYear: event.target.value.replace(/\D/g, "") })} />
+          </FilterField>
+        </FilterPanel>
         {!tableFits && (
           <div className="flex flex-wrap items-center gap-2">
             <select className="input min-w-0 flex-1" aria-label="Ordenar por" value={sortBy ?? ""}
@@ -243,12 +226,6 @@ export function StudentsPage({ beneficiaries = false }: { beneficiaries?: boolea
               {direction === "asc" ? "Ascendente" : "Descendente"}
             </button>}
           </div>
-        )}
-        {(summary || q) && (
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[14px] text-muted">
-            {summary && <span className="min-w-0">{summary}</span>}
-            <button type="button" onClick={clearAll} className="min-h-11 font-semibold text-secondary">Limpiar filtros</button>
-          </p>
         )}
       </div>
 
