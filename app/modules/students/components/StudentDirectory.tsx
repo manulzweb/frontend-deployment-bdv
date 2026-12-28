@@ -1,9 +1,13 @@
+import { Fragment } from "react";
+import type { StudentRisk } from "~/modules/risk/services/riskService";
+import type { OverviewSource } from "../hooks/useFollowUpOverview";
 import { SORT_FIELDS, type SortField } from "../types/student.types";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Avatar } from "~/shared/ui/primitives";
 import { studentTypeLabel } from "../constants/status";
 import type { Pagination, Student } from "../types/student.types";
 import { formatNumber, groupLetter } from "../utils/format";
+import { StudentRiskCell } from "./StudentRiskCell";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 
 interface DirectoryProps {
@@ -11,13 +15,15 @@ interface DirectoryProps {
   institutionName: (iesId: string) => string;
   programName: (programId: string) => string;
   onOpen: (student: Student) => void;
+  /** Risk of the current period (active beneficiaries only); without it there is no risk column. */
+  risk?: OverviewSource<StudentRisk>;
 }
 
 /**
  * Keep the API order when sorting by a field and show its value on each row.
  * Otherwise group students alphabetically by initial.
  */
-export function StudentList({ students, institutionName, programName, onOpen, sortBy }: DirectoryProps & { sortBy?: SortField }) {
+export function StudentList({ students, institutionName, programName, onOpen, risk, sortBy }: DirectoryProps & { sortBy?: SortField }) {
   const ordered = Boolean(sortBy);
   const sortDetail = (student: Student) => {
     switch (sortBy) {
@@ -56,7 +62,10 @@ export function StudentList({ students, institutionName, programName, onOpen, so
                         <span className="block truncate text-sm text-muted">{sortDetail(student)}</span>
                       )}
                     </span>
-                    <span className="mt-1.5 block shrink-0 sm:mt-0"><StudentStatusBadge status={student.status} /></span>
+                    <span className="mt-1.5 flex shrink-0 flex-wrap items-center gap-2 sm:mt-0">
+                      {risk && <StudentRiskCell source={risk} studentId={student.id} />}
+                      <StudentStatusBadge status={student.status} />
+                    </span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
                 </button>
@@ -69,40 +78,57 @@ export function StudentList({ students, institutionName, programName, onOpen, so
   );
 }
 
+/** The program needs room: it follows the width of the table, not of the window (the sidebar collapses). */
+const PROGRAM_COLUMN = "hidden @min-[1060px]:table-cell";
+
+/** Header that sorts by its column; `direction` is `null` when the table is sorted by another one. */
+function SortHeader({ label, direction, onSort, className = "" }: {
+  label: string; direction: "asc" | "desc" | null; onSort: () => void; className?: string;
+}) {
+  const Icon = !direction ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" className={`px-3 py-2 ${className}`}
+      aria-sort={direction ? direction === "asc" ? "ascending" : "descending" : "none"}>
+      <button type="button" className="inline-flex items-center gap-1 text-left hover:text-ink" onClick={onSort}>
+        {label}<Icon size={14} className={`shrink-0 ${direction ? "text-secondary" : ""}`} aria-hidden />
+      </button>
+    </th>
+  );
+}
+
 /** Desktop: semantic table with comfortable density; the name opens the file. */
-export function StudentTable({ students, institutionName, programName, onOpen, sortBy, direction, onSort }: DirectoryProps & {
+export function StudentTable({ students, institutionName, programName, onOpen, risk, sortBy, direction, onSort }: DirectoryProps & {
   sortBy?: SortField; direction: "asc" | "desc"; onSort: (field: SortField) => void;
 }) {
   // Each directory lists either active students or the rest, never both.
   const typeLabel = studentTypeLabel(students[0]?.status ?? "ACTIVE");
   return (
-    <div className="surface min-w-0 overflow-x-auto">
+    <div className="surface @container min-w-0 overflow-x-auto">
       <table className="w-full table-fixed text-left">
         <caption className="sr-only">{typeLabel}</caption>
         <thead>
-          <tr className="border-b border-line text-[13px] font-semibold text-muted">
-            <th scope="col" className="w-[28%] xl:w-[26%] px-4 py-2">Estudiante</th>
+          <tr className="h-[61px] border-b border-line text-[13px] font-semibold text-muted">
+            <th scope="col" className="w-[26%] @min-[1060px]:w-[23%] @min-[1200px]:w-[272px] px-4 py-2">Estudiante</th>
             {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
-              const selected = sortBy === field;
-              const Icon = !selected ? ArrowUpDown : direction === "asc" ? ArrowUp : ArrowDown;
               const width = {
-                institution: "xl:w-[21%]", program: "hidden xl:table-cell", semester: "w-[108px] text-right", cohortYear: "w-[132px] text-right",
+                institution: "", program: PROGRAM_COLUMN, semester: "w-[108px] text-center", cohortYear: "w-[132px] text-center",
               }[field];
-              return <th key={field} scope="col" className={`px-3 py-2 ${width}`}
-                aria-sort={selected ? direction === "asc" ? "ascending" : "descending" : "none"}>
-                <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink" onClick={() => onSort(field)}>
-                  {SORT_FIELDS[field]}<Icon size={14} className={selected ? "text-secondary" : ""} aria-hidden />
-                </button>
-              </th>;
+              return (
+                <Fragment key={field}>
+                  <SortHeader label={SORT_FIELDS[field]} className={`whitespace-nowrap ${width}`}
+                    direction={sortBy === field ? direction : null} onSort={() => onSort(field)} />
+                  {field === "program" && risk && <th scope="col" className="w-[184px] px-3 py-2 text-center">Riesgo</th>}
+                </Fragment>
+              );
             })}
-            <th scope="col" className={`px-3 py-2 ${students[0]?.status === "ACTIVE" ? "w-[116px]" : "w-[196px]"}`}>Estado</th>
+            <th scope="col" className={`px-3 py-2 text-center ${students[0]?.status === "ACTIVE" ? "w-[116px]" : "w-[196px]"}`}>Estado</th>
             <th scope="col" className="w-10 py-2"><span className="sr-only">Abrir ficha</span></th>
           </tr>
         </thead>
         <tbody>
           {students.map((student) => (
             <tr key={student.id} onClick={() => onOpen(student)}
-              className="group cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2">
+              className="group h-[74px] cursor-pointer border-b border-line transition-colors last:border-b-0 hover:bg-surface-2">
               <th scope="row" className="px-4 py-3 font-normal">
                 <button type="button" data-student-row={student.id} aria-label={`Abrir ficha de ${student.fullName}, ${student.documentNumber}`}
                   onClick={(event) => { event.stopPropagation(); onOpen(student); }}
@@ -115,10 +141,11 @@ export function StudentTable({ students, institutionName, programName, onOpen, s
                 </button>
               </th>
               <td className="px-3 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{institutionName(student.iesId)}</td>
-              <td className="hidden xl:table-cell px-3 py-3 text-[15px] text-ink [overflow-wrap:anywhere]">{programName(student.programId)}</td>
-              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.currentSemester}.º</td>
-              <td className="tnum px-3 py-3 text-right text-[15px] text-ink">{student.cohortYear}</td>
-              <td className="px-3 py-3 whitespace-nowrap"><StudentStatusBadge status={student.status} /></td>
+              <td className={`${PROGRAM_COLUMN} px-3 py-3 text-[15px] text-ink [overflow-wrap:anywhere]`}>{programName(student.programId)}</td>
+              {risk && <td className="px-3 py-3"><div className="flex justify-center"><StudentRiskCell source={risk} studentId={student.id} /></div></td>}
+              <td className="tnum px-3 py-3 text-center text-[15px] text-ink">{student.currentSemester}.º</td>
+              <td className="tnum px-3 py-3 text-center text-[15px] text-ink">{student.cohortYear}</td>
+              <td className="px-3 py-3 text-center whitespace-nowrap"><StudentStatusBadge status={student.status} /></td>
               <td className="pr-3"><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
             </tr>
           ))}

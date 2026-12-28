@@ -1,13 +1,20 @@
 import type { Institution } from "~/modules/institutions/types/institution.types";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { SlidersHorizontal } from "lucide-react";
+import { PLAN_STATUS_BADGES } from "~/modules/condonation-plans/constants/status";
+import { PLAN_STATUSES } from "~/modules/condonation-plans/services/planService";
+import { ACADEMIC_STATUS_BADGES } from "~/modules/follow-ups/constants/tracking";
+import { ACADEMIC_STATUSES } from "~/modules/follow-ups/services/trackingRecordService";
+import { API_RISK_LEVELS } from "~/modules/risk/services/riskService";
+import { toRiskLevel } from "~/modules/risk/utils/risk";
+import { RISK_LABELS } from "../constants/risk";
 import type { Program } from "../services/beneficiaryService";
 import type { StudentDirectoryFilters } from "../types/student.types";
 import { plural } from "../utils/format";
 
 
 export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onClear, institutions, showInstitution,
-  programs, programsLoading, programScopeReady, total }: {
+  programs, programsLoading, programScopeReady, available, total }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   filters: StudentDirectoryFilters;
@@ -20,9 +27,11 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
   programsLoading: boolean;
   /** False while a GLOBAL user has not chosen the IES the programs depend on. */
   programScopeReady: boolean;
+  /** The follow-up filters to offer: active beneficiaries only, and what the role may read. */
+  available: { tracking: boolean; risk: boolean; plans: boolean };
   total: number | null;
 }) {
-  const active = [filters.iesId, filters.programId, filters.cohortYear].filter(Boolean).length;
+  const active = [filters.iesId, filters.programId, filters.cohortYear, filters.academicStatus, filters.riskLevel, filters.planStatus].filter(Boolean).length;
   const cohortInvalid = filters.cohortYear !== "" && (!/^\d{4}$/.test(filters.cohortYear) || Number(filters.cohortYear) < 1900);
 
   return (
@@ -55,6 +64,32 @@ export function StudentFiltersSheet({ open, onOpenChange, filters, onChange, onC
           </select>
           {!programScopeReady && <p id="filter-program-hint" className="field-hint">Elige primero una institución.</p>}
         </div>
+        {available.tracking && <div>
+          <label htmlFor="filter-academic" className="field-label">Seguimiento académico</label>
+          <select id="filter-academic" className="input" value={filters.academicStatus}
+            onChange={(event) => onChange({ academicStatus: event.target.value as StudentDirectoryFilters["academicStatus"] })}>
+            <option value="">Todos los estados</option>
+            {ACADEMIC_STATUSES.map((status) => <option key={status} value={status}>{ACADEMIC_STATUS_BADGES[status].label}</option>)}
+            <option value="NONE">Sin ficha</option>
+          </select>
+        </div>}
+        {available.risk && <div>
+          <label htmlFor="filter-risk" className="field-label">Nivel de riesgo</label>
+          <select id="filter-risk" className="input" value={filters.riskLevel}
+            onChange={(event) => onChange({ riskLevel: event.target.value as StudentDirectoryFilters["riskLevel"] })}>
+            <option value="">Todos los niveles</option>
+            {[...API_RISK_LEVELS].reverse().map((level) => <option key={level} value={level}>{RISK_LABELS[toRiskLevel(level)]}</option>)}
+          </select>
+        </div>}
+        {available.plans && <div>
+          <label htmlFor="filter-plan" className="field-label">Plan de condonación</label>
+          <select id="filter-plan" className="input" value={filters.planStatus}
+            onChange={(event) => onChange({ planStatus: event.target.value as StudentDirectoryFilters["planStatus"] })}>
+            <option value="">Todos los estados</option>
+            {PLAN_STATUSES.map((status) => <option key={status} value={status}>{PLAN_STATUS_BADGES[status].label}</option>)}
+            <option value="NONE">Sin plan</option>
+          </select>
+        </div>}
         <div>
           <label htmlFor="filter-cohort" className="field-label">Convocatoria (año)</label>
           <input id="filter-cohort" className="input tnum" inputMode="numeric" maxLength={4} placeholder="Ej. 2025"

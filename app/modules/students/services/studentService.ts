@@ -86,9 +86,12 @@ export const studentService = {
     };
   },
 
-  /** Every beneficiary matching the filters, in any status: `GET /beneficiaries` is paginated. */
-  listAll(query: Pick<StudentQuery, "iesId" | "programId">, signal?: AbortSignal): Promise<Student[]> {
-    return fetchAllPages(ENDPOINT, studentSchema, "beneficiarios", { iesId: query.iesId, programId: query.programId }, signal);
+  /** Every beneficiary matching the filters, in any status unless one is given: `GET /beneficiaries` is paginated. */
+  listAll(query: Pick<StudentQuery, "iesId" | "programId" | "status" | "search" | "cohortYear" | "sortBy" | "direction">, signal?: AbortSignal): Promise<Student[]> {
+    const { iesId, programId, status, search, cohortYear, sortBy, direction } = query;
+    return fetchAllPages(ENDPOINT, studentSchema, "beneficiarios", {
+      iesId, programId, status, search, cohortYear: cohortYear === undefined ? undefined : String(cohortYear), sortBy, direction,
+    }, signal);
   },
 
   getById(id: string, signal?: AbortSignal): Promise<Student> {

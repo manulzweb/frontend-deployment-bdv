@@ -233,6 +233,11 @@ export const trackingRecordService = {
     return parsePage(trackingRowSchema, await httpClient.get<unknown>(`/tracking-records?${params}`, { signal }), "las fichas de seguimiento");
   },
 
+  /** Every consolidated row of a period, optionally of one IES. */
+  listForPeriod(periodId: string, iesId?: string, signal?: AbortSignal): Promise<TrackingRow[]> {
+    return fetchAllPages("/tracking-records", trackingRowSchema, "las fichas de seguimiento", { periodId, iesId }, signal);
+  },
+
   /** Saves a cutoff as draft or submits it; the backend recalculates the grades. */
   async saveCutoff(id: string, input: CutoffInput): Promise<TrackingMutation> {
     return parseMutation(await httpClient.post<unknown>(`${byId(id)}/cutoff-grades`, input));
