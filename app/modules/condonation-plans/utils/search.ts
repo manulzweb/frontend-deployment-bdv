@@ -11,6 +11,3 @@ export function matchesQuery(text: string, query: string): boolean {
   const haystack = normalize(text);
   return normalize(query).split(" ").filter(Boolean).every((word) => haystack.includes(word));
 }
-
-/** The period code of a year and a cut-off ("2026" and "2" → "2026-2"), as the periods are coded. */
-export const periodCode = (year: string | number, cutoff: string | number) => `${year}-${cutoff}`;
