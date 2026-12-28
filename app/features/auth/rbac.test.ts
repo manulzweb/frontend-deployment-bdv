@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
-import { iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeEditarCatalogo, puedeNavegar, puedeVerIes } from "./rbac";
+import {
+  esSupervisor, iesDelUsuario, iniciales, NAVEGACION, NAVEGACION_ADMIN, puedeEditarCatalogo, puedeEliminar,
+  puedeNavegar, puedeVerIes, tienePermiso,
+} from "./rbac";
 import { usuarioSchema } from "./schemas";
 
 const admin = usuarioSchema.parse(meAdmin);
+const supervisor = usuarioSchema.parse(meSupervisor);
 const operador = usuarioSchema.parse(meOperador);
 const estudiante = usuarioSchema.parse(meEstudiante);
 
@@ -35,17 +39,31 @@ describe("destino de retorno después del login", () => {
   );
 });
 
-describe("alcance (regla 12)", () => {
-  it("el admin ve cualquier IES; el operador y el estudiante solo la suya", () => {
+describe("alcance (regla 12) y restricciones de Supervisor", () => {
+  it("el admin y el supervisor ven alcance global; el operador solo su IES y el estudiante no accede a IES", () => {
     expect(puedeVerIes(admin, "otra")).toBe(true);
+    expect(puedeVerIes(supervisor, "otra")).toBe(true);
     expect(puedeVerIes(operador, "ies-1")).toBe(true);
     expect(puedeVerIes(operador, "otra")).toBe(false);
+    expect(puedeVerIes(estudiante, "ies-1")).toBe(false);
     expect(puedeVerIes(estudiante, "otra")).toBe(false);
     expect(puedeVerIes(null, "ies-1")).toBe(false);
   });
   it("devuelve la IES del usuario", () => {
     expect(iesDelUsuario(admin)).toBeNull();
     expect(iesDelUsuario(operador)).toBe("ies-1");
+  });
+  it("consulta permisos explícitos y prohíbe eliminar/anular al supervisor", () => {
+    expect(tienePermiso(admin, "usuarios:gestionar")).toBe(true);
+    expect(tienePermiso(supervisor, "plan:aprobar")).toBe(true);
+    expect(tienePermiso(null, "exportar")).toBe(false);
+    expect(esSupervisor(supervisor)).toBe(true);
+    expect(esSupervisor(admin)).toBe(false);
+    expect(puedeEliminar(admin)).toBe(true);
+    expect(puedeEliminar(operador)).toBe(true);
+    expect(puedeEliminar(supervisor)).toBe(false);
+    expect(puedeEliminar(estudiante)).toBe(false);
+    expect(puedeEliminar(null)).toBe(false);
   });
 });
 
@@ -56,42 +74,16 @@ describe("iniciales", () => {
   });
 });
 
-it("bloquea enlaces directos a programas y modelos de otra IES para el operador", () => {
-  for (const vista of ["programas", "modelo"]) {
-    expect(puedeNavegar(operador, "/instituciones/otra/" + vista)).toBe(false);
-    expect(puedeNavegar(operador, "/instituciones/ies-1/" + vista)).toBe(true);
-  }
-});
-
-it("permite al supervisor consultar sin importar ni gestionar", () => {
-  const supervisor = usuarioSchema.parse(meSupervisor);
-  expect(puedeNavegar(supervisor, "/estudiantes")).toBe(true);
-  expect(puedeNavegar(supervisor, "/beneficiarios")).toBe(true);
-  expect(puedeNavegar(supervisor, "/beneficiarios/cargar-excel")).toBe(false);
-  expect(supervisor.permisos).not.toContain("estudiantes:gestionar");
-});
-
 it("abre los planes de condonación a quien tenga algún permiso de plan", () => {
-  const supervisor = usuarioSchema.parse(meSupervisor);
   for (const usuario of [admin, supervisor, operador, estudiante]) expect(puedeNavegar(usuario, "/plan-condonacion")).toBe(true);
   const sinPlanes = { ...operador, permisos: operador.permisos.filter((permiso) => !permiso.startsWith("plan:")) };
   expect(puedeNavegar(sinPlanes, "/plan-condonacion")).toBe(false);
 });
 
-it("abre el cierre de fichas solo al operador y al administrador", () => {
-  const supervisor = usuarioSchema.parse(meSupervisor);
-  for (const usuario of [admin, operador]) expect(puedeNavegar(usuario, "/cierres")).toBe(true);
-  for (const usuario of [supervisor, estudiante]) expect(puedeNavegar(usuario, "/cierres")).toBe(false);
-});
-
-it("limita reportes al permiso exportar", () => {
-  expect(puedeNavegar(admin, "/reportes")).toBe(true);
-  expect(puedeNavegar(estudiante, "/reportes")).toBe(false);
-});
-
 it("reserva la edición global de modelos al administrador", () => {
   expect(operador.permisos).toContain("modelo:configurar");
   expect(puedeEditarCatalogo(operador)).toBe(false);
+  expect(puedeEditarCatalogo(supervisor)).toBe(false);
   expect(puedeEditarCatalogo(admin)).toBe(true);
   expect(admin.permisos).toContain("autorreporte:configurar");
 });

@@ -38,4 +38,12 @@ describe("ClosureDetailView", () => {
     expect(html).toContain("Bloqueada para edición. Cierre:");
     expect(html).not.toContain("<button");
   });
+  it("muestra la ficha en solo lectura al supervisor sin acciones de aprobar o devolver", () => {
+    const html = render({ status: "CLOSURE_REQUESTED" }, "reportes:ver");
+    expect(html).toContain("4,05");
+    expect(html).toContain("81 de 100");
+    expect(html).not.toContain("Aprobar cierre");
+    expect(html).not.toContain("Devolver");
+    expect(html).not.toContain("Solicitar cierre");
+  });
 });
