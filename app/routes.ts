@@ -9,6 +9,7 @@ export default [
   ]),
   route("ayuda", "routes/help.tsx"),
   route("help", "routes/legacy-help.ts"),
+  route("periods", "routes/legacy-periods.ts"),
   // Todo el panel exige sesión.
   layout("layouts/protected-layout.tsx", [
     layout("layouts/dashboard-layout.tsx", [
@@ -31,7 +32,7 @@ export default [
         route("modelos/:id", "routes/grading-model-detail.tsx"),
       ]),
       route("bitacora", "routes/audit.tsx"),
-      route("periods", "routes/periods.tsx"),
+      route("periodos", "routes/periods.tsx"),
     ]),
   ]),
 ] satisfies RouteConfig;
