@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, httpClient } from "~/shared/api/httpClient";
-import { parsePage } from "~/shared/api/pagination";
+import { fetchAllPages, parsePage } from "~/shared/api/pagination";
 
 /**
  * Risk engine (F11, functional design section 8). The backend computes the levels
@@ -30,6 +30,24 @@ const assessmentSchema = z.object({
   periodId: z.string(),
 });
 export type RiskAssessment = z.infer<typeof assessmentSchema>;
+
+/** A row of `GET /dashboard/students`: an active student with the overall level (`NO_DATA` when not assessed). */
+const studentRiskSchema = z.object({
+  beneficiaryId: z.string(),
+  studentName: z.string(),
+  iesName: z.string(),
+  programId: z.string(),
+  currentSemester: z.number().int(),
+  level: levelSchema,
+  /** Level of each dimension already assessed, `OVERALL` included. */
+  dimensions: z.record(z.string(), levelSchema),
+  trend: z.enum(["IMPROVING", "STABLE", "WORSENING"]).nullable(),
+});
+export type StudentRisk = z.infer<typeof studentRiskSchema>;
+
+/** An item of `GET /alerts`; only the fields the dashboard uses. */
+const alertSchema = z.object({ beneficiaryId: z.string(), alertType: z.string(), createdAt: z.string() });
+export type RiskAlert = z.infer<typeof alertSchema>;
 
 const currentSchema = z.object({ periodId: z.string(), assessments: z.array(assessmentSchema) });
 
@@ -76,6 +94,22 @@ const nullOn404 = async <T>(load: () => Promise<T>): Promise<T | null> => {
 };
 
 export const riskService = {
+  /** Overall level of every active student in a period, optionally of one IES or one level. */
+  listForPeriod(periodId: string, iesId?: string, signal?: AbortSignal, level?: ApiRiskLevel): Promise<StudentRisk[]> {
+    return fetchAllPages("/dashboard/students", studentRiskSchema, "el riesgo de los estudiantes", { periodId, iesId, level }, signal);
+  },
+
+  /** Every open alert of the user scope, oldest first. */
+  openAlerts(signal?: AbortSignal): Promise<RiskAlert[]> {
+    return fetchAllPages("/alerts", alertSchema, "las alertas", { status: "OPEN" }, signal);
+  },
+
+  /** One page of the active students of the user scope with the given overall level in a period. */
+  async pageByLevel(query: { periodId: string; level: ApiRiskLevel; page: number; limit: number }, signal?: AbortSignal) {
+    const params = new URLSearchParams({ periodId: query.periodId, level: query.level, page: String(query.page), limit: String(query.limit) });
+    return parsePage(studentRiskSchema, await httpClient.get<unknown>(`/dashboard/students?${params}`, { signal }), "el riesgo de los estudiantes");
+  },
+
   /** Latest level per dimension in a period; `null` when the engine has not assessed it yet. */
   async current(beneficiaryId: string, periodId: string, signal?: AbortSignal): Promise<RiskAssessment[] | null> {
     return nullOn404(async () => parse(

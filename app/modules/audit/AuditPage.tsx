@@ -5,7 +5,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Calendar, Eye, SlidersHorizontal } from "lucide-react";
+import { Calendar, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { useUsuario } from "~/features/auth/session";
 import { ROLE_LABELS } from "~/modules/users/constants/userLabels";
@@ -450,7 +450,7 @@ export function AuditPage() {
                       </p>
                     )}
                   </div>
-                  <Eye
+                  <ChevronRight
                     size={18}
                     className="mt-1 shrink-0 text-faint"
                     aria-hidden
@@ -463,18 +463,18 @@ export function AuditPage() {
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="w-[15%] px-3 py-3 lg:px-4">Fecha y hora</th>
-                    <th className="w-[19%] px-3 py-3 lg:px-4">
+                    <th className="w-[16%] px-3 py-3 lg:px-4">Fecha y hora</th>
+                    <th className="w-[21%] px-3 py-3 lg:px-4">
                       Entidad afectada
                     </th>
-                    <th className="w-[13%] px-3 py-3 lg:px-4">
+                    <th className="w-[15%] px-3 py-3 lg:px-4">
                       Tipo de entidad
                     </th>
                     <th className="w-[13%] px-3 py-3 lg:px-4">Acción</th>
-                    <th className="w-[13%] px-3 py-3 lg:px-4">Autor</th>
-                    <th className="w-[15%] px-3 py-3 lg:px-4">Rol</th>
-                    <th className="w-[12%] px-3 py-3 text-center lg:px-4">
-                      Detalle
+                    <th className="w-[14%] px-3 py-3 lg:px-4">Autor</th>
+                    <th className="w-[16%] px-3 py-3 lg:px-4">Rol</th>
+                    <th scope="col" className="w-[5%]">
+                      <span className="sr-only">Abrir registro</span>
                     </th>
                   </tr>
                 </thead>
@@ -482,13 +482,24 @@ export function AuditPage() {
                   {rows.map((entry) => (
                     <tr
                       key={entry.id}
-                      className="border-t border-line align-middle text-ink"
+                      onClick={() => setSelected(entry)}
+                      className="group cursor-pointer border-t border-line align-middle text-ink transition-colors hover:bg-surface-2"
                     >
                       <td className="px-3 py-3 text-[13px] text-muted lg:px-4">
                         {formatDate(entry.createdAt)}
                       </td>
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">
-                        {affectedEntity(entry, nameOf, loadedNames)}
+                        <button
+                          type="button"
+                          aria-label={`Abrir registro: ${affectedEntity(entry, nameOf, loadedNames)}, ${actionLabels[entry.action]}, ${formatDate(entry.createdAt)}`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelected(entry);
+                          }}
+                          className="min-h-10 rounded-[8px] text-left"
+                        >
+                          {affectedEntity(entry, nameOf, loadedNames)}
+                        </button>
                       </td>
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">
                         {entityType(entry, loadedNames)}
@@ -506,14 +517,12 @@ export function AuditPage() {
                           {roleLabel(entry.userRole)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-center lg:px-4">
-                        <button
-                          type="button"
-                          className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft"
-                          onClick={() => setSelected(entry)}
-                        >
-                          <Eye size={16} aria-hidden /> Ver
-                        </button>
+                      <td className="pr-3">
+                        <ChevronRight
+                          size={18}
+                          aria-hidden
+                          className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                        />
                       </td>
                     </tr>
                   ))}

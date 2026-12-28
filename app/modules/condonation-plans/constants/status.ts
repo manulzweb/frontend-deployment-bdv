@@ -15,6 +15,10 @@ export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
   NOT_COMPLETED: { label: "Incumplido", variant: "danger" },
 };
 
+/** Waiting for review, or approved and not evaluated yet: the student cannot have another plan meanwhile. */
+const ACTIVE_PLAN_STATUSES: readonly PlanStatus[] = ["IN_REVIEW", "APPROVED", "IN_PROGRESS", "REPORT_SUBMITTED"];
+export const isActivePlan = (plan: { status: PlanStatus }) => ACTIVE_PLAN_STATUSES.includes(plan.status);
+
 /** Outcome of the final evaluation (F9 step 8): COMPLETED is green, PARTIAL yellow, NOT_COMPLETED red. */
 export const TRAFFIC_LIGHT_LABELS: Record<TrafficLight, string> = { GREEN: "Verde", YELLOW: "Amarillo", RED: "Rojo" };
 

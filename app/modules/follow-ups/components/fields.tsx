@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { withDecimalComma } from "../utils/tracking";
 
 export const cardClassName = "rounded-xl border border-line bg-surface p-4";
 
@@ -25,6 +27,30 @@ export function FormField({ id, label, required, hint, error, children, classNam
       {error && <p id={`${id}-error`} className="field-error">{error}</p>}
     </div>
   );
+}
+
+/** Value of a decimal field with its dot turned into a comma as it is typed, keeping the caret in place. */
+export function decimalInput({ target }: ChangeEvent<HTMLInputElement>): string {
+  const value = withDecimalComma(target.value);
+  if (value !== target.value) {
+    const caret = target.selectionStart;
+    target.value = value;
+    target.setSelectionRange(caret, caret);
+  }
+  return value;
+}
+
+/** Panels stay mounted to keep what was typed: only the visible one shows its actions, in the modal footer. */
+export interface PanelActions {
+  active: boolean;
+  /** The fixed footer of the modal, outside the scroll. */
+  actionsSlot?: HTMLElement | null;
+}
+
+export function FooterActions({ active, actionsSlot, children }: PanelActions & { children: ReactNode }) {
+  if (!active) return null;
+  const actions = <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{children}</div>;
+  return actionsSlot ? createPortal(actions, actionsSlot) : actions;
 }
 
 /** Message under a form: the server's error, or a confirmation. */

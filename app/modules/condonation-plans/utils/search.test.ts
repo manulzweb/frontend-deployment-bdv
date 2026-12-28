@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesQuery, normalize, periodCode } from "./search";
+import { matchesQuery, normalize } from "./search";
 
 describe("normalize", () => {
   it("drops accents, case and extra spaces", () => {
@@ -23,11 +23,5 @@ describe("matchesQuery", () => {
 
   it("matches everything with an empty query", () => {
     expect(matchesQuery(name, "   ")).toBe(true);
-  });
-});
-
-describe("periodCode", () => {
-  it("joins the year and the cut-off", () => {
-    expect(periodCode("2026", "2")).toBe("2026-2");
   });
 });

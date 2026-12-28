@@ -13,9 +13,10 @@ import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Button } from "~/shared/ui/primitives";
 import { catalogOptions } from "../constants/catalog";
 import { PLAN_MODALITIES } from "../constants/status";
+import { useActivePlan } from "../hooks/useActivePlan";
 import { planService, type CatalogItem, type CondonationPlanDetail, type CreatePlanPayload } from "../services/planService";
 import { observationsPayload, observationsValue } from "../utils/observations";
-import { periodCode } from "../utils/search";
+import { periodYear, planPeriod } from "../utils/period";
 import { StudentCombobox } from "./StudentCombobox";
 
 const MAX_LONG_TEXT = 5000;
@@ -29,10 +30,10 @@ const MAX_MORE_ACTIVITIES = 19;
 interface MoreActivity { catalogItemId: string; hours: string; extraActivity: string }
 interface PlanFormValues {
   beneficiaryId: string;
-  year: string;
+  /** Set by the form, never typed: the period in progress, or the one of the plan being corrected. */
+  periodId: string;
   modality: string;
   catalogItemId: string;
-  period: string;
   extraActivity: string;
   startDate: string;
   endDate: string;
@@ -52,16 +53,13 @@ interface Options { periods: AcademicPeriod[]; students: Student[]; catalog: Cat
 const emptyActivity: MoreActivity = { catalogItemId: "", hours: "", extraActivity: "" };
 
 /** The form filled with a saved plan: the first activity is the main one, the rest are additional. */
-function valuesOf({ plan }: EditedPlan, periods: AcademicPeriod[]): PlanFormValues {
-  const year = String(plan.year);
-  const code = periods.find((period) => period.id === plan.periodId)?.code.trim() ?? "";
+function valuesOf({ plan }: EditedPlan): PlanFormValues {
   const [main, ...more] = plan.activities;
   return {
     beneficiaryId: plan.beneficiaryId,
-    year,
+    periodId: plan.periodId,
     modality: plan.modality,
     catalogItemId: main?.catalogItemId ?? "",
-    period: code.startsWith(`${year}-`) ? code.slice(year.length + 1) : "",
     extraActivity: main?.description ?? "",
     startDate: plan.startDate.slice(0, 10),
     endDate: plan.endDate.slice(0, 10),
@@ -75,11 +73,7 @@ function valuesOf({ plan }: EditedPlan, periods: AcademicPeriod[]): PlanFormValu
 const wholeHours = (value: string) => (/^\d+$/.test(value) ? Number(value) : 0);
 const moreHours = (activities: MoreActivity[]) => activities.reduce((sum, a) => sum + wholeHours(a.hours), 0);
 
-/** "Semestre" is the period: the year and the semester form its code ("2026" + "1" → "2026-1"). */
-const periodOf = (periods: AcademicPeriod[], year: string, period: string) =>
-  period ? periods.find((candidate) => candidate.code.trim() === periodCode(year, period)) : undefined;
-
-function buildSchema({ periods, catalog }: Options) {
+function buildSchema({ catalog }: Options) {
   const isOther = (id: string) => catalog.some((item) => item.id === id && item.isOther);
   const otherNeedsText = Yup.string().trim().max(MAX_EXTRA_ACTIVITY, `Máximo ${MAX_EXTRA_ACTIVITY} caracteres.`)
     .test("other", "Describe la actividad.", function (v) { return !isOther(this.parent.catalogItemId) || !!v?.trim(); });
@@ -87,12 +81,7 @@ function buildSchema({ periods, catalog }: Options) {
     beneficiaryId: Yup.string().required("Selecciona el estudiante de la lista."),
     modality: Yup.string().required("Selecciona la modalidad."),
     catalogItemId: Yup.string().required("Selecciona la actividad."),
-    period: Yup.string().required("Indica el semestre.")
-      .matches(/^[1-9]\d*$/, "Escribe un número entero mayor que cero.")
-      .test("period", "", function (v) {
-        if (!v || periodOf(periods, this.parent.year, v)) return true;
-        return this.createError({ message: `No hay un periodo ${periodCode(this.parent.year, v)} registrado.` });
-      }),
+    periodId: Yup.string().required("No hay un periodo vigente."),
     extraActivity: otherNeedsText,
     startDate: Yup.string().required("Selecciona la fecha de inicio."),
     endDate: Yup.string().required("Selecciona la fecha de fin.")
@@ -113,18 +102,18 @@ function buildSchema({ periods, catalog }: Options) {
 
 /**
  * "Duración" is the plan total: the additional activities take their hours and the main one
- * keeps the rest. "Semestre" is sent as the period id. A correction passes the saved observations,
+ * keeps the rest. A correction passes the saved observations,
  * so that clearing them reaches the backend.
  */
-function toPayload(values: PlanFormValues, periods: AcademicPeriod[], savedObservations?: string | null): CreatePlanPayload {
+function toPayload(values: PlanFormValues, year: number, savedObservations?: string | null): CreatePlanPayload {
   const total = Number(values.durationHours);
   const activity = (catalogItemId: string, committedHours: number, extra: string) =>
     ({ catalogItemId, committedHours, ...(extra.trim() && { description: extra.trim() }) });
   return {
     beneficiaryId: values.beneficiaryId,
-    periodId: periodOf(periods, values.year, values.period)!.id,
+    periodId: values.periodId,
     modality: values.modality,
-    year: Number(values.year),
+    year,
     ...observationsPayload(values.observations, savedObservations),
     durationValue: total,
     durationUnit: "HOURS",
@@ -138,12 +127,14 @@ function toPayload(values: PlanFormValues, periods: AcademicPeriod[], savedObser
 }
 
 /** Label, control and the description or the error below it, as in the other panel forms. */
-function Field({ name, label, required, hint, className = "", children }: {
+function Field({ name, label, required, hint, problem, className = "", children }: {
   name: string; label: string; required?: boolean; hint?: string; className?: string;
+  /** An error found outside the form validation: shown at once, without waiting for the field to be touched. */
+  problem?: string;
   children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
 }) {
   const [, meta] = useField(name);
-  const error = meta.touched && typeof meta.error === "string" ? meta.error : "";
+  const error = problem || (meta.touched && typeof meta.error === "string" ? meta.error : "");
   const id = `plan-${name.replace(/\W/g, "-")}`;
   const note = error || hint;
   return (
@@ -157,25 +148,24 @@ function Field({ name, label, required, hint, className = "", children }: {
 
 /**
  * Inline styles: the panel's global `.page input` rules are unlayered and win over Tailwind
- * utilities, so widths and the disabled look would not apply as classes.
+ * utilities, so the disabled look would not apply as classes.
  */
-function inputStyle(disabled: boolean | undefined, maxWidth: string | undefined): React.CSSProperties {
+function inputStyle(disabled: boolean | undefined): React.CSSProperties {
   return {
-    ...(maxWidth && { maxWidth }),
     ...(disabled && { backgroundColor: "var(--surface-2)", color: "var(--muted)", cursor: "not-allowed", opacity: 0.6 }),
   };
 }
 
-function Input({ name, maxWidth, ...rest }: { name: string; maxWidth?: string } & Omit<React.ComponentProps<"input">, "name">) {
+function Input({ name, ...rest }: { name: string } & Omit<React.ComponentProps<"input">, "name">) {
   const [field] = useField<string>(name);
-  return <input {...field} {...rest} className="input min-w-0" style={inputStyle(rest.disabled, maxWidth)} />;
+  return <input {...field} {...rest} className="input min-w-0" style={inputStyle(rest.disabled)} />;
 }
 
 /** Positive whole numbers only: signs, decimals and leading zeros are dropped as they are typed. */
-function WholeNumberInput({ name, maxWidth, ...rest }: { name: string; maxWidth?: string } & Omit<React.ComponentProps<"input">, "name" | "onChange">) {
+function WholeNumberInput({ name, ...rest }: { name: string } & Omit<React.ComponentProps<"input">, "name" | "onChange">) {
   const [field, , helpers] = useField<string>(name);
   return (
-    <input {...field} {...rest} inputMode="numeric" autoComplete="off" className="input min-w-0" style={inputStyle(rest.disabled, maxWidth)}
+    <input {...field} {...rest} inputMode="numeric" autoComplete="off" className="input min-w-0" style={inputStyle(rest.disabled)}
       onChange={(event) => void helpers.setValue(event.target.value.replace(/\D/g, "").replace(/^0+/, ""))} />
   );
 }
@@ -185,7 +175,7 @@ function Select({ name, children, ...rest }: { name: string; children: ReactNode
   return <select {...field} {...rest} className="input min-w-0">{children}</select>;
 }
 
-/** Catalog picker; leaving "Otra" clears and locks its "actividad extra" field. */
+/** Catalog picker; leaving "Otra" clears its description, which is only shown for "Otra". */
 function ActivitySelect({ name, extraName, catalog, ...rest }: { name: string; extraName: string; catalog: CatalogItem[] } & Omit<React.ComponentProps<"select">, "name">) {
   const [field, , helpers] = useField<string>(name);
   const [, , extra] = useField<string>(extraName);
@@ -207,7 +197,10 @@ function TextArea({ name, ...rest }: { name: string } & Omit<React.ComponentProp
   return <textarea {...field} {...rest} className="input min-h-28 min-w-0 resize-y py-3" maxLength={MAX_LONG_TEXT} />;
 }
 
-const OTHER_HINT = 'Se habilita al elegir "Otra": escribe cuál es la actividad.';
+/** A value the system sets: shown like the other fields, but nobody can type in it. */
+function FixedValue({ value, ...rest }: { value: string } & Omit<React.ComponentProps<"input">, "value">) {
+  return <input {...rest} value={value} disabled readOnly className="input min-w-0" style={inputStyle(true)} />;
+}
 
 /**
  * "Nuevo plan de condonación": creates a DRAFT plan for a beneficiary (operator) or for oneself
@@ -223,6 +216,9 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
   // The beneficiary is fixed for a student and for a correction: no list to choose from.
   const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : ownStudent;
   const ownId = fixedStudent?.id;
+  // Only for new plans: a correction is about the plan the student already has.
+  const [chosenId, setChosenId] = useState(ownStudent?.id ?? "");
+  const { checking, hasActivePlan } = useActivePlan(editing ? "" : chosenId);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -248,8 +244,13 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
   }, [iesId, ownId]);
 
   const schema = useMemo(() => (options ? buildSchema(options) : undefined), [options]);
-  const initialValues: PlanFormValues = editing && options ? valuesOf(editing, options.periods) : {
-    beneficiaryId: ownStudent?.id ?? "", year: String(new Date().getFullYear()), modality: "", catalogItemId: "", period: "",
+  // A correction keeps its own period; a new plan always goes to the one in progress.
+  const period = !options ? undefined
+    : editing ? options.periods.find((item) => item.id === editing.plan.periodId) : planPeriod(options.periods);
+  const year = editing ? editing.plan.year : period ? periodYear(period) : new Date().getFullYear();
+  const blocked = !!options && !editing && !period;
+  const initialValues: PlanFormValues = editing ? valuesOf(editing) : {
+    beneficiaryId: ownStudent?.id ?? "", periodId: period?.id ?? "", modality: "", catalogItemId: "",
     extraActivity: "", startDate: "", endDate: "", durationHours: "", moreActivities: [], observations: "",
   };
 
@@ -265,7 +266,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
           onSubmit={(values, helpers) => submitOnce(async () => {
             setBusy(true);
             try {
-              const { beneficiaryId, ...content } = toPayload(values, options.periods, editing?.plan.observations);
+              const { beneficiaryId, ...content } = toPayload(values, year, editing?.plan.observations);
               if (editing) {
                 const updated = await planService.update(editing.plan.id, content);
                 toast.success("Plan de condonación corregido");
@@ -284,66 +285,64 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
           })}>
           {({ values, errors, touched, isSubmitting, setFieldValue, setFieldTouched }) => {
             const isOther = (id: string) => options.catalog.some((item) => item.id === id && item.isOther);
-            const selectedPeriod = periodOf(options.periods, values.year, values.period);
             const extraHours = moreHours(values.moreActivities);
             const mainHours = Math.max(wholeHours(values.durationHours) - extraHours, 0);
             return (
               <Form noValidate className="flex min-h-0 flex-1 flex-col">
                 {/* Only the fields scroll: the title bar and the footer stay in place. */}
-                <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-5 pb-6">
-                  {/* The order of the approved sketch. Each column stacks on its own, so a long
-                      description or an error on one side leaves no gap on the other. */}
-                  <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,1fr)_17rem]">
-                    <div className="grid content-start gap-5">
-                      <Field name="beneficiaryId" label="Estudiante" required
-                        hint={editing ? "El estudiante de un plan no cambia." : ownStudent ? "El plan queda a tu nombre." : "Escribe parte del nombre o del documento y elige al estudiante de la lista."}>
-                        {(props) => fixedStudent ? (
-                          <input id={props.id} aria-describedby={props["aria-describedby"]} value={fixedStudent.name} disabled readOnly
-                            className="input min-w-0" style={inputStyle(true, undefined)} />
-                        ) : (
-                          <StudentCombobox id={props.id} students={options.students} value={values.beneficiaryId}
-                            invalid={!!(touched.beneficiaryId && errors.beneficiaryId)} describedBy={props["aria-describedby"]}
-                            onChange={(id) => void setFieldValue("beneficiaryId", id)}
-                            onBlur={() => void setFieldTouched("beneficiaryId", true)} />
-                        )}
-                      </Field>
-                      <Field name="modality" label="Modalidad" required hint="Línea del programa en la que se enmarca el plan.">
-                        {(props) => (
-                          <Select name="modality" {...props}>
-                            <option value="">Selecciona la modalidad</option>
-                            {PLAN_MODALITIES.map((modality) => <option key={modality} value={modality}>{modality}</option>)}
-                          </Select>
-                        )}
-                      </Field>
-                      <Field name="catalogItemId" label="Descripción de actividades" required>
-                        {(props) => <ActivitySelect name="catalogItemId" extraName="extraActivity" catalog={options.catalog} {...props} />}
-                      </Field>
-                      <Field name="extraActivity" label="Actividad extra o adicional" required={isOther(values.catalogItemId)} hint={OTHER_HINT}>
-                        {(props) => <Input name="extraActivity" disabled={!isOther(values.catalogItemId)} maxLength={MAX_EXTRA_ACTIVITY} {...props} />}
-                      </Field>
-                      <Field name="durationHours" label="Duración (horas)" required
-                        hint={values.moreActivities.length === 0
-                          ? `Total de horas del plan; mínimo ${MIN_HOURS}.`
-                          : `Total de horas del plan; mínimo ${MIN_HOURS}. Actividad principal: ${mainHours} h · adicionales: ${extraHours} h.`}>
-                        {(props) => <WholeNumberInput name="durationHours" maxLength={4} placeholder={`Mín. ${MIN_HOURS}`} maxWidth="12rem" {...props} />}
-                      </Field>
-                    </div>
+                <div className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto overscroll-contain px-6 py-6">
+                  {blocked && (
+                    <p role="alert" className="rounded-[10px] border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+                      No hay un periodo académico abierto ni próximo. La Secretaría debe abrir uno para poder crear planes.
+                    </p>
+                  )}
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-4">
+                    <Field name="year" label="Año">
+                      {(props) => <FixedValue value={String(year)} {...props} />}
+                    </Field>
+                    <Field name="periodId" label="Periodo">
+                      {(props) => <FixedValue value={period?.code ?? "—"} {...props} />}
+                    </Field>
+                    <Field name="startDate" label="Fecha inicio" required className="max-sm:col-span-2">
+                      {(props) => <Input name="startDate" type="date" {...props} />}
+                    </Field>
+                    <Field name="endDate" label="Fecha fin" required className="max-sm:col-span-2">
+                      {(props) => <Input name="endDate" type="date" min={values.startDate || undefined} {...props} />}
+                    </Field>
+                  </div>
 
-                    <div className="grid content-start gap-5">
-                      <Field name="year" label="Año" hint={editing ? "Año del plan." : "Año en curso."}>
-                        {(props) => <Input name="year" disabled maxWidth="8rem" {...props} />}
+                  <div className="grid gap-x-6 gap-y-7 md:grid-cols-2">
+                    <Field name="beneficiaryId" label="Estudiante" required
+                      problem={hasActivePlan ? "El estudiante ya tiene un plan de condonación en ejecución o pendiente por revisión." : undefined}>
+                      {(props) => fixedStudent ? (
+                        <FixedValue value={fixedStudent.name} {...props} />
+                      ) : (
+                        <StudentCombobox id={props.id} students={options.students} value={values.beneficiaryId}
+                          invalid={hasActivePlan || !!(touched.beneficiaryId && errors.beneficiaryId)} describedBy={props["aria-describedby"]}
+                          onChange={(id) => { setChosenId(id); void setFieldValue("beneficiaryId", id); }}
+                          onBlur={() => void setFieldTouched("beneficiaryId", true)} />
+                      )}
+                    </Field>
+                    <Field name="modality" label="Modalidad" required>
+                      {(props) => (
+                        <Select name="modality" {...props}>
+                          <option value="">Selecciona la modalidad</option>
+                          {PLAN_MODALITIES.map((modality) => <option key={modality} value={modality}>{modality}</option>)}
+                        </Select>
+                      )}
+                    </Field>
+                    <Field name="catalogItemId" label="Actividad" required>
+                      {(props) => <ActivitySelect name="catalogItemId" extraName="extraActivity" catalog={options.catalog} {...props} />}
+                    </Field>
+                    <Field name="durationHours" label="Duración (horas)" required
+                      hint={values.moreActivities.length > 0 ? `Actividad principal: ${mainHours} h · adicionales: ${extraHours} h.` : undefined}>
+                      {(props) => <WholeNumberInput name="durationHours" maxLength={4} placeholder={`Mín. ${MIN_HOURS}`} {...props} />}
+                    </Field>
+                    {isOther(values.catalogItemId) && (
+                      <Field name="extraActivity" label="¿Cuál actividad?" required className="md:col-span-2">
+                        {(props) => <Input name="extraActivity" maxLength={MAX_EXTRA_ACTIVITY} {...props} />}
                       </Field>
-                      <Field name="period" label="Semestre" required
-                        hint={selectedPeriod ? `Periodo ${selectedPeriod.code}.` : `Con el año forma el periodo, por ejemplo ${periodCode(values.year, 1)}.`}>
-                        {(props) => <WholeNumberInput name="period" maxLength={2} maxWidth="8rem" {...props} />}
-                      </Field>
-                      <Field name="startDate" label="Fecha de inicio" required hint="Día en que empiezan las actividades.">
-                        {(props) => <Input name="startDate" type="date" {...props} />}
-                      </Field>
-                      <Field name="endDate" label="Fecha de fin" required hint="Día en que terminan las actividades.">
-                        {(props) => <Input name="endDate" type="date" min={values.startDate || undefined} {...props} />}
-                      </Field>
-                    </div>
+                    )}
                   </div>
 
                   <FieldArray name="moreActivities">{({ push, remove }) => (
@@ -351,7 +350,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
                           <h3 id="plan-more-title" className="text-[15px] font-semibold text-ink">Actividades adicionales</h3>
-                          <p className="text-[13px] text-muted">Opcional. Sus horas se descuentan de la duración total del plan.</p>
+                          <p className="text-[13px] text-muted">Sus horas se descuentan de la duración total.</p>
                         </div>
                         <Button variant="secondary" disabled={values.moreActivities.length >= MAX_MORE_ACTIVITIES}
                           onClick={() => push({ ...emptyActivity })}>
@@ -362,34 +361,35 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
                         const base = `moreActivities.${index}`;
                         const other = isOther(activity.catalogItemId);
                         return (
-                          <div key={index} className="grid items-start gap-3 border-t border-line pt-4 md:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_auto]">
+                          <div key={index} className="grid items-start gap-3 border-t border-line pt-4 md:grid-cols-[minmax(0,1fr)_7rem_auto]">
                             <Field name={`${base}.catalogItemId`} label={`Actividad ${index + 2}`} required>
                               {(props) => <ActivitySelect name={`${base}.catalogItemId`} extraName={`${base}.extraActivity`} catalog={options.catalog} {...props} />}
                             </Field>
                             <Field name={`${base}.hours`} label="Horas" required>
                               {(props) => <WholeNumberInput name={`${base}.hours`} maxLength={4} {...props} />}
                             </Field>
-                            <Field name={`${base}.extraActivity`} label="Actividad extra o adicional" required={other} hint={other ? undefined : OTHER_HINT}>
-                              {(props) => <Input name={`${base}.extraActivity`} disabled={!other} maxLength={MAX_EXTRA_ACTIVITY} {...props} />}
-                            </Field>
                             <Button variant="ghost" className="text-danger md:mt-7" aria-label={`Quitar actividad ${index + 2}`} onClick={() => remove(index)}>
                               <Trash2 size={16} aria-hidden />
                             </Button>
+                            {other && (
+                              <Field name={`${base}.extraActivity`} label="¿Cuál actividad?" required className="md:col-span-3">
+                                {(props) => <Input name={`${base}.extraActivity`} maxLength={MAX_EXTRA_ACTIVITY} {...props} />}
+                              </Field>
+                            )}
                           </div>
                         );
                       })}
                     </section>
                   )}</FieldArray>
 
-                  <Field name="observations" label="Observaciones"
-                    hint="Opcional. Describe brevemente qué busca el plan y cómo aportan las actividades a la modalidad elegida.">
+                  <Field name="observations" label="Observaciones">
                     {(props) => <TextArea name="observations" {...props} />}
                   </Field>
                 </div>
 
                 <div className="modal-footer shrink-0">
                   <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
-                  <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Guardar"}</Button>
+                  <Button type="submit" disabled={isSubmitting || blocked || checking || hasActivePlan}>{isSubmitting ? "Guardando…" : "Guardar"}</Button>
                 </div>
               </Form>
             );

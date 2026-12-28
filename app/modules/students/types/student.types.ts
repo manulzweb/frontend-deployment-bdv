@@ -3,6 +3,9 @@
  * (`/beneficiaries`); field names follow its response contract.
  */
 
+import type { PlanStatus } from "~/modules/condonation-plans/services/planService";
+import type { AcademicStatus } from "~/modules/follow-ups/services/trackingRecordService";
+import type { ApiRiskLevel } from "~/modules/risk/services/riskService";
 import type { STATUS_CAUSES, STUDENT_STATUSES } from "../constants/status";
 
 export type StudentStatus = typeof STUDENT_STATUSES[number];
@@ -95,4 +98,10 @@ export interface StudentDirectoryFilters {
   programId: string;
   status: StudentStatus | "";
   cohortYear: string;
+  /** Overall risk in the current period; only in the follow-up view. */
+  riskLevel: ApiRiskLevel | "";
+  /** Academic status in the current period, or `NONE` without a tracking record; only in the follow-up view. */
+  academicStatus: AcademicStatus | "NONE" | "";
+  /** Condonation plan of the current period, or `NONE` without a plan; only in the follow-up view. */
+  planStatus: PlanStatus | "NONE" | "";
 }

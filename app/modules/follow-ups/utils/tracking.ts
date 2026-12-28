@@ -17,6 +17,9 @@ export function parseDecimal(value: string): number | null {
   return Number(normalized);
 }
 
+/** Decimals are always shown with a comma: a typed or pasted dot becomes one. */
+export const withDecimalComma = (value: string) => value.replace(/\./g, ",");
+
 /** Formats a grade with the model's decimals and a comma: 3.25 → "3,25". */
 export function formatGrade(value: number, decimals: number): string {
   return value.toLocaleString("es-CO", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -137,6 +140,12 @@ export function cutoffFormValues(cutoff: CutoffGrade | undefined): CutoffFormVal
     notes: cutoff?.notes ?? "",
     correctionReason: "",
   };
+}
+
+/** Whether the grade itself changed; the correction reason alone is not a change. */
+export function cutoffChanged(values: CutoffFormValues, cutoff: CutoffGrade | undefined): boolean {
+  const saved = cutoffFormValues(cutoff);
+  return (Object.keys(saved) as Array<keyof CutoffFormValues>).some((key) => key !== "correctionReason" && values[key] !== saved[key]);
 }
 
 export type CutoffFormErrors = Partial<Record<keyof CutoffFormValues, string>>;

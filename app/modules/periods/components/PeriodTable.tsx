@@ -1,4 +1,4 @@
-import { ChevronRight, Eye } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { AcademicPeriod } from "../types/period.types";
 import { formatDisplayDate as date } from "../utils/date";
 import { PeriodStatusBadge } from "./PeriodStatusBadge";
@@ -25,18 +25,20 @@ export function PeriodTable({ periods, select }: {
       <table className="tnum w-full text-left [&_td]:px-3 [&_th]:px-3 [&_th]:py-4">
         <caption className="sr-only">Calendario de periodos académicos</caption>
         <thead className="bg-surface-2 text-sm text-muted"><tr>
-          {["Periodo","Estado","Inicio","Fin","Plazo de notas","Detalle"].map(label => <th key={label} scope="col" className={label === "Detalle" ? "text-center" : undefined}>{label}</th>)}
+          {["Periodo","Estado","Inicio","Fin","Plazo de notas"].map(label => <th key={label} scope="col">{label}</th>)}
+          <th scope="col" className="w-14"><span className="sr-only">Abrir periodo</span></th>
         </tr></thead>
-        <tbody>{periods.map(p => <tr key={p.id} className="border-t border-line hover:bg-surface-2">
-          <th scope="row" className="max-w-48 break-all">{p.code}</th>
+        <tbody>{periods.map(p => <tr key={p.id} onClick={() => select(p.id)}
+          className="group cursor-pointer border-t border-line transition-colors hover:bg-surface-2">
+          <th scope="row" className="max-w-48 break-all">
+            <button type="button" aria-label={`Abrir periodo ${p.code}`}
+              onClick={(event) => { event.stopPropagation(); select(p.id); }} className="rounded-[8px] text-left">
+              {p.code}
+            </button>
+          </th>
           <td><PeriodStatusBadge status={p.status} /></td>
           <td>{date(p.startDate)}</td><td>{date(p.endDate)}</td><td>{date(p.gradeDeadline)}</td>
-          <td className="text-center">
-            <button type="button" aria-label={`Ver periodo ${p.code}`} onClick={() => select(p.id)}
-              className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
-              <Eye size={16} aria-hidden /> Ver
-            </button>
-          </td>
+          <td><ChevronRight size={18} aria-hidden className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" /></td>
         </tr>)}</tbody>
       </table>
     </div>

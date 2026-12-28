@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Permiso } from "~/features/auth/schemas";
 import { useUsuario } from "~/features/auth/session";
@@ -12,6 +12,7 @@ import { currentPeriod, loadPeriods, notifyDataChanged } from "~/shell/data";
 import { TRACKING_STATUS_BADGES } from "../constants/tracking";
 import { trackingRecordService, type TrackingRecord, type TrackingWarning } from "../services/trackingRecordService";
 import { bogotaDay, formatGrade, modelTypeLabel, warningText } from "../utils/tracking";
+import { hasCorrection, markCorrection } from "../utils/corrections";
 import { ClosurePanel } from "./ClosurePanel";
 import { CutoffsPanel } from "./CutoffsPanel";
 import { FormMessage, WarningList, cardClassName, errorText } from "./fields";
@@ -69,8 +70,13 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
   const [tab, setTab] = useState<Tab>("academic");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [opening, setOpening] = useState(false);
-  // The fixed footer of the modal, next to the title bar's level: the grade form puts its actions there.
+  // The fixed footer of the modal, always visible: the panel of the open tab puts its actions there.
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
+  const [unsaved, setUnsaved] = useState<Record<string, boolean>>({});
+  const reportUnsaved = useCallback((key: string, value: boolean) => {
+    setUnsaved((current) => (Boolean(current[key]) === value ? current : { ...current, [key]: value }));
+  }, []);
+  const [corrected, setCorrected] = useState(false);
   const once = useSingleSubmission();
 
   useEffect(() => {
@@ -97,7 +103,11 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
     const controller = new AbortController();
     setLoad({ status: "loading" });
     trackingRecordService.findForBeneficiary(beneficiaryId, periodId, controller.signal).then(
-      (record) => { if (!controller.signal.aborted) setLoad(record ? { status: "ready", record } : { status: "missing" }); },
+      (record) => {
+        if (controller.signal.aborted) return;
+        setCorrected(record !== null && hasCorrection(record.id));
+        setLoad(record ? { status: "ready", record } : { status: "missing" });
+      },
       (error: unknown) => {
         if (!controller.signal.aborted) setLoad({ status: "error", message: errorText(error, "No se pudo cargar la ficha de seguimiento.") });
       },
@@ -113,6 +123,19 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
     setWarnings(found.map((warning) => warningText(warning, next.gradingModel.decimals)));
     notifyDataChanged();
     onChanged?.();
+  };
+
+  const saved = (next: TrackingRecord, found: TrackingWarning[]) => {
+    if (next.status === "CORRECTION_PENDING") {
+      markCorrection(next.id, true);
+      setCorrected(true);
+    }
+    replace(next, found);
+  };
+  const statusChanged = (next: TrackingRecord) => {
+    markCorrection(next.id, false);
+    setCorrected(false);
+    replace(next);
   };
 
   const openRecord = () => once(async () => {
@@ -140,7 +163,7 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
       fixedHeader
       fixedHeight
       bodyClassName="flex min-h-0 flex-1 flex-col bg-surface sm:rounded-b-panel"
-      footer={section === "academic" && load.status === "ready" && tab === "academic"
+      footer={section === "academic" && load.status === "ready"
         ? <div ref={setActionsSlot} className="modal-footer-slot w-full" />
         : undefined}
     >
@@ -223,7 +246,7 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
                   type="button"
                   role="tab"
                   aria-selected={tab === item}
-                  aria-controls="tracking-panel"
+                  aria-controls={`tracking-panel-${item}`}
                   onClick={() => { setTab(item); setWarnings([]); }}
                   className={`min-h-11 rounded-lg border px-3 py-2 text-sm motion-safe:transition-colors ${tab === item ? "border-primary bg-primary font-bold text-on-primary" : "border-line bg-surface text-ink hover:bg-canvas"}`}
                 >
@@ -232,11 +255,18 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
               ))}
             </div>
             <WarningList warnings={warnings} />
-            <div id="tracking-panel" role="tabpanel" aria-labelledby={`tracking-tab-${tab}`}>
-              {tab === "academic" && <CutoffsPanel record={load.record} period={bounds} canRecord={canRecord} onRecord={replace} actionsSlot={actionsSlot} />}
-              {tab === "period" && <PeriodDataPanel restricted={me?.rol === "SUPERVISOR"} key={load.record.updatedAt} record={load.record} canRecord={canRecord} onRecord={replace} />}
-              {tab === "summary" && <ClosurePanel record={load.record} canRecord={canRecord} canReview={canReview} onRecord={(next) => replace(next)} />}
-            </div>
+            {/* The three stay mounted, so switching tabs keeps what was typed and not saved yet. */}
+            {tabs.map((item) => {
+              const actions = { active: tab === item, actionsSlot };
+              return (
+                <div key={`${load.record.id}:${item}`} id={`tracking-panel-${item}`} role="tabpanel" aria-labelledby={`tracking-tab-${item}`} hidden={tab !== item}>
+                  {item === "academic" && <CutoffsPanel {...actions} record={load.record} period={bounds} canRecord={canRecord} onRecord={saved} onUnsaved={reportUnsaved} />}
+                  {item === "period" && <PeriodDataPanel {...actions} restricted={me?.rol === "SUPERVISOR"} record={load.record} canRecord={canRecord} onRecord={saved} onUnsaved={reportUnsaved} />}
+                  {item === "summary" && <ClosurePanel {...actions} record={load.record} canRecord={canRecord} canReview={canReview} onRecord={statusChanged}
+                    unsaved={Object.values(unsaved).some(Boolean)} corrected={corrected} />}
+                </div>
+              );
+            })}
           </>
         )}
       </div>
