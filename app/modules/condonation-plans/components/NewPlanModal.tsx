@@ -42,9 +42,6 @@ interface PlanFormValues {
   observations: string;
 }
 
-/** The student who signs in creates the plan for themselves; the operator picks one. */
-export interface OwnStudent { id: string; name: string }
-
 /** The plan to correct and the name of its beneficiary, who never changes. */
 export interface EditedPlan { plan: CondonationPlanDetail; studentName: string }
 
@@ -203,28 +200,27 @@ function FixedValue({ value, ...rest }: { value: string } & Omit<React.Component
 }
 
 /**
- * "Nuevo plan de condonación": creates a DRAFT plan for a beneficiary (operator) or for oneself
- * (student). With `editing` it corrects a DRAFT or REJECTED plan instead ("Corregir plan").
+ * "Nuevo plan de condonación": the operator creates a DRAFT plan for a beneficiary. With `editing`
+ * it corrects a DRAFT or REJECTED plan instead ("Corregir plan").
  */
-export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
-  iesId: string; ownStudent?: OwnStudent; editing?: EditedPlan; onClose: () => void; onSaved: (plan?: CondonationPlanDetail) => void;
+export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
+  iesId: string; editing?: EditedPlan; onClose: () => void; onSaved: (plan?: CondonationPlanDetail) => void;
 }) {
   const submitOnce = useSingleSubmission();
   const [options, setOptions] = useState<Options | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
-  // The beneficiary is fixed for a student and for a correction: no list to choose from.
-  const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : ownStudent;
+  // The beneficiary is fixed for a correction: no list to choose from.
+  const fixedStudent = editing ? { id: editing.plan.beneficiaryId, name: editing.studentName } : undefined;
   const ownId = fixedStudent?.id;
   // Only for new plans: a correction is about the plan the student already has.
-  const [chosenId, setChosenId] = useState(ownStudent?.id ?? "");
+  const [chosenId, setChosenId] = useState("");
   const { checking, hasActivePlan } = useActivePlan(editing ? "" : chosenId);
 
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([
       periodService.getAll(),
-      // A student cannot list beneficiaries, and only needs themselves.
       ownId ? Promise.resolve([]) : studentService.listAll({ iesId: iesId || undefined }, controller.signal),
       planService.catalog(controller.signal),
     ]).then(
@@ -250,7 +246,7 @@ export function NewPlanModal({ iesId, ownStudent, editing, onClose, onSaved }: {
   const year = editing ? editing.plan.year : period ? periodYear(period) : new Date().getFullYear();
   const blocked = !!options && !editing && !period;
   const initialValues: PlanFormValues = editing ? valuesOf(editing) : {
-    beneficiaryId: ownStudent?.id ?? "", periodId: period?.id ?? "", modality: "", catalogItemId: "",
+    beneficiaryId: "", periodId: period?.id ?? "", modality: "", catalogItemId: "",
     extraActivity: "", startDate: "", endDate: "", durationHours: "", moreActivities: [], observations: "",
   };
 

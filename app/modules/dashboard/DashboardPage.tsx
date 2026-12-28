@@ -1,5 +1,6 @@
 import { SemesterCard } from "./SemesterCard";
 import { HighRiskModal } from "./HighRiskModal";
+import { StudentDashboardPage } from "./StudentDashboardPage";
 import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -72,6 +73,12 @@ function ListRowLink({ to, icon, title, detail, trailing }: { to: string; icon: 
 }
 
 export function DashboardPage() {
+  const usuario = useUsuario();
+  if (usuario?.rol === "ESTUDIANTE") return <StudentDashboardPage />;
+  return <StaffDashboardPage />;
+}
+
+function StaffDashboardPage() {
   const usuario = useUsuario();
   const navigate = useNavigate();
   const { nameOf } = useInstitutions();

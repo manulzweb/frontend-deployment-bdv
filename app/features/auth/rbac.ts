@@ -40,12 +40,12 @@ export interface ItemNavegacion {
   end?: boolean;
 }
 
-// Only sections with a real screen. The backend already exposes
-// self-reports and alerts, but they have no screen yet.
+// Only sections with a real screen. Alerts have no screen yet.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
+  { label: "Autorreporte", icon: "self-report", to: "/autorreporte" },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
   { label: "Reportes", icon: "reports", to: "/reportes" },
   { label: "Cierre de fichas", icon: "closures", to: "/cierres" },
@@ -62,7 +62,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
   if (!usuario || destino.includes("\\") || destino.startsWith("//")) return false;
-  if (usuario.rol === "ESTUDIANTE" && !["/", "/ayuda", "/plan-condonacion"].some(path => matchPath(path, destino))) return false;
+  if (usuario.rol === "ESTUDIANTE" && !["/", "/ayuda", "/plan-condonacion", "/autorreporte"].some(path => matchPath(path, destino))) return false;
   if (matchPath("/configuracion/riesgo", destino)) {
     return usuario.rol === "ADMIN" && usuario.alcance.tipo === "GLOBAL" && usuario.permisos.includes("ies:configurar");
   }
@@ -72,6 +72,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   const studentAccess = usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar";
   const required: Record<string, Permiso> = {
     "/estudiantes": studentAccess,
+    "/autorreporte": "autorreporte:diligenciar",
     "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",

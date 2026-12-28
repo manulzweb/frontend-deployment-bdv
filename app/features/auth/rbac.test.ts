@@ -14,7 +14,7 @@ const estudiante = usuarioSchema.parse(meEstudiante);
 describe("menú sin permisos", () => {
   it("muestra todas las secciones, cada una con una ruta del panel o deshabilitada", () => {
     const rutas = [...NAVEGACION, ...NAVEGACION_ADMIN].flatMap((item) => (item.to ? [item.to] : []));
-    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periodos", "/usuarios", "/bitacora"]);
+    expect(rutas).toEqual(["/", "/estudiantes", "/beneficiarios", "/autorreporte", "/plan-condonacion", "/reportes", "/cierres", "/instituciones", "/modelos", "/periodos", "/usuarios", "/bitacora"]);
   });
 });
 
@@ -99,6 +99,14 @@ describe("protección de rutas por perfil", () => {
     for (const path of ["/estudiantes", "/beneficiarios"]) {
       expect(puedeNavegar({ ...operador, permisos: [] }, path)).toBe(false);
       expect(puedeNavegar({ ...operador, permisos: ["estudiantes:gestionar"] }, path)).toBe(true);
+    }
+  });
+  it("habilita autorreporte solo para estudiante y bloquea vistas de gestión", () => {
+    expect(puedeNavegar(estudiante, "/autorreporte")).toBe(true);
+    expect(puedeNavegar(admin, "/autorreporte")).toBe(false);
+    expect(puedeNavegar(operador, "/autorreporte")).toBe(false);
+    for (const ruta of ["/estudiantes", "/instituciones", "/instituciones/ies-1/programas", "/modelos", "/modelos/m1"]) {
+      expect(puedeNavegar(estudiante, ruta)).toBe(false);
     }
   });
 });

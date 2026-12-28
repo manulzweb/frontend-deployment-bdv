@@ -6,6 +6,8 @@ export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
   DRAFT: { label: "Borrador", variant: "neutral" },
   IN_REVIEW: { label: "En revisión", variant: "warning" },
   REJECTED: { label: "Rechazado", variant: "danger" },
+  RETURNED: { label: "Devuelto al estudiante", variant: "warning" },
+  CORRECTED: { label: "Corregido por el estudiante", variant: "warning" },
   APPROVED: { label: "Aprobado", variant: "success" },
   IN_PROGRESS: { label: "En ejecución", variant: "success" },
   REPORT_SUBMITTED: { label: "Informe presentado", variant: "warning" },
@@ -18,6 +20,13 @@ export const PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
 /** Waiting for review, or approved and not evaluated yet: the student cannot have another plan meanwhile. */
 const ACTIVE_PLAN_STATUSES: readonly PlanStatus[] = ["IN_REVIEW", "APPROVED", "IN_PROGRESS", "REPORT_SUBMITTED"];
 export const isActivePlan = (plan: { status: PlanStatus }) => ACTIVE_PLAN_STATUSES.includes(plan.status);
+
+/** The same statuses worded for the student, who never gets REJECTED: the backend shows it in review. */
+export const STUDENT_PLAN_STATUS_BADGES: StatusBadgeMap<PlanStatus> = {
+  ...PLAN_STATUS_BADGES,
+  RETURNED: { label: "Devuelto para corregir", variant: "danger" },
+  CORRECTED: { label: "Corrección enviada", variant: "warning" },
+};
 
 /** Outcome of the final evaluation (F9 step 8): COMPLETED is green, PARTIAL yellow, NOT_COMPLETED red. */
 export const TRAFFIC_LIGHT_LABELS: Record<TrafficLight, string> = { GREEN: "Verde", YELLOW: "Amarillo", RED: "Rojo" };

@@ -19,7 +19,7 @@ const MAX_DESCRIPTION = 2000;
  */
 export const NO_DESCRIPTION = "No se presentó una descripción de la actividad.";
 
-interface ActivityFormValues {
+export interface ActivityFormValues {
   planActivityId: string;
   executedOn: string;
   hours: string;
@@ -27,7 +27,7 @@ interface ActivityFormValues {
 }
 
 /** "4,5" or "4.5" as a number; `NaN` when it is not a number. */
-const parseHours = (value: string) => (/^\d+([.,]\d+)?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : Number.NaN);
+export const parseHours = (value: string) => (/^\d+([.,]\d+)?$/.test(value.trim()) ? Number(value.trim().replace(",", ".")) : Number.NaN);
 
 const hoursText = (value: number) => `${value.toLocaleString("es-CO", { maximumFractionDigits: 2 })} h`;
 
@@ -42,7 +42,7 @@ export function excessHours(plan: Pick<CondonationPlanDetail, "progress">, hours
 }
 
 /** Going over the approved hours is the operator's call, but then the description is required. */
-const buildSchema = (plan: CondonationPlanDetail) => Yup.object({
+export const buildSchema = (plan: CondonationPlanDetail) => Yup.object({
   planActivityId: Yup.string().required("Selecciona la actividad del plan."),
   executedOn: Yup.string()
     .required("Indica la fecha en que se realizó.")
@@ -59,7 +59,7 @@ const buildSchema = (plan: CondonationPlanDetail) => Yup.object({
     }),
 });
 
-function Field({ name, label, hint, required = true, children }: {
+export function Field({ name, label, hint, required = true, children }: {
   name: keyof ActivityFormValues; label: string; hint?: string; required?: boolean;
   children: (props: { id: string; "aria-invalid": boolean; "aria-describedby"?: string }) => ReactNode;
 }) {
@@ -78,7 +78,7 @@ function Field({ name, label, hint, required = true, children }: {
   );
 }
 
-function Input({ name, ...rest }: { name: keyof ActivityFormValues } & Omit<React.ComponentProps<"input">, "name">) {
+export function Input({ name, ...rest }: { name: keyof ActivityFormValues } & Omit<React.ComponentProps<"input">, "name">) {
   const [field] = useField<string>(name);
   return <input {...field} {...rest} className="input min-w-0" />;
 }
@@ -167,7 +167,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
 }
 
 /** Warning, not an error: recording more hours than approved is up to the operator. */
-function ExcessNotice({ excess }: { excess: number }) {
+export function ExcessNotice({ excess }: { excess: number }) {
   return (
     <div role="status" className="flex gap-3 rounded-[12px] border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink">
       <TriangleAlert size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
@@ -178,12 +178,12 @@ function ExcessNotice({ excess }: { excess: number }) {
   );
 }
 
-function SelectActivity({ children, ...rest }: { children: ReactNode } & Omit<React.ComponentProps<"select">, "name">) {
+export function SelectActivity({ children, ...rest }: { children: ReactNode } & Omit<React.ComponentProps<"select">, "name">) {
   const [field] = useField<string>("planActivityId");
   return <select {...field} {...rest} className="input min-w-0">{children}</select>;
 }
 
-function TextArea(props: Omit<React.ComponentProps<"textarea">, "name">) {
+export function TextArea(props: Omit<React.ComponentProps<"textarea">, "name">) {
   const [field] = useField<string>("description");
-  return <textarea {...field} {...props} className="input min-h-28 min-w-0 resize-y py-3" maxLength={MAX_DESCRIPTION} />;
+  return <textarea maxLength={MAX_DESCRIPTION} {...field} {...props} className="input min-h-28 min-w-0 resize-y py-3" />;
 }

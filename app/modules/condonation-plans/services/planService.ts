@@ -5,7 +5,7 @@ import { fetchAllPages, parsePage } from "~/shared/api/pagination";
 const ENDPOINT = "/condonation-plans";
 
 export const PLAN_STATUSES = [
-  "DRAFT", "IN_REVIEW", "APPROVED", "REJECTED", "IN_PROGRESS", "REPORT_SUBMITTED", "COMPLETED", "PARTIAL", "NOT_COMPLETED", "ANNULLED",
+  "DRAFT", "IN_REVIEW", "APPROVED", "REJECTED", "RETURNED", "CORRECTED", "IN_PROGRESS", "REPORT_SUBMITTED", "COMPLETED", "PARTIAL", "NOT_COMPLETED", "ANNULLED",
 ] as const;
 export type PlanStatus = (typeof PLAN_STATUSES)[number];
 
@@ -212,7 +212,7 @@ export const planService = {
   },
 
   /**
-   * Corrects a DRAFT or REJECTED plan (`PATCH /condonation-plans/:id`); `activities` replaces the
+   * Corrects a draft or a rejected plan (`PATCH /condonation-plans/:id`); `activities` replaces the
    * whole list and the beneficiary never changes. 409 when the plan is locked by its status.
    */
   async update(id: string, changes: UpdatePlanPayload): Promise<CondonationPlanDetail> {
@@ -220,7 +220,7 @@ export const planService = {
   },
 
   /**
-   * Sends a DRAFT or REJECTED plan to review (`POST /condonation-plans/:id/submit`, F9 step 3): the
+   * Sends a draft or a rejected plan to review (`POST /condonation-plans/:id/submit`, F9 step 3): the
    * plan locks and keeps a version. 409 when its dates overlap another active plan.
    */
   async submit(id: string): Promise<CondonationPlanDetail> {
@@ -234,6 +234,16 @@ export const planService = {
   async review(id: string, decision: ReviewDecision, observations?: string): Promise<CondonationPlanDetail> {
     const body = { decision, ...(observations?.trim() && { observations: observations.trim() }) };
     return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/review`, body));
+  },
+
+  /** The operator returns a REJECTED or CORRECTED plan to its student, with what to correct. */
+  async returnToStudent(id: string, observations: string): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/return`, { observations: observations.trim() }));
+  },
+
+  /** The student answers a RETURNED plan; it goes back to the operator (CORRECTED). */
+  async submitCorrection(id: string, observations: string): Promise<CondonationPlanDetail> {
+    return parseDetail(await httpClient.post<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}/submit-correction`, { observations: observations.trim() }));
   },
 
   /**
