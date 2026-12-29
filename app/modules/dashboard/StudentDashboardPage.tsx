@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   Activity,
@@ -20,7 +20,6 @@ import {
 } from "~/modules/self-reports/selfReportService";
 import { ErrorState, EmptyState, Skeleton } from "~/shared/ui/primitives";
 import {
-  currentPeriod,
   formatDate,
   loadPeriods,
   onDataChanged,
@@ -30,6 +29,7 @@ import {
 import { CalculationHelp } from "./CalculationHelp";
 import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 import { SemesterCard } from "./SemesterCard";
+import { selectedPeriod, SemesterSelect, useSelectedSemester } from "./SemesterSelect";
 
 const fmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 
@@ -184,39 +184,51 @@ export function StudentDashboardPage() {
   const [reports, setReports] = useState<SelfReportSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const { requested, current, period, selectPeriod } = useSelectedSemester(periods);
+  // Only the latest request writes the state: a slow answer never replaces the semester chosen after it.
+  const request = useRef(0);
+
   const load = useCallback(
     async (force = false) => {
+      const currentRequest = ++request.current;
       setLoading(true);
       setPeriodsError(undefined);
       setAnalyticsError(undefined);
       try {
         const periodList = await loadPeriods(force);
+        if (currentRequest !== request.current) return;
         setPeriods(periodList);
-        const active = currentPeriod(periodList);
+        const active = selectedPeriod(periodList, requested);
         const [analyticsRes, availRes, listRes] = await Promise.allSettled([
           loadCachedDashboardAnalytics({ iesId, periodId: active?.id }, force),
           selfReportService.getAvailability(),
           selfReportService.list(1, 5),
         ]);
+        if (currentRequest !== request.current) return;
         if (analyticsRes.status === "fulfilled") setAnalytics(analyticsRes.value);
         else setAnalyticsError("No se pudo cargar tu resumen de seguimiento.");
         if (availRes.status === "fulfilled") setAvailability(availRes.value);
         if (listRes.status === "fulfilled") setReports(listRes.value.data);
       } catch (cause) {
-        setPeriodsError(cause instanceof Error ? cause.message : "No se pudieron cargar los periodos.");
+        if (currentRequest === request.current) setPeriodsError(cause instanceof Error ? cause.message : "No se pudieron cargar los periodos.");
       } finally {
-        setLoading(false);
+        if (currentRequest === request.current) setLoading(false);
       }
     },
-    [iesId],
+    [iesId, requested],
   );
 
   useEffect(() => {
-    load();
-    return onDataChanged(() => load(true));
+    // The figures of the previous semester never stay under the new one.
+    setAnalytics(null);
+    void load();
+    const unsubscribe = onDataChanged(() => { void load(true); });
+    return () => {
+      request.current++;
+      unsubscribe();
+    };
   }, [load]);
 
-  const period = periods ? currentPeriod(periods) : null;
   const deadlines = periods ? upcomingDeadlines(periods, 45) : [];
   const riskKey = currentRiskKey(analytics?.risk.byLevel);
   const riskMeta = riskKey ? RISK_META[riskKey] : null;
@@ -264,15 +276,17 @@ export function StudentDashboardPage() {
       <h1 className="sr-only">Inicio</h1>
       {firstName && (
         <p className="px-1 text-[15px] text-muted">
-          Hola, <strong className="font-semibold text-ink">{firstName}</strong>. Aquí tienes el resumen de tu beca para este periodo.
+          Hola, <strong className="font-semibold text-ink">{firstName}</strong>. Aquí tienes el resumen de tu beca {period && period.id !== current?.id ? `en el semestre ${period.code}` : "para este periodo"}.
         </p>
       )}
+
+      {!!periods?.length && period && <SemesterSelect periods={periods} value={period.id} onChange={selectPeriod} />}
 
       <section className="dashboard-kpis" aria-label="Resumen de mi beca" aria-busy={loading}>
         {loading && !periods ? (
           <Skeleton className="h-40 rounded-xl" />
         ) : (
-          <SemesterCard period={period} error={periodsError} />
+          <SemesterCard period={period} error={periodsError} current={period?.id === current?.id} />
         )}
 
         {loading && !analytics ? (
@@ -282,7 +296,7 @@ export function StudentDashboardPage() {
             <StudentKpi
               icon={FileCheck2}
               title="Mi seguimiento"
-              help="Indica si tu ficha de seguimiento del periodo actual ya fue cerrada por tu institución o sigue pendiente."
+              help="Indica si tu ficha de seguimiento del semestre elegido ya fue cerrada por tu institución o sigue pendiente."
               value={trackingStatus}
               badge={
                 analytics && analytics.tracking.pending > 0
@@ -351,7 +365,7 @@ export function StudentDashboardPage() {
             <h2>Resumen de mi seguimiento</h2>
             <CalculationHelp
               title="Resumen de mi seguimiento"
-              description="Reúne tu nota normalizada, asistencia promedio y avance en fichas y autorreportes del periodo actual."
+              description="Reúne tu nota normalizada, asistencia promedio y avance en fichas y autorreportes del semestre elegido."
             />
           </div>
           <p>Así vas con tu beca en {period ? `el periodo ${period.code}` : "el periodo actual"}</p>

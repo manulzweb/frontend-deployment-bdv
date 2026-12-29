@@ -1,4 +1,5 @@
 import { SemesterCard } from "./SemesterCard";
+import { SemesterSelect, useSelectedSemester } from "./SemesterSelect";
 import { HighRiskModal } from "./HighRiskModal";
 import { StudentDashboardPage } from "./StudentDashboardPage";
 import { CalculationHelp } from "./CalculationHelp";
@@ -12,7 +13,7 @@ import { maskUuids } from "~/shared/api/httpClient";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { EmptyState, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import {
-  currentPeriod, formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
+  formatDate, loadPendingClosures, loadPeriods, onDataChanged, relativeTime, upcomingDeadlines,
   type PendingClosure,
 } from "~/shell/data";
 import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
@@ -89,7 +90,7 @@ function StaffDashboardPage() {
   const periods = useBlock(useCallback((force: boolean) => loadPeriods(force), []));
   const closures = useBlock<PendingClosure[]>(useCallback((force: boolean) => loadPendingClosures(force), []), canApprove);
 
-  const period = periods.data ? currentPeriod(periods.data) : null;
+  const { current, period, selectPeriod } = useSelectedSemester(periods.data);
   const periodId = period?.id;
   const waitingForPeriod = periods.loading && !periods.data;
   const live = useBlock<DashboardAnalytics>(useCallback(
@@ -104,15 +105,16 @@ function StaffDashboardPage() {
     can("estudiantes:gestionar") && { to: "/beneficiarios?registrar=1", icon: <UserPlus size={18} aria-hidden />, title: "Registrar beneficiario", detail: "Alta individual con validación inmediata" },
     can("estudiantes:gestionar") && { to: "/beneficiarios/cargar-excel", icon: <FileSpreadsheet size={18} aria-hidden />, title: "Cargar desde Excel", detail: "Valida antes de importar" },
     puedeEditarCatalogo(usuario) && { to: "/modelos?nuevo=1", icon: <SlidersHorizontal size={18} aria-hidden />, title: "Crear plantilla", detail: "Desde una plantilla o desde cero" },
-    can("periodo:cierre:solicitar") && !canApprove && period && { to: `/periodos?id=${encodeURIComponent(period.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${period.code}` },
+    can("periodo:cierre:solicitar") && !canApprove && current && { to: `/periodos?id=${encodeURIComponent(current.id)}`, icon: <CalendarClock size={18} aria-hidden />, title: "Solicitar cierre del periodo", detail: `Periodo ${current.code}` },
   ].filter((action) => !!action);
 
   return (
     <div className="dashboard-view">
       <h1 className="sr-only">Inicio</h1>
       {highRiskOpen && periodId && <HighRiskModal periodId={periodId} onClose={() => setHighRiskOpen(false)} />}
+      {!!periods.data?.length && period && <SemesterSelect periods={periods.data} value={period.id} onChange={selectPeriod} />}
       <section className="dashboard-kpis" aria-label="Indicadores del programa" aria-busy={analytics.loading}>
-        {waitingForPeriod ? <Skeleton className="h-40 rounded-xl" /> : <SemesterCard period={period} error={periods.error} />}
+        {waitingForPeriod ? <Skeleton className="h-40 rounded-xl" /> : <SemesterCard period={period} error={periods.error} current={period?.id === current?.id} />}
         {analytics.error ? (
           <div className="col-span-full"><ErrorState message="No se pudieron cargar los indicadores del programa." onRetry={analytics.retry} /></div>
         ) : analytics.loading ? (
@@ -134,7 +136,7 @@ function StaffDashboardPage() {
           <DashboardKpi icon={ShieldCheck} title="Planes de condonación" help="Suma los planes del periodo en todos los estados. El detalle muestra cuántos están en ejecución y cuántos están en revisión." value={analytics.data ? nf.format(analytics.data.plans.total) : null} detail={analytics.data ? `${nf.format(analytics.data.plans.inProgress)} en ejecución · ${nf.format(analytics.data.plans.pendingReview)} por revisar` : "En ejecución · por revisar"} badge={analytics.data ? `${nf.format(analytics.data.plans.pendingReview)} por revisar` : "— por revisar"} tone="yellow" loading={analytics.loading} onClick={!puedeNavegar(usuario, "/plan-condonacion") ? undefined : () => navigate(usuario?.permisos.includes("plan:aprobar") ? "/plan-condonacion?estado=IN_REVIEW" : "/plan-condonacion")} />
         </>}
       </section>
-      {!analytics.loading && analytics.data && <AnalyticsPanels data={analytics.data} periodId={periodId} />}
+      {!analytics.loading && analytics.data && <AnalyticsPanels key={periodId} data={analytics.data} periodId={periodId} />}
       <div className="dashboard-panels dashboard-panels-bottom">
         <div className="grid gap-5">
           {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periodos?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periodos?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}

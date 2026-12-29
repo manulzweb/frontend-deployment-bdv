@@ -9,7 +9,8 @@ function todayInBogota() {
   return toDateInputValue(new Date().toISOString());
 }
 
-export function SemesterCard({ period, error }: { period: Semester | null; error?: string }) {
+/** `current` is false when the user chose a semester other than the one in progress. */
+export function SemesterCard({ period, error, current = true }: { period: Semester | null; error?: string; current?: boolean }) {
   const [today, setToday] = useState(todayInBogota);
   useEffect(() => {
     const timer = window.setInterval(() => setToday(todayInBogota()), 60_000);
@@ -23,7 +24,7 @@ export function SemesterCard({ period, error }: { period: Semester | null; error
   const start = toDateInputValue(period?.startDate);
   const duration = (Date.parse(date) - Date.parse(start)) / 86_400_000;
   const remaining = Math.max(0, Math.min(days, duration));
-  const title = scheduled ? "Próximo semestre" : closed ? "Semestre cerrado" : "Semestre actual";
+  const title = scheduled ? "Próximo semestre" : closed ? "Semestre cerrado" : current ? "Semestre actual" : "Semestre abierto";
   const badge = !date || scheduled || closed ? null
     : days < 0 ? "Plazo vencido"
     : days === 0 ? "Cierra hoy"
