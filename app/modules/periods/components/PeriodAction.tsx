@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useFormik } from "formik";
+import { TriangleAlert } from "lucide-react";
 import * as Yup from "yup";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -20,6 +21,18 @@ const labels = {
   reject: ["Rechazar solicitud", "Solicitud rechazada", "La institución podrá solicitar el cierre nuevamente."],
 };
 
+/** Closing an institution is final: the backend has no way back, and reopening the period does not reopen it. */
+const finalNotices: Partial<Record<keyof typeof labels, { title: string; text: string }>> = {
+  approve: {
+    title: "Esta acción no se puede deshacer",
+    text: "La institución no podrá volver a registrar ni corregir notas en este periodo, aunque el periodo se reabra.",
+  },
+  request: {
+    title: "La aprobación será definitiva",
+    text: "Cuando la Secretaría apruebe el cierre, tu institución no podrá volver a registrar ni corregir notas en este periodo. Revisa que todo esté completo.",
+  },
+};
+
 export type Action = { type: "open" | "close" | "reopen" } |
   { type: "extend" | "request" | "approve" | "reject"; row: IesRow };
 
@@ -32,6 +45,7 @@ export function PeriodAction({ period, action, cancel, saved }: {
   const deadline = [day(period.gradeDeadline), day(row?.config?.extendedDeadline)].sort()[1];
   const required = type === "reopen" || type === "extend" || type === "reject";
   const [label, success, description] = labels[type];
+  const notice = finalNotices[type];
   const reason = Yup.string().trim().max(500, "Máximo 500 caracteres");
   const schema = type === "extend" ? createExtendDeadlineSchema(deadline) : Yup.object({
     reason: required ? reason.required("Escribe el motivo.") : reason,
@@ -95,10 +109,17 @@ export function PeriodAction({ period, action, cancel, saved }: {
 
   return <ConfirmationDialog open onOpenChange={open => { if (!open) cancel(); }}
     title={label} confirmLabel={label} onConfirm={confirm}
-    size={type === "reopen" ? "md" : "sm"}
-    tone={type === "close" || type === "reject" ? "danger" : "primary"}
+    size={type === "reopen" || notice ? "md" : "sm"}
+    tone={type === "close" || type === "approve" || type === "reject" ? "danger" : "primary"}
     description={<span className="break-words">{period.code}{row && ` · ${row.name}`}. {description}</span>}>
     <div className="grid gap-3">
+      {notice && <div role="note" className="flex gap-3 rounded-[12px] border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-ink">
+        <TriangleAlert size={18} aria-hidden className="mt-0.5 shrink-0 text-warning" />
+        <div>
+          <p className="font-semibold">{notice.title}</p>
+          <p className="mt-1">{notice.text}</p>
+        </div>
+      </div>}
       {(type === "extend" || type === "reopen") && <>
         <p className="field-hint">Plazo anterior · {formatDisplayDate(deadline)} (Bogotá)</p>
         {field("newDeadline", "Nuevo plazo de notas")}
