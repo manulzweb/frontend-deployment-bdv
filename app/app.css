@@ -250,6 +250,11 @@
 
 /* ───────── 3. Base ───────── */
 @layer base {
+  /* Edge adds its own reveal button to password fields, next to ours. */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
