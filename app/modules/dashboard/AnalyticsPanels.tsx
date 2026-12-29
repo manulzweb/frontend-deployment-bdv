@@ -3,7 +3,7 @@ import { CalculationHelp } from "./CalculationHelp";
 import { PRIORITY_LIST_PATH, PriorityCases } from "./PriorityCases";
 import { PendingPlansModal } from "./PendingPlansModal";
 import { useId, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import type { DashboardAnalytics } from "./dashboardService";
@@ -129,6 +129,10 @@ function Panel({
 }
 
 export function AnalyticsPanels({ data, periodId }: { data: DashboardAnalytics; periodId?: string }) {
+  const user = useUsuario();
+  const navigate = useNavigate();
+  const isIesScope = user?.alcance.tipo === "IES";
+  const scopeIesId = user?.alcance.tipo === "IES" ? user.alcance.iesId : "";
   const { beneficiaries, risk, tracking, plans } = data;
   const [pendingOpen, setPendingOpen] = useState(false);
   const total = beneficiaries.total;
@@ -143,21 +147,44 @@ export function AnalyticsPanels({ data, periodId }: { data: DashboardAnalytics; 
     riskPct: ratio(i.highRisk, i.beneficiaries),
     pendingPct: ratio(i.pendingTracking, i.beneficiaries),
   })).sort((a, b) => (b.riskPct ?? -1) - (a.riskPct ?? -1));
-  const peak = institutions.reduce(
-    (max, i) => Math.max(max, i.riskPct ?? 0, i.pendingPct ?? 0),
+  const programs = data.byProgram.map((p) => ({
+    ...p,
+    riskPct: ratio(p.highRisk, p.beneficiaries),
+    pendingPct: ratio(p.pendingTracking, p.beneficiaries),
+  })).sort((a, b) => (b.riskPct ?? -1) - (a.riskPct ?? -1));
+  const rows = isIesScope ? programs : institutions;
+  const peak = rows.reduce(
+    (max, row) => Math.max(max, row.riskPct ?? 0, row.pendingPct ?? 0),
     10,
   );
   const scale = Math.ceil(peak / 10) * 10;
+  const canOpenPrograms = isIesScope && puedeNavegar(user, "/beneficiarios");
   return (
     <div className="analysis-grid">
       <Panel
-        title="Riesgo y seguimiento por IES"
-        help="Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Desde el cero, el riesgo alto crece hacia arriba y las fichas pendientes hacia abajo. Ambos porcentajes usan la misma escala."
+        title={isIesScope ? "Riesgo y seguimiento por programa" : "Riesgo y seguimiento por IES"}
+        help={isIesScope
+          ? "Para cada programa, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de ese programa y se multiplica por 100. Desde el cero, el riesgo alto crece hacia arriba y las fichas pendientes hacia abajo. Ambos porcentajes usan la misma escala."
+          : "Para cada IES, se divide el número de estudiantes con riesgo alto o el de fichas pendientes entre el total de beneficiarios de esa IES y se multiplica por 100. Desde el cero, el riesgo alto crece hacia arriba y las fichas pendientes hacia abajo. Ambos porcentajes usan la misma escala."}
         subtitle={`Ordenado por riesgo alto · escala de 0 a ${scale}%`}
-        action="Ver detalle por universidad"
-        to="/instituciones"
+        action={isIesScope ? "Ver programas de la IES" : "Ver detalle por universidad"}
+        to={isIesScope
+          ? scopeIesId ? `/instituciones/${encodeURIComponent(scopeIesId)}/programas` : "/instituciones"
+          : "/instituciones"}
       >
-        {institutions.length ? <InstitutionBars rows={institutions} scale={scale} /> : <p>Sin datos</p>}
+        {rows.length ? (
+          <InstitutionBars
+            rows={rows}
+            scale={scale}
+            shortenNames={!isIesScope}
+            onSelect={canOpenPrograms
+              ? (index) => {
+                  const program = programs[index];
+                  if (program) navigate(`/beneficiarios?programId=${encodeURIComponent(program.programId)}&page=1`);
+                }
+              : undefined}
+          />
+        ) : <p>Sin datos</p>}
       </Panel>
       <Panel
         title="Semáforo general"

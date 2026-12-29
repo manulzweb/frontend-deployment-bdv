@@ -40,6 +40,7 @@ it("omite las donas vacías y evita porcentajes indefinidos", () => {
     risk: { high: 0, withoutData: 0, byLevel: {}, byDimension: {} },
     plans: { total: 0, inProgress: 0, pendingReview: 0 },
     byInstitution: [],
+    byProgram: [],
   });
   expect(html).not.toMatch(/<canvas|NaN|Infinity/);
   expect(html.match(/Sin datos para los filtros seleccionados/g)).toHaveLength(2);
@@ -58,10 +59,20 @@ it("presenta ambas series por IES como porcentajes positivos en orden de riesgo"
   expect(html).toContain("Instituto Central, 0 estudiantes, riesgo alto Sin datos, fichas pendientes Sin datos");
 });
 
+it("para un operador reemplaza el desglose por IES con el de sus programas", () => {
+  session.user = usuarioSchema.parse(meOperador);
+  const html = render(demoAnalytics);
+  session.user = null;
+  expect(html).toContain("Riesgo y seguimiento por programa");
+  expect(html).not.toContain("Riesgo y seguimiento por IES");
+  expect(html).toContain("Ingeniería de Sistemas, 150 estudiantes, riesgo alto 8%, fichas pendientes 5,3%");
+  expect(html).toContain("Ver programas de la IES");
+});
+
 it.each([
   ["administrador", meAdmin, ["/instituciones", "/modelos", "/periodos"]],
   ["supervisor", meSupervisor, ["/instituciones", "/modelos", "/periodos"]],
-  ["operador", meOperador, ["/instituciones", "/periodos"]],
+  ["operador", meOperador, ["/instituciones/ies-1/programas", "/periodos"]],
   ["estudiante", meEstudiante, []],
 ])("solo enlaza a las vistas que puede abrir: %s", (_role, me, expected) => {
   session.user = usuarioSchema.parse(me);
