@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal } from "lucide-react";
 import { puedeEditarCatalogo } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
@@ -21,6 +21,7 @@ function latestVersion(model: GradingModel) {
 }
 
 export function GradingModelsPage() {
+  const navigate = useNavigate();
   const usuario = useUsuario();
   const canConfigure = puedeEditarCatalogo(usuario);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -109,32 +110,39 @@ export function GradingModelsPage() {
                 );
               })}
             </ul>
-            <table className={`hidden w-full text-left lg:table ${loading ? "opacity-60" : ""}`}>
+            <table className={`hidden w-full text-left lg:table lg:[&_tr>:first-child]:pl-8 ${loading ? "opacity-60" : ""}`}>
               <caption className="sr-only">Plantillas de modelo de calificaciones</caption>
               <thead>
                 <tr className="border-b border-line text-[13px]">
                   <th scope="col" className="px-5 py-3 font-semibold">Plantilla</th>
                   <th scope="col" className="px-5 py-3 font-semibold">Última versión</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Versiones</th>
-                  <th scope="col" className="px-5 py-3 font-semibold">Actualizado</th>
+                  <th scope="col" className="px-5 py-3 text-center font-semibold">Versiones</th>
+                  <th scope="col" className="px-5 py-3 text-center font-semibold">Actualizado</th>
+                  <th scope="col" className="w-16"><span className="sr-only">Abrir plantilla</span></th>
                 </tr>
               </thead>
               <tbody>
                 {models.map((model) => {
                   const latest = latestVersion(model);
                   return (
-                    <tr key={model.id} className="border-b border-line last:border-0 hover:bg-surface-2">
+                    <tr key={model.id} onClick={() => void navigate(`/modelos/${encodeURIComponent(model.id)}`)}
+                      className="group cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-surface-2">
                       <th scope="row" className="px-5 py-3 font-normal">
-                        <Link to={`/modelos/${encodeURIComponent(model.id)}`} className="block min-h-11 py-1 hover:underline">
-                          <span className="block text-[16px] font-semibold text-ink">{model.name}</span>
-                          <span className="block text-[14px] text-muted">{MODEL_TYPE_LABEL[model.modelType]}</span>
-                        </Link>
+                        <span className="block text-[16px] font-semibold text-ink">{model.name}</span>
+                        <span className="block text-[14px] text-muted">{MODEL_TYPE_LABEL[model.modelType]}</span>
                       </th>
                       <td className="px-5 py-3 text-[15px]">
-                        {latest ? <span className="inline-flex items-center gap-2"><span className="tnum">v{latest.version}</span><StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} /></span> : "—"}
+                        {latest ? <span className="inline-flex items-center gap-4"><span className="tnum">v{latest.version}</span><StatusBadge status={latest.status} options={VERSION_STATUS_BADGE} /></span> : "—"}
                       </td>
-                      <td className="tnum px-5 py-3 text-[15px]">{model.versions.length}</td>
-                      <td className="px-5 py-3 text-[15px] text-muted">{formatDate(model.updatedAt)}</td>
+                      <td className="tnum px-5 py-3 text-center text-[15px]">{model.versions.length}</td>
+                      <td className="px-5 py-3 text-center text-[15px] text-muted">{formatDate(model.updatedAt)}</td>
+                      <td className="pr-2">
+                        <Link to={`/modelos/${encodeURIComponent(model.id)}`} aria-label={`Abrir plantilla ${model.name}`}
+                          onClick={(event) => event.stopPropagation()}
+                          className="ml-auto grid size-11 place-items-center rounded-[12px] text-muted group-hover:text-ink">
+                          <ChevronRight size={18} aria-hidden className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                        </Link>
+                      </td>
                     </tr>
                   );
                 })}
