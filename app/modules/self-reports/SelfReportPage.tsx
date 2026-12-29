@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { CalendarClock, CheckCircle2, ChevronRight, ClipboardList, History, Info, Lock, Send } from "lucide-react";
 import { toast } from "sonner";
+import { tienePermiso } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { displayWindowName, formatDisplayDate } from "~/modules/periods/utils/date";
 import { formatDateTime } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
-import { SelfReportDetailModal } from "./SelfReportDetailModal";
+import { StudentSelfReportModal } from "./StudentSelfReportModal";
 import {
   selfReportService,
   type SelfReportAvailability,
@@ -26,6 +27,24 @@ function isQuestionVisible(
 
 export function SelfReportPage() {
   const user = useUsuario();
+  if (tienePermiso(user, "autorreporte:diligenciar")) {
+    return <StudentSelfReportView />;
+  }
+  if (tienePermiso(user, "reportes:ver") && user?.rol !== "ESTUDIANTE") {
+    return <Navigate to="/autorreportes" replace />;
+  }
+  return (
+    <div className="grid gap-5">
+      <PageHeader title="Autorreporte" subtitle="Espacio exclusivo para estudiantes beneficiarios." />
+      <EmptyState
+        title="No tienes acceso a este formulario"
+        description="El diligenciamiento de autorreportes está habilitado únicamente para cuentas con rol de estudiante."
+      />
+    </div>
+  );
+}
+
+function StudentSelfReportView() {
   const [availability, setAvailability] = useState<SelfReportAvailability | null>(null);
   const [history, setHistory] = useState<SelfReportSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,18 +158,6 @@ export function SelfReportPage() {
       setSubmitting(false);
     }
   };
-
-  if (!user?.permisos.includes("autorreporte:diligenciar")) {
-    return (
-      <div className="grid gap-5">
-        <PageHeader title="Autorreporte" subtitle="Espacio exclusivo para estudiantes beneficiarios." />
-        <EmptyState
-          title="No tienes acceso a este formulario"
-          description="El diligenciamiento de autorreportes está habilitado únicamente para cuentas con rol de estudiante."
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="grid gap-6">
@@ -382,7 +389,7 @@ export function SelfReportPage() {
           </Surface>
         )}
       </section>
-      {opened && <SelfReportDetailModal report={opened} onClose={() => setOpened(null)} />}
+      {opened && <StudentSelfReportModal report={opened} onClose={() => setOpened(null)} />}
     </div>
   );
 }

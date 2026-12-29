@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { esSupervisor, puedeEliminar } from "~/features/auth/rbac";
@@ -40,7 +41,10 @@ export function PlanClosurePanel({ plan, onSaved, onRefresh }: {
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
+  const action = !completed ? "annul" : record ? "reopen" : "close";
+  const memoryKey = `plan-closure:${plan.id}:${action}`;
+  const [reason, setReason] = useRemembered(memoryKey, "");
+  // Never remembered: the check is a statement made for each closure.
   const [verified, setVerified] = useState(false);
 
   useEffect(() => {
@@ -61,7 +65,6 @@ export function PlanClosurePanel({ plan, onSaved, onRefresh }: {
   if (plan.status === "ANNULLED" || !(read || canAnnul)) return null;
   if (error) return <div role="alert">{error} <Button variant="secondary" onClick={() => setRevision(n => n + 1)}>Reintentar</Button></div>;
   if (completed && record === undefined) return <p role="status">Consultando acta…</p>;
-  const action = !completed ? "annul" : record ? "reopen" : "close";
   const [label, description] = actions[action];
   const allowed = manage && (action === "close" ? user?.rol === "ADMIN" : puedeEliminar(user));
 
@@ -96,8 +99,8 @@ export function PlanClosurePanel({ plan, onSaved, onRefresh }: {
         <p>{record.completedHours} de {record.committedHours} horas cumplidas · Evidencias aceptadas {record.acceptedEvidences}</p>
         <p className="break-words text-muted">{record.reason}</p>
       </div> : completed && <p className="text-sm text-muted">Sin acta vigente.</p>}
-      {allowed && <Button variant="secondary" onClick={() => { setVerified(false); setReason(""); setOpen(true); }}>{label}</Button>}
-      {allowed && open && <ConfirmationDialog open onOpenChange={setOpen} title={label} description={description}
+      {allowed && <Button variant="secondary" onClick={() => { setVerified(false); setOpen(true); }}>{label}</Button>}
+      {allowed && open && <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={setOpen} title={label} description={description}
         confirmLabel={label} tone={action === "close" ? "primary" : "danger"} onConfirm={confirm}
         confirmDisabled={!reason.trim() || (action === "close" && !verified)}>
         <label className="field-label" htmlFor="plan-reason">Motivo</label>

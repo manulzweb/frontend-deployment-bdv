@@ -89,4 +89,22 @@ describe("riskService", () => {
     await (await service()).recalculate("b", "p", "Notas corregidas");
     expect(calls[0]).toMatchObject({ method: "POST", url: "/beneficiaries/b/risk-assessments/p/recalculate", body: { reason: "Notas corregidas" } });
   });
+
+  it("lists paginated risk history with period and dimension filters", async () => {
+    const calls = backend([{
+      body: {
+        data: [{
+          id: "ra-1", beneficiaryId: "b", periodId: "p-2", dimension: "ACADEMIC",
+          level: "MODERATE", trend: "WORSENING", score: 62.5,
+          calculatedAt: "2026-12-10T15:00:00.000Z",
+          appliedRules: { matched: [{ indicator: "final_grade", operator: "<", value: 3.5 }] },
+        }],
+        meta: { page: 2, limit: 10, total: 11, totalPages: 2, hasNext: false, hasPrev: true },
+      },
+    }]);
+    const page = await (await service()).history("b", { page: 2, limit: 10, periodId: "p-2", dimension: "ACADEMIC" });
+    expect(calls[0].url).toBe("/beneficiaries/b/risk-assessments?page=2&limit=10&periodId=p-2&dimension=ACADEMIC");
+    expect(page.data[0]).toMatchObject({ id: "ra-1", level: "MODERATE", score: 62.5 });
+    expect(page.data[0].appliedRules).toBeTruthy();
+  });
 });

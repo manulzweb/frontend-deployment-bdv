@@ -1,3 +1,5 @@
+import { InitialsBadge } from "~/modules/students/components/InitialsBadge";
+import { useRemembered } from "~/shared/useRemembered";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, ClipboardCheck, History, TriangleAlert, ClipboardPlus, FileCheck2, PencilLine, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +13,7 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useIsDesktop } from "~/modules/students/hooks/useMediaQuery";
 import { errorText } from "~/modules/students/utils/errors";
-import { formatDateTime, getInitials } from "~/modules/students/utils/format";
+import { formatDateTime } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -214,10 +216,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReturn, c
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 sm:px-[22px]">
         <div className="mb-3.75 flex flex-wrap items-center gap-3.5">
-          <span data-tone={PLAN_STATUS_BADGES[plan.status].variant}
-            className="institutional-status grid size-14 shrink-0 place-items-center text-xl font-bold">
-            {getInitials(context.studentName)}
-          </span>
+          <InitialsBadge name={context.studentName} tone={PLAN_STATUS_BADGES[plan.status].variant} />
           <div className="min-w-[145px] flex-1 [overflow-wrap:anywhere]">
             <h3 className="font-display text-2xl leading-tight font-bold">{context.studentName}</h3>
             <DrawerDescription className="mt-1 text-[13px] text-muted">
@@ -425,10 +424,11 @@ function ReviewDialog({ decision, studentName, planId, onClose, onReviewed, onCo
   decision: ReviewDecision; studentName: string; planId: string;
   onClose: () => void; onReviewed: (plan: CondonationPlanDetail) => void; onConflict: () => void;
 }) {
-  const [observations, setObservations] = useState("");
+  const memoryKey = `plan-review:${planId}:${decision}`;
+  const [observations, setObservations] = useRemembered(`${memoryKey}/observations`, "");
   const rejecting = decision === "REJECT";
   return (
-    <ConfirmationDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+    <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={(open) => { if (!open) onClose(); }}
       title={rejecting ? "¿Rechazar el plan?" : "¿Aprobar el plan?"}
       description={rejecting
         ? `El plan de ${studentName} vuelve al operador para que lo corrija con tus observaciones.`
@@ -459,9 +459,10 @@ function ReturnDialog({ studentName, planId, onClose, onReturned, onConflict }: 
   studentName: string; planId: string;
   onClose: () => void; onReturned: (plan: CondonationPlanDetail) => void; onConflict: () => void;
 }) {
-  const [observations, setObservations] = useState("");
+  const memoryKey = `plan-return:${planId}`;
+  const [observations, setObservations] = useRemembered(`${memoryKey}/observations`, "");
   return (
-    <ConfirmationDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+    <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={(open) => { if (!open) onClose(); }}
       title="¿Devolver el plan al estudiante?"
       description={`${studentName} podrá corregir su información y sus archivos. Cuando responda, el plan vuelve a ti para que lo revises.`}
       confirmLabel="Devolver al estudiante"
@@ -507,10 +508,11 @@ function EvaluateDialog({ studentName, planId, summary, completion, onClose, onE
   studentName: string; planId: string; summary: string; completion: number;
   onClose: () => void; onEvaluated: (plan: CondonationPlanDetail) => void; onConflict: () => void;
 }) {
-  const [result, setResult] = useState<EvaluationResult | "">("");
-  const [observations, setObservations] = useState("");
+  const memoryKey = `plan-evaluate:${planId}`;
+  const [result, setResult] = useRemembered<EvaluationResult | "">(`${memoryKey}/result`, "");
+  const [observations, setObservations] = useRemembered(`${memoryKey}/observations`, "");
   return (
-    <ConfirmationDialog open onOpenChange={(open) => { if (!open) onClose(); }}
+    <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={(open) => { if (!open) onClose(); }}
       title="Evaluar el cierre del plan"
       description={`Informe de ${studentName}: ${summary} El resultado cierra el plan y no se puede cambiar.`}
       confirmLabel="Guardar evaluación"

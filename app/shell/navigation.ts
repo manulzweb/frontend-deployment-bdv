@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, GraduationCap, ChartNoAxesColumn, House, ScrollText, Settings, SlidersHorizontal, Sprout, UserCog,
+  Award, BadgeCheck, BellRing, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, ClipboardList, FileSpreadsheet, GraduationCap, House, ScrollText, Settings, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -29,7 +29,9 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Beneficiarios", to: "/beneficiarios", icon: BadgeCheck, keywords: ["registrar", "excel", "importar"] },
       { label: "Mi seguimiento", short: "Notas", to: "/mi-seguimiento", icon: ChartNoAxesColumn, keywords: ["notas", "cortes", "promoción", "plan de mejora"] },
       { label: "Autorreporte", short: "Reporte", to: "/autorreporte", icon: ClipboardList, keywords: ["autorreporte", "encuesta", "bienestar", "formulario"] },
+      { label: "Autorreportes", to: "/autorreportes", icon: ClipboardList, keywords: ["autorreporte", "tendencia", "bienestar", "encuesta", "respuestas", "exportar"] },
       { label: "Plan de condonación", short: "Plan", to: "/plan-condonacion", icon: Sprout, keywords: ["condonación", "plan", "actividades", "horas"] },
+      { label: "Alertas", to: "/alertas", icon: BellRing, keywords: ["alertas", "riesgo", "acciones", "seguimiento"] },
     ],
   },
   {
@@ -38,6 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Instituciones", short: "IES", to: "/instituciones", icon: Building2, keywords: ["ies", "universidades", "programas"] },
       { label: "Plantilla de modelo", short: "Plantillas", to: "/modelos", icon: SlidersHorizontal, keywords: ["notas", "cortes", "pesos", "escala"] },
       { label: "Periodos académicos", short: "Periodos", to: "/periodos", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
+      { label: "Promociones", to: "/promociones", icon: Award, keywords: ["promociones", "semestre", "graduación", "excepciones"] },
       { label: "Reportes", to: "/reportes", icon: FileSpreadsheet, keywords: ["excel", "exportaciones", "descargas"] },
       { label: "Cierre de fichas", short: "Cierres", to: "/cierres", icon: ClipboardCheck, keywords: ["fichas", "seguimiento", "aprobar", "devolver", "cortes"] },
     ],
@@ -45,7 +48,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Administración",
     items: [
-      { label: "Configuración", to: "/configuracion", icon: Settings, keywords: ["ajustes", "riesgo", "calificaciones", "modelos"] },
+      { label: "Configuración", to: "/configuracion", icon: Settings, keywords: ["ajustes", "riesgo", "calificaciones", "modelos", "autorreportes", "cuestionario"] },
       { label: "Usuarios y permisos", short: "Usuarios", to: "/usuarios", icon: UserCog, keywords: ["roles", "cuentas"] },
       { label: "Bitácora", to: "/bitacora", icon: ScrollText, keywords: ["auditoría", "cambios", "historial"] },
     ],
@@ -73,8 +76,9 @@ const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/modelos/:id", trail: ["Plantillas de modelo de calificaciones", "Detalle"] },
   { pattern: "/configuracion/riesgo", trail: ["Configuración", "Motor de riesgo"] },
   { pattern: "/configuracion/calificaciones", trail: ["Configuración", "Modelos de calificación"] },
-  { pattern: "/ayuda", trail: ["Ayuda"] },
+  { pattern: "/configuracion/autorreportes", trail: ["Configuración", "Formulario de autorreporte"] },
   { pattern: "/sesiones", trail: ["Sesiones abiertas"] },
+  { pattern: "/ayuda", trail: ["Ayuda"] },
 ];
 
 export interface Crumb { label: string; to?: string }

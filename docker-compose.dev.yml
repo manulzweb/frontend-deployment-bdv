@@ -17,7 +17,7 @@ services:
       - 5173:5173
     environment:
       # Vite reads it at startup in dev mode; the browser calls the backend directly
-      VITE_API_URL: ${VITE_API_URL:-http://localhost:3002}
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     develop:
       watch:
         # Copy source changes into the container; Vite hot-reloads them

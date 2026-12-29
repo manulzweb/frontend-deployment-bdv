@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useCalendarOptions } from "../utils/useCalendarOptions";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -37,7 +38,7 @@ function Detail({ period, close, saved }: {
   const canManageIesClosures = configure || canApproveClosure || tienePermiso(user, "periodo:cierre:solicitar");
   const [view, setView] = useState<"summary" | "edit" | "ies">("summary");
   const [action, setAction] = useState<Action>();
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useRemembered(`period-ies:${period.id}/pending`, false);
   const back = () => setView("summary");
   const hasActions = canManageIesClosures || (canReopen && period.status === "CLOSED");
   if (view === "edit" && configure) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><PeriodFormModal period={period} cancel={back} saved={saved} /></Suspense>;

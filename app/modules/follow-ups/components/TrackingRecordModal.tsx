@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { Permiso } from "~/features/auth/schemas";
@@ -64,10 +65,14 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
   const tabs: Tab[] = ["academic", "period", "summary"];
 
   const [periods, setPeriods] = useState<AcademicPeriod[] | null>(null);
-  const [periodId, setPeriodId] = useState(fixedPeriodId ?? "");
+  // By id: the screens behind pass a new object on every render.
+  const beneficiaryId = beneficiary?.id;
+  const [chosenPeriodId, setPeriodId] = useRemembered(`tracking:${beneficiaryId ?? ""}/period`, "");
+  const [defaultPeriodId, setDefaultPeriodId] = useState("");
+  const periodId = fixedPeriodId ?? (chosenPeriodId || defaultPeriodId);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [revision, setRevision] = useState(0);
-  const [tab, setTab] = useState<Tab>("academic");
+  const [tab, setTab] = useRemembered<Tab>(`tracking:${beneficiaryId ?? ""}/tab`, "academic");
   const [warnings, setWarnings] = useState<string[]>([]);
   const [opening, setOpening] = useState(false);
   // The fixed footer of the modal, always visible: the panel of the open tab puts its actions there.
@@ -81,7 +86,6 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
 
   useEffect(() => {
     if (!isOpen) return;
-    setTab("academic");
     setWarnings([]);
     setLoad({ status: "loading" });
     let active = true;
@@ -89,15 +93,13 @@ export function TrackingRecordModal({ isOpen, onClose, beneficiary, institutionN
       (loaded) => {
         if (!active) return;
         setPeriods(loaded);
-        setPeriodId((current) => fixedPeriodId ?? (current || currentPeriod(loaded)?.id || ""));
+        setDefaultPeriodId(currentPeriod(loaded)?.id ?? "");
       },
       (error: unknown) => { if (active) setLoad({ status: "error", message: errorText(error, "No se pudieron cargar los periodos.") }); },
     );
     return () => { active = false; };
-  }, [isOpen, fixedPeriodId]);
+  }, [isOpen]);
 
-  // By id: the screens behind pass a new object on every render.
-  const beneficiaryId = beneficiary?.id;
   useEffect(() => {
     if (!isOpen || !beneficiaryId || !periodId) return;
     const controller = new AbortController();

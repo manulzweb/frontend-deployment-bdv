@@ -1,3 +1,4 @@
+import { InitialsBadge } from "./InitialsBadge";
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link } from "react-router";
@@ -6,6 +7,7 @@ import {
   ChevronRight,
   FilePlus2,
   HeartPulse,
+  History,
   PencilLine,
   Sprout,
   X,
@@ -32,7 +34,6 @@ import type { Student } from "../types/student.types";
 import { errorText } from "../utils/errors";
 import { StudentRiskSection } from "~/modules/risk/components/StudentRiskSection";
 import {
-  getInitials,
   formatCalendarDate,
   formatDateTime,
 } from "../utils/format";
@@ -42,6 +43,7 @@ import { StudentStatusForm } from "./StudentStatusForm";
 import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
 import { StudentEvidencesSection } from "~/modules/evidences/components/StudentEvidencesSection";
 import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
+import { StudentHistoryModal, visibleHistories } from "~/modules/student-history/components/StudentHistoryModal";
 import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 
@@ -207,6 +209,9 @@ function StudentDetail({
 const sectionTitle =
   "font-display text-[17px] leading-tight font-bold text-ink";
 
+/** Two actions side by side; the tighter spacing keeps the longest label on one line. */
+const actionPair = "grid gap-2 [&_.list-row]:gap-2.5 [&_.list-row]:pr-3";
+
 function LoadedDetail({
   student,
   mode,
@@ -229,11 +234,13 @@ function LoadedDetail({
   // The section stays set while the modal closes, so its title does not change during the exit animation.
   const [section, setSection] = useState<TrackingSection>("academic");
   const [recordOpen, setRecordOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const openSection = (next: TrackingSection) => {
     setSection(next);
     setRecordOpen(true);
   };
   const me = useUsuario();
+  const canSeeHistory = visibleHistories(me).length > 0;
   // The operator fills the record and the Administrator reviews it; supervisors consult results and risk directly.
   const canOpenRecord = !!me &&
     (["ficha:registrar", "ficha:revisar"] as const).some((permiso) => me.permisos.includes(permiso));
@@ -281,12 +288,7 @@ function LoadedDetail({
       </div>
       <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(24px+var(--safe-bottom))] sm:px-[22px]">
         <div className="mb-3.75 flex flex-wrap items-center gap-3.5">
-          <span
-            data-tone={STUDENT_STATUS_BADGES[student.status].variant}
-            className="institutional-status grid size-14 shrink-0 place-items-center text-xl font-bold"
-          >
-            {getInitials(student.fullName)}
-          </span>
+          <InitialsBadge name={student.fullName} tone={STUDENT_STATUS_BADGES[student.status].variant} />
           <div className="min-w-[145px] flex-1 [overflow-wrap:anywhere]">
             <h3 className="font-display text-lg leading-tight font-bold">
               {student.fullName}
@@ -348,7 +350,7 @@ function LoadedDetail({
                   </div>
                 )}
                 {canOpenRecord && (
-                  <div className={`grid gap-2 ${canSeeWellbeing ? "@min-[460px]:grid-cols-2" : ""}`}>
+                  <div className={`${actionPair} ${canSeeWellbeing ? "@min-[460px]:grid-cols-2" : ""}`}>
                     <div className="list-group">
                       <ActionRow
                         icon={<FilePlus2 size={20} aria-hidden />}
@@ -367,16 +369,29 @@ function LoadedDetail({
                     )}
                   </div>
                 )}
-                {canOpenPlans && (
-                  <div className="list-group">
-                    <Link
-                      to={`/plan-condonacion?beneficiaryId=${encodeURIComponent(student.id)}&q=${encodeURIComponent(student.documentNumber)}`}
-                      className="list-row press text-[16px] font-medium text-ink"
-                    >
-                      <span className="text-secondary"><Sprout size={20} aria-hidden /></span>
-                      <span className="min-w-0 flex-1">Planes de condonación</span>
-                      <ChevronRight size={18} aria-hidden className="text-faint" />
-                    </Link>
+                {(canOpenPlans || canSeeHistory) && (
+                  <div className={`${actionPair} ${canOpenPlans && canSeeHistory ? "@min-[460px]:grid-cols-2" : ""}`}>
+                    {canOpenPlans && (
+                      <div className="list-group">
+                        <Link
+                          to={`/plan-condonacion?beneficiaryId=${encodeURIComponent(student.id)}&q=${encodeURIComponent(student.documentNumber)}`}
+                          className="list-row press min-h-11 text-[16px] font-medium text-ink"
+                        >
+                          <span className="text-secondary"><Sprout size={20} aria-hidden /></span>
+                          <span className="min-w-0 flex-1">Planes de condonación</span>
+                          <ChevronRight size={18} aria-hidden className="text-faint" />
+                        </Link>
+                      </div>
+                    )}
+                    {canSeeHistory && (
+                      <div className="list-group">
+                        <ActionRow
+                          icon={<History size={20} aria-hidden />}
+                          label="Historial de cambios"
+                          onClick={() => setHistoryOpen(true)}
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
                 <AcademicResultsSection
@@ -446,6 +461,7 @@ function LoadedDetail({
         institutionName={institutionName}
         programName={programName(student.programId)}
       />
+      <StudentHistoryModal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} student={student} />
     </>
   );
 }

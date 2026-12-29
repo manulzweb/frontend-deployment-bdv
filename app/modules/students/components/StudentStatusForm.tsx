@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Form, Formik, useField } from "formik";
 import { useState } from "react";
@@ -42,12 +44,14 @@ export function StudentStatusForm({ allowed, student, onSaved, onCancel, onBusyC
   onBusyChange: (busy: boolean) => void;
 }) {
   const submitOnce = useSingleSubmission();
+  const memoryKey = `student-status:${student.id}`;
   const [pending, setPending] = useState<StudentStatusPayload | null>(null);
 
   async function send(payload: StudentStatusPayload) {
     onBusyChange(true);
     try {
       const updated = await studentService.updateStatus(student.id, payload);
+      forgetDraft(memoryKey);
       toast.success(`Estado actualizado a «${statusLabel(payload.status)}»`);
       onSaved(updated);
     } finally {
@@ -70,6 +74,7 @@ export function StudentStatusForm({ allowed, student, onSaved, onCancel, onBusyC
     >
       {({ values, setValues, isSubmitting, errors, touched }) => (
         <Form noValidate className="grid gap-4">
+          <FormMemory name={memoryKey} />
           <fieldset>
             <legend className="section-label">Nuevo estado</legend>
             <p className="mb-3 text-sm text-muted">{student.status === "WITHDRAWN" ? "Al revertir la pérdida, el estudiante quedará suspendido." : "Selecciona el estado y la causa del cambio."}</p>
@@ -97,7 +102,7 @@ export function StudentStatusForm({ allowed, student, onSaved, onCancel, onBusyC
           <FormField name="effectiveDate" label="Fecha efectiva" type="date" />
           <ReasonField />
           <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
+            <Button variant="secondary" onClick={() => { forgetDraft(memoryKey); onCancel(); }} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Cambiar estado"}</Button>
           </div>
 

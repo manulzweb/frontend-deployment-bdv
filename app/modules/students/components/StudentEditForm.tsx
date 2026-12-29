@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Field, Form, Formik } from "formik";
 import { toast } from "sonner";
@@ -19,6 +21,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
   onBusyChange: (busy: boolean) => void;
 }) {
   const submitOnce = useSingleSubmission();
+  const memoryKey = `student-edit:${student.id}`;
   const initialValues: EditValues = {
     fullName: student.fullName,
     email: student.email,
@@ -43,6 +46,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
         onBusyChange(true);
         try {
           const updated = await studentService.update(student.id, payload);
+          forgetDraft(memoryKey);
           toast.success("Datos actualizados");
           onSaved(updated);
         } catch (error) {
@@ -56,6 +60,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
     >
       {({ isSubmitting, dirty }) => (
         <Form noValidate className="grid gap-4">
+          <FormMemory name={memoryKey} />
           <div className="surface grid gap-4 p-4 sm:p-5">
             <FormField name="fullName" label="Nombre completo" autoComplete="name" maxLength={150} />
             <FormField name="email" label="Correo electrónico" type="email" inputMode="email" autoComplete="email" maxLength={254} />
@@ -72,7 +77,7 @@ export function StudentEditForm({ student, onSaved, onCancel, onBusyChange }: {
           </div>
           <p className="px-1 text-[13px] text-muted">El documento, la institución, el programa y el semestre no se pueden editar.</p>
           <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>Cancelar</Button>
+            <Button variant="secondary" onClick={() => { forgetDraft(memoryKey); onCancel(); }} disabled={isSubmitting}>Cancelar</Button>
             <Button type="submit" disabled={isSubmitting || !dirty}>{isSubmitting ? "Guardando…" : "Guardar cambios"}</Button>
           </div>
         </Form>

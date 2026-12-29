@@ -1,3 +1,6 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
+import { assignmentDraftKey } from "../utils/assignmentDraft";
 import { useEffect, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
@@ -51,13 +54,16 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
   const [reload, setReload] = useState(0);
   const [programsReload, setProgramsReload] = useState(0);
 
-  const [versionId, setVersionId] = useState(versions.length === 1 ? versions[0].id : "");
-  const [iesId, setIesId] = useState(lockedIes ?? "");
-  const [scope, setScope] = useState<"ies" | "program">("ies");
-  const [programId, setProgramId] = useState("");
-  const [periodId, setPeriodId] = useState("");
-  const [decision, setDecision] = useState<"" | "KEEP" | "REQUEST_REVIEW">("");
-  const [reason, setReason] = useState("");
+  const memoryKey = assignmentDraftKey(versions, fixedIesId);
+  const [versionId, setVersionId] = useRemembered(`${memoryKey}/version`, versions.length === 1 ? versions[0].id : "");
+  const [iesId, setIesId] = useRemembered(`${memoryKey}/ies`, lockedIes ?? "");
+  const [scope, setScope] = useRemembered<"ies" | "program">(`${memoryKey}/scope`, "ies");
+  const [programId, setProgramId] = useRemembered(`${memoryKey}/program`, "");
+  // `null` until the user picks one: meanwhile, the usual start of validity.
+  const [chosenPeriodId, setPeriodId] = useRemembered<string | null>(`${memoryKey}/period`, null);
+  const periodId = chosenPeriodId ?? defaultPeriod(periods)?.id ?? "";
+  const [decision, setDecision] = useRemembered<"" | "KEEP" | "REQUEST_REVIEW">(`${memoryKey}/decision`, "");
+  const [reason, setReason] = useRemembered(`${memoryKey}/reason`, "");
   const [attempted, setAttempted] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
@@ -72,7 +78,6 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
         const open = periodList.filter((period) => period.status !== "CLOSED").sort((a, b) => b.startDate.localeCompare(a.startDate));
         setPeriods(open);
         setInstitutions([...iesList].sort((a, b) => a.name.localeCompare(b.name, "es")));
-        setPeriodId((current) => current || defaultPeriod(open)?.id || "");
       })
       .catch((cause: unknown) => { if (!signal.aborted) setLoadError(cause instanceof Error ? cause.message : "No se pudieron cargar los datos."); })
       .finally(() => { if (!signal.aborted) setLoading(false); });
@@ -206,7 +211,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
 
       {!hideActions && (
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          {onCancel && <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onCancel}>{cancelLabel}</Button>}
+          {onCancel && <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => { forgetDraft(memoryKey); onCancel(); }}>{cancelLabel}</Button>}
           <Button type="submit" className="w-full sm:w-auto" disabled={versions.length === 0}>Asignar modelo</Button>
         </div>
       )}
@@ -230,6 +235,7 @@ export function AssignmentForm({ versions, fixedIesId, onAssigned, onCancel, can
             programId: scope === "program" ? programId : null,
             reason: reason.trim() ? reason.trim() : null,
           });
+          forgetDraft(memoryKey);
           notifyDataChanged();
           toast.success("Modelo asignado.");
           onAssigned(assignment);

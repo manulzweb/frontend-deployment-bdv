@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useEffect, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
@@ -39,7 +40,8 @@ export function StudentRiskSection({ student, titleClassName }: { student: Stude
   const [revision, setRevision] = useState(0);
   const [explaining, setExplaining] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
-  const [reason, setReason] = useState("");
+  const memoryKey = `risk-recalculate:${student.id}`;
+  const [reason, setReason] = useRemembered(memoryKey, "");
 
   useEffect(() => {
     if (!canRead) return;
@@ -118,7 +120,8 @@ export function StudentRiskSection({ student, titleClassName }: { student: Stude
       )}
       <ConfirmationDialog
         open={recalculating}
-        onOpenChange={(open) => { setRecalculating(open); if (!open) setReason(""); }}
+        onOpenChange={setRecalculating}
+        memoryKey={memoryKey}
         title="Recalcular el riesgo"
         description="El motor vuelve a evaluar al estudiante con los datos actuales del periodo. Si nada cambió, se conserva la evaluación anterior."
         confirmLabel="Recalcular"
@@ -127,7 +130,6 @@ export function StudentRiskSection({ student, titleClassName }: { student: Stude
           if (!period) return;
           await riskService.recalculate(student.id, period.id, reason.trim());
           toast.success("Riesgo recalculado.");
-          setReason("");
           setRevision((v) => v + 1);
         }}
       >

@@ -1,11 +1,12 @@
 import { Link, useParams, useSearchParams } from "react-router";
-import { ChevronRight, Gauge, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, ClipboardList, Gauge, SlidersHorizontal } from "lucide-react";
 import { useUsuario } from "~/features/auth/session";
 import { puedeNavegar, puedeVerIes, iesDelUsuario } from "~/features/auth/rbac";
-import { PageHeader, Surface, ErrorState } from "~/shared/ui/primitives";
+import { EmptyState, PageHeader, Surface, ErrorState } from "~/shared/ui/primitives";
 import { Select } from "~/modules/grading/components/fields";
 import { InstitutionGradingModelPage } from "~/modules/grading/pages/InstitutionGradingModelPage";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { SelfReportFormConfigPage } from "~/modules/self-reports/SelfReportFormConfigPage";
 import { RiskEditor } from "~/modules/settings/RiskEditor";
 
 const sections = [
@@ -21,12 +22,18 @@ const sections = [
     icon: SlidersHorizontal,
     description: "Catálogo, versiones y asignaciones por institución o programa.",
   },
+  {
+    to: "/configuracion/autorreportes",
+    title: "Formulario de autorreporte",
+    icon: ClipboardList,
+    description: "Banco de preguntas, versiones activas y puntajes de tendencia.",
+  },
 ];
 export default function Settings() {
   const user = useUsuario();
   const { section } = useParams();
   const [query, setQuery] = useSearchParams();
-  const { institutions, loading, error } = useInstitutions(!!section);
+  const { institutions, loading, error } = useInstitutions(!!section && section !== "autorreportes");
   if (!section)
     return (
       <div className="grid gap-6">
@@ -51,6 +58,22 @@ export default function Settings() {
         </div>
       </div>
     );
+  if (section === "autorreportes") {
+    if (!puedeNavegar(user, "/configuracion/autorreportes")) {
+      return (
+        <div className="grid gap-6">
+          <PageHeader title="Formulario de autorreporte" />
+          <Surface className="p-6">
+            <EmptyState
+              title="Sin acceso a esta configuración"
+              description="Solo el Administrador con permiso de configuración puede administrar el formulario de autorreporte."
+            />
+          </Surface>
+        </div>
+      );
+    }
+    return <SelfReportFormConfigPage />;
+  }
   const risk = section === "riesgo";
   const options = institutions.filter((i) => puedeVerIes(user, i.id));
   const requested = iesDelUsuario(user) ?? query.get("ies");

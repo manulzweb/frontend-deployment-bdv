@@ -114,23 +114,6 @@ const trackingRowSchema = z.object({
 });
 export type TrackingRow = z.infer<typeof trackingRowSchema>;
 
-const cutoffSnapshotSchema = z.object({
-  grade: z.number().nullable(),
-  cumulativeGrade: z.number().nullable(),
-  notGraded: z.boolean(),
-  status: z.enum(["DRAFT", "SUBMITTED"]),
-});
-const cutoffHistorySchema = z.object({
-  entries: z.array(z.object({
-    id: z.string(),
-    changedAt: z.string(),
-    reason: z.string().nullable(),
-    previousValue: cutoffSnapshotSchema.nullable(),
-    newValue: cutoffSnapshotSchema.nullable(),
-  })),
-});
-export type CutoffHistoryEntry = z.infer<typeof cutoffHistorySchema>["entries"][number];
-
 const warningSchema = z.object({
   code: z.string(),
   message: z.string(),
@@ -154,6 +137,7 @@ export type WellbeingCorrectionReason = (typeof CORRECTION_REASONS)[number];
 
 const wellbeingIndicatorSchema = z.object({
   id: z.string(),
+  periodId: z.string().optional(),
   cycle: z.number().int(),
   dimension: z.enum(["WELLBEING", "LIFE_PROJECT"]),
   /** A catalog key, or the original name on rows registered before the catalog. */
@@ -162,9 +146,53 @@ const wellbeingIndicatorSchema = z.object({
   scale: z.enum(["LEVEL", "NUMERIC"]).nullable(),
   value: z.union([z.string(), z.number()]),
   notes: z.string().nullable(),
+  createdAt: z.string().optional(),
   updatedAt: z.string(),
 });
 export type WellbeingIndicator = z.infer<typeof wellbeingIndicatorSchema>;
+
+const cutoffHistorySnapshotSchema = z.object({
+  grade: z.number().nullable(),
+  cumulativeGrade: z.number().nullable(),
+  progressPct: z.number().nullable(),
+  gradedOn: z.string().nullable(),
+  notGraded: z.boolean(),
+  notGradedReason: z.string().nullable(),
+  notes: z.string().nullable(),
+  status: z.enum(["DRAFT", "SUBMITTED"]),
+  correctionReason: z.string().nullable(),
+});
+export type CutoffHistorySnapshot = z.infer<typeof cutoffHistorySnapshotSchema>;
+
+const cutoffHistoryEntrySchema = z.object({
+  id: z.string(),
+  action: z.string(),
+  changedById: z.string(),
+  changedByName: z.string().nullable(),
+  changedAt: z.string(),
+  reason: z.string().nullable(),
+  previousValue: cutoffHistorySnapshotSchema.nullable(),
+  newValue: cutoffHistorySnapshotSchema.nullable(),
+});
+export type CutoffHistoryEntry = z.infer<typeof cutoffHistoryEntrySchema>;
+
+const cutoffHistorySchema = z.object({
+  cutoffId: z.string(),
+  entries: z.array(cutoffHistoryEntrySchema),
+});
+export type CutoffHistory = z.infer<typeof cutoffHistorySchema>;
+
+export interface WellbeingHistoryQuery {
+  page: number;
+  limit: number;
+  periodId?: string;
+  dimension?: WellbeingDimension;
+  indicator?: WellbeingIndicatorKey;
+  /** `YYYY-MM-DD` in `America/Bogota`. */
+  from?: string;
+  /** `YYYY-MM-DD` in `America/Bogota`. */
+  to?: string;
+}
 
 const frequencySchema = z.object({ months: z.number().int().nullable(), cycle: z.number().int().nullable() });
 /** `months: null` = one measurement per term; `cycle: null` = outside the term, nothing can be registered. */
@@ -265,12 +293,6 @@ export const trackingRecordService = {
     return parseMutation(await httpClient.patch<unknown>(`${byId(id)}/cutoff-grades/${enc(cutoffId)}`, input));
   },
 
-  /** Creation and corrections of a cutoff, oldest first. */
-  async cutoffHistory(id: string, cutoffId: string, signal?: AbortSignal): Promise<CutoffHistoryEntry[]> {
-    const body = await httpClient.get<unknown>(`${byId(id)}/cutoff-grades/${enc(cutoffId)}/history`, { signal });
-    return parse(cutoffHistorySchema, body, "el historial de la nota").entries;
-  },
-
   async updateMetrics(id: string, input: MetricsInput): Promise<TrackingMutation> {
     return parseMutation(await httpClient.patch<unknown>(`${byId(id)}/metrics`, input));
   },
@@ -323,6 +345,40 @@ export const trackingRecordService = {
       frequencySchema,
       await httpClient.patch<unknown>(`${byId(id)}/wellbeing-frequency`, { months, reason }),
       "la periodicidad de bienestar",
+    );
+  },
+
+  /** Paginated wellbeing indicator history of a beneficiary (`WELLBEING_VIEW`, Admin and Operator only). */
+  async listBeneficiaryWellbeingHistory(
+    beneficiaryId: string,
+    query: WellbeingHistoryQuery,
+    signal?: AbortSignal,
+  ) {
+    const params = new URLSearchParams({
+      page: String(query.page),
+      limit: String(query.limit),
+    });
+    for (const key of ["periodId", "dimension", "indicator", "from", "to"] as const) {
+      const value = query[key]?.trim();
+      if (value) params.set(key, value);
+    }
+    return parsePage(
+      wellbeingIndicatorSchema,
+      await httpClient.get<unknown>(`/beneficiaries/${enc(beneficiaryId)}/wellbeing-indicators?${params}`, { signal }),
+      "el historial de bienestar",
+    );
+  },
+
+  /** Chronological audit history of one cutoff grade (`GET /tracking-records/:id/cutoff-grades/:cutoffId/history`). */
+  async getCutoffGradeHistory(
+    recordId: string,
+    cutoffId: string,
+    signal?: AbortSignal,
+  ): Promise<CutoffHistory> {
+    return parse(
+      cutoffHistorySchema,
+      await httpClient.get<unknown>(`${byId(recordId)}/cutoff-grades/${enc(cutoffId)}/history`, { signal }),
+      "el historial del corte",
     );
   },
 };

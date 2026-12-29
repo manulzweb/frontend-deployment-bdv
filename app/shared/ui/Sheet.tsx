@@ -1,3 +1,4 @@
+import { forgetDraft } from "../draftMemory";
 import { toast } from "sonner";
 import { useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
@@ -37,11 +38,13 @@ const CONFIRM_SIZE_CLASSES = {
  * Confirmation for sensitive actions. The confirm button shows progress, blocks double submits
  * and the dialog stays open with the server's error if the action fails.
  */
-export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", size = "sm", confirmDisabled = false, onConfirm, children }: {
+export function ConfirmationDialog({ open, onOpenChange, title, description, confirmLabel, tone = "primary", size = "sm", confirmDisabled = false, memoryKey, onConfirm, children }: {
   open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: ReactNode;
   confirmLabel: string; tone?: "primary" | "danger"; size?: keyof typeof CONFIRM_SIZE_CLASSES;
   /** Keeps the confirm button off until the fields in `children` are valid. */
   confirmDisabled?: boolean;
+  /** Remembered fields in `children` (`useRemembered`): forgotten once confirmed or on "Cancelar", kept on an outside press. */
+  memoryKey?: string;
   onConfirm: () => Promise<void> | void; children?: ReactNode;
 }) {
   const submitting = useRef(false);
@@ -61,13 +64,13 @@ export function ConfirmationDialog({ open, onOpenChange, title, description, con
                 if (submitting.current) return;
                 submitting.current = true;
                 setBusy(true);
-                try { await onConfirm(); onOpenChange(false); }
+                try { await onConfirm(); if (memoryKey) forgetDraft(memoryKey); onOpenChange(false); }
                 catch (cause) { toast.error(cause instanceof Error ? cause.message : "No se pudo completar la acción."); }
                 finally { submitting.current = false; setBusy(false); }
               }}>
               {busy ? "Procesando…" : confirmLabel}
             </button>
-            <DialogClose disabled={busy} className="btn btn-secondary w-full sm:w-auto">Cancelar</DialogClose>
+            <DialogClose disabled={busy} onClick={() => { if (memoryKey) forgetDraft(memoryKey); }} className="btn btn-secondary w-full sm:w-auto">Cancelar</DialogClose>
           </div>
         </div>
       </DialogContent>

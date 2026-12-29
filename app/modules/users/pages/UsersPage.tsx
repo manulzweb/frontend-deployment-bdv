@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Shield, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -37,7 +38,8 @@ export function UsersPage() {
   const [editing, setEditing] = useState<User | null>(null);
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
   const [statusTarget, setStatusTarget] = useState<User | null>(null);
-  const [statusReason, setStatusReason] = useState("");
+  const statusKey = `user-status:${statusTarget?.id ?? ""}`;
+  const [statusReason, setStatusReason] = useRemembered(statusKey, "");
   const [statusReasonError, setStatusReasonError] = useState("");
   const { institutions, nameOf } = useInstitutions(canManage);
 
@@ -98,7 +100,6 @@ export function UsersPage() {
   function onSaved(message: string) {
     setFormOpen(false);
     setStatusTarget(null);
-    setStatusReason("");
     setStatusReasonError("");
     toast.success(message);
     void load();
@@ -122,7 +123,6 @@ export function UsersPage() {
     await userService.setStatus(statusTarget.id, activate ? "ACTIVE" : "INACTIVE", reason);
     toast.success(activate ? "Usuario activado." : "Usuario desactivado. Sus sesiones abiertas se cerraron.");
     setStatusTarget(null);
-    setStatusReason("");
     await load();
   }
 
@@ -196,7 +196,7 @@ export function UsersPage() {
                             <div className="mt-2 flex flex-wrap gap-2">
                               <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                               {!self && (
-                                <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
+                                <button type="button" onClick={() => { setStatusTarget(user); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-2 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
                                   {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
                                 </button>
                               )}
@@ -242,7 +242,7 @@ export function UsersPage() {
                           <div className="flex flex-wrap justify-end gap-1 @min-[1000px]:grid @min-[1000px]:grid-cols-[4rem_6rem]">
                             <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                             {!self && (
-                              <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
+                              <button type="button" onClick={() => { setStatusTarget(user); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
                                 {user.status === "ACTIVE" ? "Desactivar" : "Activar"}
                               </button>
                             )}
@@ -274,6 +274,7 @@ export function UsersPage() {
 
       <ConfirmationDialog
         open={!!statusTarget}
+        memoryKey={statusKey}
         onOpenChange={(open) => { if (!open) { setStatusTarget(null); setStatusReasonError(""); } }}
         title={statusTarget?.status === "INACTIVE" ? "Activar usuario" : "Desactivar usuario"}
         description={statusTarget ? (

@@ -43,6 +43,7 @@ interface ModalProps {
 /**
  * Layered modal surface. On small touch screens it presents as a native-feeling bottom sheet
  * (swipe down to close); elsewhere as a centered dialog that rises from slightly below.
+ * It closes on an outside press, so what is typed inside must be remembered (`useRemembered`, `FormMemory`).
  */
 export function Modal({
   isOpen,
@@ -64,7 +65,6 @@ export function Modal({
       open={isOpen}
       presentation="auto"
       dismissible={!closeDisabled}
-      closeOnOutsidePress={false}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}

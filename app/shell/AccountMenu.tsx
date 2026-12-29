@@ -102,5 +102,5 @@ export function AccountMenu() {
         <AccountPanel onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
-  );
+    );
 }

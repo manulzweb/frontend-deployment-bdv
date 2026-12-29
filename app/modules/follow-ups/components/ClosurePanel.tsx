@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StatusBadge } from "~/shared/components/StatusBadge";
@@ -25,7 +26,8 @@ interface ClosurePanelProps extends PanelActions {
 export function ClosurePanel({ record, canRecord, canReview, onRecord, unsaved, corrected, active, actionsSlot }: ClosurePanelProps) {
   const model = record.gradingModel;
   const [dialog, setDialog] = useState<"request" | "approve" | "return" | null>(null);
-  const [reason, setReason] = useState("");
+  const memoryKey = `tracking-return:${record.id}`;
+  const [reason, setReason] = useRemembered(memoryKey, "");
   const grade = (value: number | null) => (value === null ? "—" : `${formatGrade(value, model.decimals)} / ${formatGrade(model.scaleMax, model.decimals)}`);
   const total = model.components.length;
   const submitted = total - pendingComponents(record).length;
@@ -39,7 +41,6 @@ export function ClosurePanel({ record, canRecord, canReview, onRecord, unsaved, 
   const run = (action: () => Promise<TrackingRecord>, message: string) => async () => {
     const updated = await action();
     toast.success(message);
-    setReason("");
     onRecord(updated);
   };
 
@@ -120,7 +121,8 @@ export function ClosurePanel({ record, canRecord, canReview, onRecord, unsaved, 
       />
       <ConfirmationDialog
         open={dialog === "return"}
-        onOpenChange={(open) => { setDialog(open ? "return" : null); if (!open) setReason(""); }}
+        onOpenChange={(open) => setDialog(open ? "return" : null)}
+        memoryKey={memoryKey}
         title="Devolver para corrección"
         description="La ficha vuelve al operador como «Pendiente de corrección». El comentario se le muestra en la ficha."
         confirmLabel="Devolver"

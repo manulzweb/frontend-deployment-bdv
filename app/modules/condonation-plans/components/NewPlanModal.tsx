@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FieldArray, Form, Formik, useField } from "formik";
 import { Plus, Trash2 } from "lucide-react";
@@ -215,6 +217,9 @@ export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
   const ownId = fixedStudent?.id;
   // Only for new plans: a correction is about the plan the student already has.
   const [chosenId, setChosenId] = useState("");
+  const memoryKey = editing ? `plan-edit:${editing.plan.id}` : `plan-new:${iesId}`;
+  // The student picker keeps its own text: a restored form mounts it again with the restored student.
+  const [restored, setRestored] = useState(false);
   const { checking, hasActivePlan } = useActivePlan(editing ? "" : chosenId);
 
   useEffect(() => {
@@ -265,10 +270,12 @@ export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
               const { beneficiaryId, ...content } = toPayload(values, year, editing?.plan.observations);
               if (editing) {
                 const updated = await planService.update(editing.plan.id, content);
+                forgetDraft(memoryKey);
                 toast.success("Plan de condonación corregido");
                 onSaved(updated);
               } else {
                 await planService.create({ beneficiaryId, ...content });
+                forgetDraft(memoryKey);
                 toast.success("Plan de condonación guardado como borrador");
                 onSaved();
               }
@@ -285,6 +292,7 @@ export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
             const mainHours = Math.max(wholeHours(values.durationHours) - extraHours, 0);
             return (
               <Form noValidate className="flex min-h-0 flex-1 flex-col">
+                <FormMemory<PlanFormValues> name={memoryKey} onRestore={(draft) => { setChosenId(draft.beneficiaryId); setRestored(true); }} />
                 {/* Only the fields scroll: the title bar and the footer stay in place. */}
                 <div className="grid min-h-0 flex-1 content-start gap-7 overflow-y-auto overscroll-contain px-6 py-6">
                   {blocked && (
@@ -313,7 +321,7 @@ export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
                       {(props) => fixedStudent ? (
                         <FixedValue value={fixedStudent.name} {...props} />
                       ) : (
-                        <StudentCombobox id={props.id} students={options.students} value={values.beneficiaryId}
+                        <StudentCombobox key={String(restored)} id={props.id} students={options.students} value={values.beneficiaryId}
                           invalid={hasActivePlan || !!(touched.beneficiaryId && errors.beneficiaryId)} describedBy={props["aria-describedby"]}
                           onChange={(id) => { setChosenId(id); void setFieldValue("beneficiaryId", id); }}
                           onBlur={() => void setFieldTouched("beneficiaryId", true)} />
@@ -384,7 +392,7 @@ export function NewPlanModal({ iesId, editing, onClose, onSaved }: {
                 </div>
 
                 <div className="modal-footer shrink-0">
-                  <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
+                  <Button variant="secondary" disabled={isSubmitting} onClick={() => { forgetDraft(memoryKey); onClose(); }}>Cancelar</Button>
                   <Button type="submit" disabled={isSubmitting || blocked || checking || hasActivePlan}>{isSubmitting ? "Guardando…" : "Guardar"}</Button>
                 </div>
               </Form>

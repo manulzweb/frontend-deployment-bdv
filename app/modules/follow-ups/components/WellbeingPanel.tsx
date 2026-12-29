@@ -1,3 +1,5 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Download, FileText, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -173,7 +175,8 @@ function LifeProjectEvidencePanel({ record, canView, canUpload }: {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [file, setFile] = useState<File | null>(null);
-  const [description, setDescription] = useState("");
+  const memoryKey = `life-project-file:${record.id}`;
+  const [description, setDescription] = useRemembered(memoryKey, "");
   const [fileError, setFileError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -229,7 +232,7 @@ function LifeProjectEvidencePanel({ record, canView, canUpload }: {
       });
       toast.success("Archivo del proyecto de vida cargado.");
       setFile(null);
-      setDescription("");
+      forgetDraft(memoryKey);
       if (picker.current) picker.current.value = "";
       reload();
     } catch (error) {
@@ -353,7 +356,8 @@ interface IndicatorRowProps {
 function IndicatorRow({ recordId, definition, cycle, entries, writable, onSaved }: IndicatorRowProps) {
   const current = cycle === null ? undefined : entries.find((item) => item.cycle === cycle);
   const previous = entries.filter((item) => item !== current).sort((a, b) => b.cycle - a.cycle);
-  const [editing, setEditing] = useState(false);
+  const memoryKey = `wellbeing:${recordId}:${definition.key}`;
+  const [editing, setEditing] = useRemembered(`${memoryKey}/editing`, false);
 
   return (
     <div className="grid gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0">
@@ -378,8 +382,9 @@ function IndicatorRow({ recordId, definition, cycle, entries, writable, onSaved 
           recordId={recordId}
           definition={definition}
           existing={current}
-          onCancel={current ? () => setEditing(false) : undefined}
-          onSaved={() => { setEditing(false); onSaved(); }}
+          memoryKey={memoryKey}
+          onCancel={current ? () => forgetDraft(memoryKey) : undefined}
+          onSaved={() => { forgetDraft(memoryKey); onSaved(); }}
         />
       )}
       {previous.length > 0 && (
@@ -397,13 +402,13 @@ const valueOptions = (scale: WellbeingScale) =>
     ? (Object.keys(LEVEL_LABELS) as Array<keyof typeof LEVEL_LABELS>).map((value) => ({ value, label: LEVEL_LABELS[value] }))
     : [1, 2, 3, 4, 5].map((value) => ({ value: String(value), label: String(value) }));
 
-function IndicatorForm({ recordId, definition, existing, onCancel, onSaved }: {
-  recordId: string; definition: IndicatorDefinition; existing?: WellbeingIndicator; onCancel?: () => void; onSaved: () => void;
+function IndicatorForm({ recordId, definition, existing, memoryKey, onCancel, onSaved }: {
+  recordId: string; memoryKey: string; definition: IndicatorDefinition; existing?: WellbeingIndicator; onCancel?: () => void; onSaved: () => void;
 }) {
-  const [scale, setScale] = useState<WellbeingScale>(existing?.scale ?? "LEVEL");
-  const [value, setValue] = useState(existing ? String(existing.value) : "");
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [reason, setReason] = useState<WellbeingCorrectionReason | "">("");
+  const [scale, setScale] = useRemembered<WellbeingScale>(`${memoryKey}/scale`, existing?.scale ?? "LEVEL");
+  const [value, setValue] = useRemembered(`${memoryKey}/value`, existing ? String(existing.value) : "");
+  const [notes, setNotes] = useRemembered(`${memoryKey}/notes`, existing?.notes ?? "");
+  const [reason, setReason] = useRemembered<WellbeingCorrectionReason | "">(`${memoryKey}/reason`, "");
   const [errors, setErrors] = useState<{ value?: string; notes?: string; reason?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -486,9 +491,10 @@ function IndicatorForm({ recordId, definition, existing, onCancel, onSaved }: {
 
 /** Administrator: measurement interval, only before the first indicator of the record. */
 function FrequencyForm({ recordId, current, onSaved }: { recordId: string; current: number | null; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [months, setMonths] = useState(current === null ? "" : String(current));
-  const [reason, setReason] = useState("");
+  const memoryKey = `wellbeing-frequency:${recordId}`;
+  const [open, setOpen] = useRemembered(`${memoryKey}/open`, false);
+  const [months, setMonths] = useRemembered(`${memoryKey}/months`, current === null ? "" : String(current));
+  const [reason, setReason] = useRemembered(`${memoryKey}/reason`, "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const once = useSingleSubmission();
@@ -505,7 +511,7 @@ function FrequencyForm({ recordId, current, onSaved }: { recordId: string; curre
     try {
       await trackingRecordService.setWellbeingFrequency(recordId, value, reason.trim());
       toast.success("Periodicidad guardada.");
-      setOpen(false);
+      forgetDraft(memoryKey);
       onSaved();
     } catch (cause) {
       setError(errorText(cause, "No se pudo guardar la periodicidad."));
@@ -529,7 +535,7 @@ function FrequencyForm({ recordId, current, onSaved }: { recordId: string; curre
         </FormField>
         <div className="flex flex-wrap items-center justify-end gap-2 sm:col-span-2">
           <div className="mr-auto"><FormMessage error={error} /></div>
-          <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancelar</button>
+          <button type="button" className="btn btn-secondary" onClick={() => forgetDraft(memoryKey)}>Cancelar</button>
           <button type="submit" className="btn btn-primary">{busy ? "Guardando…" : "Guardar periodicidad"}</button>
         </div>
       </fieldset>

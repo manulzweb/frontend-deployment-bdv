@@ -1,3 +1,4 @@
+import { useFormMemory } from "~/shared/components/FormMemory";
 import { useState } from "react";
 import { useFormik } from "formik";
 import { TriangleAlert } from "lucide-react";
@@ -65,6 +66,8 @@ export function PeriodAction({ period, action, cancel, saved }: {
     validationSchema: schema,
     onSubmit: submitAction,
   });
+  const memoryKey = `period-action:${period.id}:${row?.iesId ?? ""}:${type}`;
+  useFormMemory(memoryKey, form);
   const field = (name: "newDeadline" | "endDate" | "reason", title: string) => {
     const error = form.touched[name] && form.errors[name];
     const props = { ...form.getFieldProps(name), className: "input min-w-0", disabled: busy, "aria-invalid": !!error };
@@ -107,7 +110,7 @@ export function PeriodAction({ period, action, cancel, saved }: {
     saved();
   }
 
-  return <ConfirmationDialog open onOpenChange={open => { if (!open) cancel(); }}
+  return <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={open => { if (!open) cancel(); }}
     title={label} confirmLabel={label} onConfirm={confirm}
     size={type === "reopen" || notice ? "md" : "sm"}
     tone={type === "close" || type === "approve" || type === "reject" ? "danger" : "primary"}

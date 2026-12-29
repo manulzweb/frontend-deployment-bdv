@@ -1,3 +1,5 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
@@ -22,7 +24,8 @@ interface PeriodDataPanelProps extends PanelActions {
 export function PeriodDataPanel({ record, canRecord, restricted, onRecord, onUnsaved, active, actionsSlot }: PeriodDataPanelProps) {
   const model = record.gradingModel;
   const editable = canRecord && isEditable(record.status);
-  const [values, setValues] = useState<MetricsValues>(() => initialMetrics(record));
+  const memoryKey = `tracking-metrics:${record.id}`;
+  const [values, setValues] = useRemembered<MetricsValues>(memoryKey, initialMetrics(record));
   const [errors, setErrors] = useState<MetricsErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +50,7 @@ export function PeriodDataPanel({ record, canRecord, restricted, onRecord, onUns
     try {
       const result = await trackingRecordService.updateMetrics(record.id, metricsPayload(values, record));
       toast.success("Datos del periodo guardados.");
-      setValues(initialMetrics(result.record));
+      forgetDraft(memoryKey);
       onRecord(result.record, result.warnings);
     } catch (error) {
       setServerError(errorText(error, "No se pudieron guardar los datos del periodo."));

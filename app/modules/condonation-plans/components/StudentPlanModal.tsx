@@ -1,3 +1,4 @@
+import { FormMemory } from "~/shared/components/FormMemory";
 import { useEffect, useMemo, useState } from "react";
 import { Form, Formik, type FormikHelpers } from "formik";
 import { Info, Send } from "lucide-react";
@@ -189,6 +190,7 @@ function PlanForm({ plan, activityName, revision, busy, setBusy, onSaved, onRefr
         const fileError = touched.file && typeof errors.file === "string" ? errors.file : "";
         return (
           <Form noValidate className="flex min-h-0 flex-1 flex-col">
+            <FormMemory<StudentPlanValues> name={`student-plan:${plan.id}`} omit={["file"]} />
             <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-6 pt-5 pb-6 md:grid-cols-[18rem_minmax(0,1fr)] md:gap-8">
               <PlanSummary plan={plan} activityName={activityName} />
 

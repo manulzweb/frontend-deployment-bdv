@@ -1,3 +1,5 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId, useState, type FormEvent } from "react";
 import { Check, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -44,8 +46,9 @@ export function EvidenceReviewModal({
   const commentId = useId();
   const submitOnce = useSingleSubmission();
 
-  const [status, setStatus] = useState<EvidenceReviewDecision>("ACCEPTED");
-  const [comment, setComment] = useState("");
+  const memoryKey = `evidence-review:${evidence.id}`;
+  const [status, setStatus] = useRemembered<EvidenceReviewDecision>(`${memoryKey}/status`, "ACCEPTED");
+  const [comment, setComment] = useRemembered(`${memoryKey}/comment`, "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -69,6 +72,7 @@ export function EvidenceReviewModal({
         const updated = await reviewEvidence(beneficiaryId, evidence.id, parsed.data);
         notifyDataChanged();
         toast.success(status === "ACCEPTED" ? "Evidencia aceptada" : "Evidencia rechazada");
+        forgetDraft(memoryKey);
         onReviewed(updated);
       } catch (cause) {
         const message = errorText(cause, "No se pudo guardar la revisión de la evidencia.");
@@ -96,7 +100,7 @@ export function EvidenceReviewModal({
             variant="secondary"
             className="w-full sm:w-auto"
             disabled={submitting}
-            onClick={onClose}
+            onClick={() => { forgetDraft(memoryKey); onClose(); }}
           >
             Cancelar
           </Button>

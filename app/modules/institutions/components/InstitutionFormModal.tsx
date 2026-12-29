@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId } from "react";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Form, Formik } from "formik";
@@ -18,6 +20,7 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
 }) {
   const formId = useId();
   const submitOnce = useSingleSubmission();
+  const memoryKey = `institution:${institution?.id ?? "new"}`;
   const title = institution ? "Editar institución" : "Nueva institución";
   return <Formik initialValues={toFormValues(institution)} validationSchema={institutionValidationSchema}
     onSubmit={(values, helpers) => submitOnce(async () => {
@@ -26,6 +29,7 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
         const saved = institution
           ? await institutionService.update(institution.id, { ...body, reason: values.reason.trim() || null })
           : await institutionService.create(body);
+        forgetDraft(memoryKey);
         invalidateInstitutions();
         toast.success(institution ? "Institución actualizada" : "Institución creada");
         onSaved(saved);
@@ -39,13 +43,14 @@ export function InstitutionFormModal({ institution, onSaved, onClose }: {
       description={!institution ? "La institución se crea en borrador. Para activarla se requiere un modelo publicado." : undefined}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="w-full sm:w-auto" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={isSubmitting} onClick={() => { forgetDraft(memoryKey); onClose(); }}>Cancelar</Button>
           <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={isSubmitting || !dirty}>
             {isSubmitting ? "Guardando…" : institution ? "Guardar cambios" : "Crear institución"}
           </Button>
         </div>
       }>
       <Form id={formId} noValidate className="grid gap-4">
+        <FormMemory name={memoryKey} />
         <div className="grid gap-3.5 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <FormField name="name" label="Nombre de la institución" required />
           <FormField name="taxId" label="NIT" required />

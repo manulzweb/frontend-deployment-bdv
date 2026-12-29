@@ -1,3 +1,5 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -48,7 +50,9 @@ export function CutoffsPanel({ record, period, canRecord, onRecord, onUnsaved, a
   const cutoffs = isCutoffModel(model);
   const editable = canRecord && isEditable(record.status);
   const firstPending = components.find((component) => cutoffFor(record, component.id)?.status !== "SUBMITTED");
-  const [selectedId, setSelectedId] = useState(firstPending?.id ?? components[0]?.id ?? "");
+  // Fixed while the panel is open, so submitting a cutoff does not jump to the next one.
+  const [startId] = useState(firstPending?.id ?? components[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useRemembered(`tracking-cutoff:${record.id}/selected`, startId);
   const selected = components.find((component) => component.id === selectedId) ?? components[0];
   const scale = `${formatGrade(model.scaleMin, model.decimals)} – ${formatGrade(model.scaleMax, model.decimals)}`;
 
@@ -140,8 +144,9 @@ function CutoffEditor({ record, component, label, components, period, editable, 
   const model = record.gradingModel;
   const cutoff = cutoffFor(record, component.id);
   const submitted = cutoff?.status === "SUBMITTED";
-  const [correcting, setCorrecting] = useState(false);
-  const [values, setValues] = useState<CutoffFormValues>(() => cutoffFormValues(cutoff));
+  const memoryKey = `tracking-cutoff:${record.id}/${component.id}`;
+  const [correcting, setCorrecting] = useRemembered(`${memoryKey}/correcting`, false);
+  const [values, setValues] = useRemembered<CutoffFormValues>(`${memoryKey}/values`, cutoffFormValues(cutoff));
   const [errors, setErrors] = useState<CutoffFormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -184,6 +189,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
         ? await trackingRecordService.correctCutoff(record.id, cutoff.id, { ...payload, correctionReason: values.correctionReason.trim() })
         : await trackingRecordService.saveCutoff(record.id, { componentId: component.id, ...payload, submit: mode === "submit" });
       toast.success(mode === "draft" ? `${label}: borrador guardado.` : mode === "submit" ? `${label} enviado.` : `${label} corregido.`);
+      forgetDraft(memoryKey);
       onRecord(result.record, result.warnings);
     } catch (error) {
       setServerError(errorText(error, "No se pudo guardar la nota. Intenta nuevamente."));
@@ -318,7 +324,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
           <FooterActions active={active} actionsSlot={actionsSlot}>
             {correcting ? (
               <>
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { setCorrecting(false); setValues(cutoffFormValues(cutoff)); setErrors({}); setServerError(null); }}>
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { forgetDraft(memoryKey); setErrors({}); setServerError(null); }}>
                   Cancelar corrección
                 </button>
                 <button type="submit" form={formId} className="btn btn-primary" disabled={busy || !changed}>{busy ? "Guardando…" : "Guardar corrección"}</button>

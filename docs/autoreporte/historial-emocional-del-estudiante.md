@@ -42,9 +42,11 @@ La valoración se sigue calculando y guardando. Esta regla solo cambia lo que ve
 | Lugar | Qué se dejó fuera |
 |---|---|
 | `app/modules/self-reports/SelfReportPage.tsx` | Etiqueta de tendencia en el historial y en «Ya enviaste tu autorreporte» |
-| `app/modules/self-reports/SelfReportDetailModal.tsx` | Tendencia en el detalle; solo muestra preguntas y respuestas |
+| `app/modules/self-reports/StudentSelfReportModal.tsx` | Tendencia en el detalle; solo muestra preguntas y respuestas |
 | `app/modules/dashboard/StudentDashboardPage.tsx` | Tendencia en «Último autorreporte»; la tarjeta «Mi semáforo» no enlaza a un historial |
 | `app/modules/student-tracking/StudentTrackingPage.tsx` | Pestaña Semáforo; solo quedan Notas y Promoción |
+
+El personal usa otra ventana, `app/modules/self-reports/components/SelfReportDetailModal.tsx`, que sí muestra la tendencia. No las unifiques.
 
 **Límite conocido:** el backend todavía envía `trend` en las respuestas de `/self-reports` y `/self-report-availability`, y permite al Estudiante consultar `GET /beneficiaries/{beneficiaryId}/risk-assessments`. No se ve en pantalla, pero sí con las herramientas del navegador. Si la regla debe ser estricta, hay que quitarlo también en el backend.
 
