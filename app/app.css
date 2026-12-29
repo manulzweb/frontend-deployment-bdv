@@ -1426,6 +1426,8 @@ body:has(dialog[open]) {
 }
 .dashboard-panels {
   display: grid;
+  /* Without it a long row widens the column past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 12px;
 }
