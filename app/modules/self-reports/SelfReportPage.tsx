@@ -1,29 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { CalendarClock, CheckCircle2, ClipboardList, History, Info, Lock, Send } from "lucide-react";
+import { CalendarClock, CheckCircle2, ChevronRight, ClipboardList, History, Info, Lock, Send } from "lucide-react";
 import { toast } from "sonner";
 import { useUsuario } from "~/features/auth/session";
 import { displayWindowName, formatDisplayDate } from "~/modules/periods/utils/date";
 import { formatDateTime } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
+import { SelfReportDetailModal } from "./SelfReportDetailModal";
 import {
   selfReportService,
-  TREND_META,
   type SelfReportAvailability,
   type SelfReportQuestion,
   type SelfReportSummary,
-  type SelfReportTrend,
   type SubmitSelfReportAnswer,
 } from "./selfReportService";
-
-function TrendBadge({ trend }: { trend: SelfReportTrend | null }) {
-  if (!trend) {
-    return <span className="dashboard-kpi-badge bg-canvas text-muted">Registrado</span>;
-  }
-  const meta = TREND_META[trend];
-  return <span className={`dashboard-kpi-badge dashboard-badge-${meta.tone}`}>{meta.label}</span>;
-}
 
 function isQuestionVisible(
   question: SelfReportQuestion,
@@ -43,6 +34,7 @@ export function SelfReportPage() {
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [textAnswers, setTextAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [opened, setOpened] = useState<SelfReportSummary | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -315,13 +307,7 @@ export function SelfReportPage() {
                 </p>
               </div>
             </div>
-            <TrendBadge trend={availability.submission?.trend ?? null} />
           </div>
-          {availability.submission?.trend && (
-            <p className="rounded-xl bg-canvas px-4 py-3 text-[14px] text-muted">
-              {TREND_META[availability.submission.trend].description}
-            </p>
-          )}
         </Surface>
       ) : availability?.status === "NO_OPEN_WINDOW" ? (
         <Surface className="p-6">
@@ -331,7 +317,7 @@ export function SelfReportPage() {
             description="Cuando el programa habilite la siguiente fecha de autorreporte, podrás responder el formulario desde aquí."
           />
           <div className="mt-4 flex justify-center">
-            <Link to="/periods" className="text-sm font-semibold text-secondary hover:underline">
+            <Link to="/periodos" className="text-sm font-semibold text-secondary hover:underline">
               Consultar fechas en Periodos académicos →
             </Link>
           </div>
@@ -365,8 +351,9 @@ export function SelfReportPage() {
           <Skeleton className="h-28 rounded-2xl" />
         ) : history.length > 0 ? (
           <div className="list-group">
+            {/* The trend is left out on purpose: see docs/autoreporte/historial-emocional-del-estudiante.md */}
             {history.map((item) => (
-              <div key={item.id} className="list-row">
+              <button key={item.id} type="button" className="list-row press" onClick={() => setOpened(item)}>
                 <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-primary-soft text-ink">
                   <ClipboardList size={18} aria-hidden />
                 </span>
@@ -378,8 +365,8 @@ export function SelfReportPage() {
                     Enviado el {formatDateTime(item.submittedAt)}
                   </span>
                 </span>
-                <TrendBadge trend={item.trend} />
-              </div>
+                <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
+              </button>
             ))}
           </div>
         ) : historyError ? (
@@ -395,6 +382,7 @@ export function SelfReportPage() {
           </Surface>
         )}
       </section>
+      {opened && <SelfReportDetailModal report={opened} onClose={() => setOpened(null)} />}
     </div>
   );
 }

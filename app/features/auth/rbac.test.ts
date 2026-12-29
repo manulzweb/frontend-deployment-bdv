@@ -1,3 +1,4 @@
+import { tabItems } from "~/shell/navigation";
 import { describe, expect, it } from "vitest";
 import { meAdmin, meEstudiante, meOperador, meSupervisor } from "./__fixtures__/me";
 import {
@@ -26,7 +27,7 @@ describe("destino de retorno después del login", () => {
   ])("evalúa %s según los permisos de la sesión", (ruta) => {
     for (const usuario of [admin, operador, estudiante]) {
       const restricted = (ruta === "/usuarios" || ruta === "/bitacora") && usuario !== admin;
-      const restrictedStudentView = ruta !== "/" && usuario === estudiante;
+      const restrictedStudentView = !["/", "/periodos"].includes(ruta) && usuario === estudiante;
       expect(puedeNavegar(usuario, ruta)).toBe(!restricted && !restrictedStudentView);
     }
     expect(puedeNavegar(null, ruta)).toBe(false);
@@ -89,7 +90,7 @@ it("reserva la edición global de modelos al administrador", () => {
 });
 
 describe("protección de rutas por perfil", () => {
-  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/periodos", "/configuracion", "/ESTUDIANTES/"])(
+  it.each(["/modelos", "/modelos/v1", "/instituciones/ies-1/modelo", "/configuracion", "/ESTUDIANTES/"])(
     "impide al estudiante acceder a %s incluso dentro de su IES", (path) => {
       expect(puedeNavegar(estudiante, path)).toBe(false);
       expect(puedeNavegar(admin, path)).toBe(true);
@@ -100,6 +101,15 @@ describe("protección de rutas por perfil", () => {
       expect(puedeNavegar({ ...operador, permisos: [] }, path)).toBe(false);
       expect(puedeNavegar({ ...operador, permisos: ["estudiantes:gestionar"] }, path)).toBe(true);
     }
+  });
+  it("abre al estudiante su seguimiento y el calendario de semestres", () => {
+    expect(puedeNavegar(estudiante, "/periodos")).toBe(true);
+    expect(puedeNavegar(estudiante, "/mi-seguimiento")).toBe(true);
+    for (const usuario of [admin, supervisor, operador]) expect(puedeNavegar(usuario, "/mi-seguimiento")).toBe(false);
+    expect(tabItems(estudiante).every((ruta) => puedeNavegar(estudiante, ruta))).toBe(true);
+  });
+  it("abre las sesiones a todos los roles", () => {
+    for (const usuario of [admin, supervisor, operador, estudiante]) expect(puedeNavegar(usuario, "/sesiones")).toBe(true);
   });
   it("habilita autorreporte solo para estudiante y bloquea vistas de gestión", () => {
     expect(puedeNavegar(estudiante, "/autorreporte")).toBe(true);

@@ -114,6 +114,23 @@ const trackingRowSchema = z.object({
 });
 export type TrackingRow = z.infer<typeof trackingRowSchema>;
 
+const cutoffSnapshotSchema = z.object({
+  grade: z.number().nullable(),
+  cumulativeGrade: z.number().nullable(),
+  notGraded: z.boolean(),
+  status: z.enum(["DRAFT", "SUBMITTED"]),
+});
+const cutoffHistorySchema = z.object({
+  entries: z.array(z.object({
+    id: z.string(),
+    changedAt: z.string(),
+    reason: z.string().nullable(),
+    previousValue: cutoffSnapshotSchema.nullable(),
+    newValue: cutoffSnapshotSchema.nullable(),
+  })),
+});
+export type CutoffHistoryEntry = z.infer<typeof cutoffHistorySchema>["entries"][number];
+
 const warningSchema = z.object({
   code: z.string(),
   message: z.string(),
@@ -246,6 +263,12 @@ export const trackingRecordService = {
   /** Corrects a submitted cutoff with a mandatory reason (kept in the audit log). */
   async correctCutoff(id: string, cutoffId: string, input: CutoffCorrection): Promise<TrackingMutation> {
     return parseMutation(await httpClient.patch<unknown>(`${byId(id)}/cutoff-grades/${enc(cutoffId)}`, input));
+  },
+
+  /** Creation and corrections of a cutoff, oldest first. */
+  async cutoffHistory(id: string, cutoffId: string, signal?: AbortSignal): Promise<CutoffHistoryEntry[]> {
+    const body = await httpClient.get<unknown>(`${byId(id)}/cutoff-grades/${enc(cutoffId)}/history`, { signal });
+    return parse(cutoffHistorySchema, body, "el historial de la nota").entries;
   },
 
   async updateMetrics(id: string, input: MetricsInput): Promise<TrackingMutation> {

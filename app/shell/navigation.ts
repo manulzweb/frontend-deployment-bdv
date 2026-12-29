@@ -1,5 +1,5 @@
 import {
-  BadgeCheck, Building2, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, GraduationCap, House, ScrollText, Settings, SlidersHorizontal, Sprout, UserCog,
+  BadgeCheck, Building2, CalendarRange, ClipboardCheck, ClipboardList, FileSpreadsheet, GraduationCap, ChartNoAxesColumn, House, ScrollText, Settings, SlidersHorizontal, Sprout, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { puedeNavegar } from "~/features/auth/rbac";
@@ -27,6 +27,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Inicio", to: "/", icon: House, end: true, keywords: ["dashboard", "resumen", "tablero"] },
       { label: "Estudiantes", to: "/estudiantes", icon: GraduationCap, keywords: ["becarios", "directorio"] },
       { label: "Beneficiarios", to: "/beneficiarios", icon: BadgeCheck, keywords: ["registrar", "excel", "importar"] },
+      { label: "Mi seguimiento", short: "Notas", to: "/mi-seguimiento", icon: ChartNoAxesColumn, keywords: ["notas", "cortes", "promoción", "plan de mejora"] },
       { label: "Autorreporte", short: "Reporte", to: "/autorreporte", icon: ClipboardList, keywords: ["autorreporte", "encuesta", "bienestar", "formulario"] },
       { label: "Plan de condonación", short: "Plan", to: "/plan-condonacion", icon: Sprout, keywords: ["condonación", "plan", "actividades", "horas"] },
     ],
@@ -61,7 +62,9 @@ export function visibleSections(usuario: Usuario | null): NavSection[] {
 }
 
 /** Tabs for one-handed use: the four most frequent destinations; the rest live under "Más". */
-export const TAB_ITEMS = ["/", "/estudiantes", "/periodos", "/instituciones"];
+const TAB_ITEMS = ["/", "/estudiantes", "/periodos", "/instituciones"];
+const STUDENT_TAB_ITEMS = ["/", "/mi-seguimiento", "/autorreporte", "/plan-condonacion"];
+export const tabItems = (usuario: Usuario | null) => (usuario?.rol === "ESTUDIANTE" ? STUDENT_TAB_ITEMS : TAB_ITEMS);
 
 const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/beneficiarios/cargar-excel", trail: ["Beneficiarios", "Cargar Excel"] },
@@ -71,6 +74,7 @@ const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/configuracion/riesgo", trail: ["Configuración", "Motor de riesgo"] },
   { pattern: "/configuracion/calificaciones", trail: ["Configuración", "Modelos de calificación"] },
   { pattern: "/ayuda", trail: ["Ayuda"] },
+  { pattern: "/sesiones", trail: ["Sesiones abiertas"] },
 ];
 
 export interface Crumb { label: string; to?: string }
