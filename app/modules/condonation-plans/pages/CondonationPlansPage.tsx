@@ -336,7 +336,7 @@ export function CondonationPlansPage() {
       {error && <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 lg:pl-8">
           <div>
             <p className="text-[15px] font-semibold text-ink">Planes</p>
             <p role="status" className="text-[13px] text-muted">
@@ -389,7 +389,7 @@ export function CondonationPlansPage() {
             </div>
 
             <div className="hidden overflow-x-auto @min-[1000px]:block">
-              <table className="w-full min-w-[1000px] text-left text-sm">
+              <table className="w-full min-w-[1000px] text-left text-sm lg:[&_tr>:first-child]:pl-8">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
                     <th className="w-[7%] px-5 py-3">Año</th>
@@ -430,7 +430,7 @@ export function CondonationPlansPage() {
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px]">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px] lg:pl-8">
           <span className="text-muted">
             {result ? `Página ${page} de ${totalPages} · ${total} plan${total === 1 ? "" : "es"}` : "—"}
           </span>

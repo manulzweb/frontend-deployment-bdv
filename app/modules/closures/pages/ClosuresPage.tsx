@@ -128,13 +128,13 @@ export function ClosuresPage() {
 
       {!error && (
         <Surface className="@container overflow-hidden p-0">
-          <div className="border-b border-line px-5 py-4">
+          <div className="border-b border-line px-5 py-4 lg:pl-8">
             <h2 className="text-[15px] font-semibold text-ink">Fichas</h2>
             <p role="status" className="text-[13px] text-muted">{result && !loading ? `${formatNumber(result.total)} ficha${result.total === 1 ? "" : "s"}` : "Cargando…"}</p>
           </div>
 
           {!result ? (
-            <div className="grid gap-3 p-5">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
+            <div className="grid gap-3 p-5 lg:pl-8">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
           ) : rows.length === 0 ? (
             <EmptyState icon={<ClipboardCheck size={24} />} title="No hay fichas para mostrar" description={emptyText} />
           ) : (
@@ -142,7 +142,7 @@ export function ClosuresPage() {
               {rows.map((row) => (
                 <li key={row.id} className="border-b border-line last:border-b-0">
                   <button type="button" onClick={() => open(row)} aria-label={`Abrir ficha de ${row.beneficiaryName}, ${row.periodCode}`}
-                    className="group flex w-full items-center gap-4 px-5 py-3.5 text-left hover:bg-surface-2">
+                    className="group flex w-full items-center gap-4 px-5 py-3.5 text-left lg:pl-8 hover:bg-surface-2">
                     <span className="grid min-w-0 flex-1 gap-x-5 gap-y-2 @[48rem]:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_minmax(0,1.7fr)] @[48rem]:items-center">
                       <span className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="block text-[15px] font-semibold text-ink">{row.beneficiaryName}</span>
@@ -167,7 +167,7 @@ export function ClosuresPage() {
           )}
 
           {result && result.totalPages > 1 && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px]">
+            <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-4 text-[14px] lg:pl-8">
               <span className="text-muted">Página {page} de {result.totalPages}</span>
               <div className="ml-auto flex gap-2">
                 <Button variant="secondary" disabled={loading || page <= 1} onClick={() => setPage((value) => value - 1)}>Anterior</Button>

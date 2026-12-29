@@ -161,7 +161,7 @@ function Exports() {
         <FilterSelect label="Convocatoria" value={year} onChange={setYear}
           options={cohortYears.map(option => ({ value: String(option), label: String(option) }))} />
       </FilterPanel>
-      <Surface className="grid gap-3 p-5">
+      <Surface className="grid gap-3 p-5 lg:pl-8">
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-lg font-bold">Mis exportaciones</h2>
           <Button variant="secondary" disabled={!!busy} onClick={refresh}>Actualizar</Button>

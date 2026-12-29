@@ -153,7 +153,7 @@ function DetailBody({ entry, entityName, entityType, nameOf }: DetailProps) {
               ))}
             </div>
             <div className="hidden overflow-x-auto rounded-[16px] border border-line sm:block">
-              <table className="w-full min-w-[420px] table-fixed text-left text-[14px]">
+              <table className="w-full min-w-[420px] table-fixed text-left text-[14px] lg:[&_tr>:first-child]:pl-8">
                 <thead className="bg-(--table-head) text-[13px] text-ink">
                   <tr>
                     <th scope="col" className={`${hasBefore ? "w-[30%]" : "w-[40%]"} px-4 py-3 font-semibold`}>Campo</th>

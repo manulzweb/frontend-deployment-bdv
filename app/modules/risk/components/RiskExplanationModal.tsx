@@ -103,7 +103,7 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
                   <p className="mt-1 text-[13px] text-muted">Sin datos para evaluar esta dimensión.</p>
                 ) : (
                   <div className="mt-2 overflow-x-auto">
-                    <table className="w-full min-w-[520px] text-left text-[13px]">
+                    <table className="w-full min-w-[520px] text-left text-[13px] lg:[&_tr>:first-child]:pl-8">
                       <thead className="text-xs text-muted">
                         <tr>
                           <th scope="col" className="py-1.5 pr-3 font-semibold">Indicador</th>

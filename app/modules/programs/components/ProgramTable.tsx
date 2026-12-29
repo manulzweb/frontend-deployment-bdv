@@ -31,7 +31,7 @@ export function ProgramTable({ programs, onView }: { programs: Program[]; onView
     </ul>
     <Surface className="hidden overflow-hidden p-0 lg:block">
       <div className="overflow-x-auto">
-        <table aria-label="Programas académicos" className="w-full min-w-[720px] table-fixed text-left [&_th]:px-3 [&_td]:p-3">
+        <table aria-label="Programas académicos" className="w-full min-w-[720px] table-fixed text-left [&_th]:px-3 [&_td]:p-3 lg:[&_tr>:first-child]:pl-8">
           <thead className="bg-surface-2 text-sm text-muted"><tr className="h-12">
             <th className="w-[30%]">Programa</th><th className="w-[14%]">Jornada</th><th className="w-[13%]">Semestres</th><th className="w-[17%]">Estado</th><th className="w-[26%]">Beneficiarios</th>
           </tr></thead>

@@ -313,7 +313,7 @@ function RejectedRows({ rows }: { rows: ImportRejectedRow[] }) {
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-line text-[13px] font-semibold text-muted">
-                <th scope="col" className="w-20 px-5 py-3">Fila</th>
+                <th scope="col" className="w-24 px-5 py-3 lg:pl-8">Fila</th>
                 <th scope="col" className="w-56 px-3 py-3">Columna</th>
                 <th scope="col" className="px-5 py-3">Error</th>
               </tr>
@@ -322,7 +322,7 @@ function RejectedRows({ rows }: { rows: ImportRejectedRow[] }) {
               {sorted.flatMap((row) => row.errors.map((issue, index) => (
                 <tr key={`${row.row}-${index}`} className="border-b border-line last:border-b-0 align-top">
                   {index === 0 && (
-                    <th scope="row" rowSpan={row.errors.length} className="tnum px-5 py-3 text-[15px] font-semibold text-ink">{row.row}</th>
+                    <th scope="row" rowSpan={row.errors.length} className="tnum px-5 py-3 text-[15px] font-semibold text-ink lg:pl-8">{row.row}</th>
                   )}
                   <td className="px-3 py-3 text-[15px] text-ink">{importFieldLabel(issue.field)}</td>
                   <td className="px-5 py-3 text-[15px] text-ink">

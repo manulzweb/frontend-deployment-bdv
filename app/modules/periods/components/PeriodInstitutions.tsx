@@ -101,7 +101,7 @@ export function PeriodInstitutions({ period, pending, changed }: {
         <ul className="list-group lg:hidden">{rows.map(row =>
           <li key={row.iesId} className="grid gap-3 p-4">{cells(row)}</li>)}</ul>
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full table-fixed text-left [&_th]:px-3 [&_th]:py-3 [&_td]:px-3 [&_td]:py-4 [&_td]:align-top">
+          <table className="w-full table-fixed text-left [&_th]:px-3 [&_th]:py-3 [&_td]:px-3 [&_td]:py-4 [&_td]:align-top lg:[&_tr>:first-child]:pl-8">
             <thead className="text-sm text-muted">
               <tr>
                 <th scope="col" className="w-[28%]">Institución</th>

@@ -22,7 +22,7 @@ export function PeriodTable({ periods, select }: {
       </li>)}
     </ul>
     <div className="hidden overflow-x-auto lg:block">
-      <table className="tnum w-full text-left [&_td]:px-3 [&_th]:px-3 [&_th]:py-4">
+      <table className="tnum w-full text-left [&_td]:px-3 [&_th]:px-3 [&_th]:py-4 lg:[&_tr>:first-child]:pl-8">
         <caption className="sr-only">Calendario de periodos académicos</caption>
         <thead className="bg-surface-2 text-sm text-muted"><tr>
           {["Periodo","Estado","Inicio","Fin","Plazo de notas"].map(label => <th key={label} scope="col">{label}</th>)}

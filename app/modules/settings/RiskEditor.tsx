@@ -252,7 +252,7 @@ function PolicyForm({ data, scope, name, saved }: Scope & { data: Policies; save
           <p className="text-muted">Sin reglas personalizadas en este alcance.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm max-xl:block">
+            <table className="w-full text-left text-sm max-xl:block xl:[&_tr>:first-child]:pl-8">
               <thead className="max-xl:sr-only">
                 <tr>
                   {["Dimensión", "Indicador", "Operador", "Umbral", "Nivel", "Acción"].map((h) => (

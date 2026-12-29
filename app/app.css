@@ -1558,6 +1558,11 @@ body:has(dialog[open]) {
 .analysis-panel :is(th, td) {
   padding: 6px 5px 6px 0;
 }
+@media (min-width: 1024px) {
+  .analysis-panel tr > :first-child {
+    padding-left: 32px;
+  }
+}
 .analysis-panel td {
   overflow-wrap: anywhere;
 }

@@ -104,14 +104,14 @@ export function StudentTable({ students, institutionName, programName, onOpen, r
   const typeLabel = studentTypeLabel(students[0]?.status ?? "ACTIVE");
   return (
     <div className="surface @container min-w-0 overflow-x-auto">
-      <table className="w-full table-fixed text-left">
+      <table className="w-full table-fixed text-left lg:[&_tr>:first-child]:pl-8">
         <caption className="sr-only">{typeLabel}</caption>
         <thead>
           <tr className="h-[61px] border-b border-line text-[13px] font-semibold text-muted">
             <th scope="col" className="w-[26%] @min-[1060px]:w-[23%] @min-[1200px]:w-[272px] px-4 py-2">Estudiante</th>
             {(Object.keys(SORT_FIELDS) as SortField[]).map(field => {
               const width = {
-                institution: "", program: PROGRAM_COLUMN, semester: "w-[108px] text-center", cohortYear: "w-[132px] text-center",
+                institution: "", program: PROGRAM_COLUMN, semester: "w-[108px] @min-[1200px]:w-[140px] text-center", cohortYear: "w-[132px] text-center",
               }[field];
               return (
                 <Fragment key={field}>

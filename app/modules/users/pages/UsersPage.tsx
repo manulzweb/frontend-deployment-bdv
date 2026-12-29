@@ -156,7 +156,7 @@ export function UsersPage() {
       {error && <ErrorState message={error} onRetry={() => void load()} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5 lg:pl-8">
           <div>
             <p className="text-[15px] font-semibold text-ink">Cuentas</p>
             <p className="text-[13px] text-muted">{result ? `${result.meta.total} usuario${result.meta.total === 1 ? "" : "s"}` : "Cargando…"}</p>
@@ -211,14 +211,14 @@ export function UsersPage() {
             </div>
 
             <div className="hidden overflow-x-auto @min-[700px]:block">
-              <table className="w-full table-fixed text-left text-sm">
+              <table className="w-full table-fixed text-left text-sm lg:[&_tr>:first-child]:pl-8">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
                     <th className="w-[29%] px-4 py-3 sm:px-5">Nombre</th>
                     <th className="w-[16%] px-3 py-3">Rol</th>
                     <th className="w-[22%] px-3 py-3">Institución</th>
                     <th className="w-[12%] px-3 py-3">Estado</th>
-                    <th className="w-[21%] px-4 py-3 text-right sm:px-5">Acciones</th>
+                    <th className="w-[21%] px-4 py-3 text-right sm:px-5"><span className="@min-[1000px]:inline-block @min-[1000px]:w-[10.25rem] @min-[1000px]:text-center">Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -239,7 +239,7 @@ export function UsersPage() {
                         <td className="truncate px-3 py-3 text-[14px] text-muted" title={user.iesId ? nameOf(user.iesId) : undefined}>{user.iesId ? nameOf(user.iesId) : "—"}</td>
                         <td className="px-3 py-3"><StatusBadge status={user.status} options={USER_STATUS_BADGES} /></td>
                         <td className="px-4 py-3 text-right sm:px-5">
-                          <div className="flex flex-wrap justify-end gap-1 @min-[1000px]:grid @min-[1000px]:grid-cols-[max-content_6rem]">
+                          <div className="flex flex-wrap justify-end gap-1 @min-[1000px]:grid @min-[1000px]:grid-cols-[4rem_6rem]">
                             <button type="button" onClick={() => openEdit(user)} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">Editar</button>
                             {!self && (
                               <button type="button" onClick={() => { setStatusTarget(user); setStatusReason(""); setStatusReasonError(""); }} className="min-h-10 rounded-[10px] px-3 text-[13px] font-semibold text-secondary hover:bg-secondary-soft">
@@ -257,7 +257,7 @@ export function UsersPage() {
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5 lg:pl-8">
           <span className="text-muted">
             {result ? `Página ${result.meta.page} de ${Math.max(1, result.meta.totalPages)} · ${result.meta.total} usuarios` : "—"}
           </span>
