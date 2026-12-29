@@ -3,6 +3,7 @@ import { ChevronRight, Plus, Sprout } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { useOwnInstitutionName } from "~/modules/institutions/hooks/useOwnInstitutionName";
 import { periodService } from "~/modules/periods/services/periodService";
 import { usePrograms } from "~/modules/students/hooks/usePrograms";
 import { studentService } from "~/modules/students/services/studentService";
@@ -134,6 +135,8 @@ export function CondonationPlansPage() {
   const initialQuery = searchParams.get("q")?.trim() ?? "";
 
   const { institutions, nameOf } = useInstitutions(canView);
+  const ownUniversity = useOwnInstitutionName(!!ownStudent);
+  const universityOf = (iesId: string) => (ownStudent ? ownUniversity : nameOf(iesId));
   const { programs, programName } = usePrograms("", canView);
   const { periods, codes: periodCodes } = usePeriods(canView);
 
@@ -284,7 +287,7 @@ export function CondonationPlansPage() {
               {statusOptions.map((status) => <option key={status} value={status}>{badges[status].label}</option>)}
             </select>
           </label>
-          {ownStudent ? null : isGlobal ? (
+          {isGlobal ? (
             <label className="grid gap-1.5">
               <span className="field-label mb-0">Universidad</span>
               <select className="input" value={draft.iesId} onChange={(e) => setDraft((d) => ({ ...d, iesId: e.target.value, programId: "", beneficiaryId: "" }))}>
@@ -295,7 +298,7 @@ export function CondonationPlansPage() {
           ) : (
             <label className="grid gap-1.5">
               <span className="field-label mb-0">Universidad</span>
-              <input className="input" value={nameOf(scopeIesId)} disabled />
+              <input className="input" value={ownStudent ? ownUniversity : nameOf(scopeIesId)} disabled />
             </label>
           )}
           {!ownStudent && <label className="grid gap-1.5">
@@ -383,7 +386,7 @@ export function CondonationPlansPage() {
                       <span className="text-[12px] text-faint">{plan.year} · Periodo {periodOf(plan)}</span>
                     </span>
                     <span className="mt-1 block text-[15px] font-semibold text-ink wrap-anywhere">{studentName(plan)}</span>
-                    <span className="mt-0.5 block text-[13px] text-muted">{[!ownStudent && nameOf(plan.iesId), programOf(plan)].filter((value) => value && value !== "—").join(" · ")}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted">{[universityOf(plan.iesId), programOf(plan)].filter((value) => value && value !== "—").join(" · ")}</span>
                     <span className="mt-1 block text-[13px] text-muted">{planDate(plan.startDate)} – {planDate(plan.endDate)} · {intensity(plan)}</span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
@@ -398,7 +401,7 @@ export function CondonationPlansPage() {
                     <th className="w-px px-5 py-3 whitespace-nowrap">Año</th>
                     <th className="w-px px-5 py-3 whitespace-nowrap">Periodo</th>
                     <th className="w-[20%] px-5 py-3">Estudiante</th>
-                    {!ownStudent && <th className="w-[17%] px-5 py-3">Universidad</th>}
+                    <th className="w-[17%] px-5 py-3">Universidad</th>
                     <th className="w-[15%] px-5 py-3">Programa</th>
                     <th className="w-[18%] px-5 py-3">Intensidad</th>
                     <th className="w-[14%] px-5 py-3">Seguimiento y evaluación</th>
@@ -417,7 +420,7 @@ export function CondonationPlansPage() {
                           {studentName(plan)}
                         </button>
                       </th>
-                      {!ownStudent && <td className="px-5 py-3 text-[14px] wrap-break-word">{nameOf(plan.iesId)}</td>}
+                      <td className="px-5 py-3 text-[14px] wrap-break-word">{universityOf(plan.iesId)}</td>
                       <td className="px-5 py-3 text-[14px] wrap-break-word">{programOf(plan)}</td>
                       <td className="px-5 py-3 text-[14px]">
                         <span className="whitespace-nowrap">{planDate(plan.startDate)} – {planDate(plan.endDate)}</span>

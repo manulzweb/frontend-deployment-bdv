@@ -44,6 +44,11 @@ export const institutionService = {
     });
   },
 
+  /** The IES of an operator or a student: only its id and name. */
+  getMine(): Promise<{ id: string; name: string }> {
+    return httpClient.get<unknown>(`${ENDPOINT}/mine`).then(body => institutionSchema.pick({ id: true, name: true }).parse(body));
+  },
+
   getById(id: string, signal?: AbortSignal): Promise<Institution> {
     return httpClient.get<unknown>(`${ENDPOINT}/${encodeURIComponent(id)}`, { signal }).then(body => institutionSchema.parse(body));
   },
