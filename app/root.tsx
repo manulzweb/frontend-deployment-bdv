@@ -97,6 +97,8 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     <main className="pt-16 p-4 container mx-auto">
       <h1>{message}</h1>
       <p>{details}</p>
+      {/* A full load: the router may be what failed. */}
+      <p className="mt-4"><a href="/" className="btn btn-primary inline-flex">Volver al inicio</a></p>
       {stack && (
         <pre className="w-full p-4 overflow-x-auto">
           <code>{stack}</code>

@@ -26,7 +26,7 @@ export function SemesterCard({ period, error, current = true }: { period: Semest
   const remaining = Math.max(0, Math.min(days, duration));
   const title = scheduled ? "Próximo semestre" : closed ? "Semestre cerrado" : current ? "Semestre actual" : "Semestre abierto";
   const badge = !date || scheduled || closed ? null
-    : days < 0 ? "Plazo vencido"
+    : days < 0 ? "Semestre terminado"
     : days === 0 ? "Cierra hoy"
     : days === 1 ? "Cierra mañana"
     : `Faltan ${days} días`;
@@ -43,7 +43,7 @@ export function SemesterCard({ period, error, current = true }: { period: Semest
         <small>
           {!period ? (error ? "Error al consultar el periodo" : "No hay periodos registrados")
             : !date ? "Fecha por definir"
-            : `${scheduled ? "Inicio" : "Cierre"} el ${formatDisplayDate(date)}`}
+            : `${scheduled ? "Inicio" : days < 0 ? "Terminó" : "Cierre"} el ${formatDisplayDate(date)}`}
           {period?.status === "OPEN" && duration > 0 && (
             <span
               className="dashboard-semester-progress"

@@ -396,3 +396,6 @@
 .access-centered .strength-meter span[data-score="3"] { background: #b45309; }
 .access-centered .strength-meter span:is([data-score="4"], [data-score="5"]) { background: var(--a-accent); }
 .access-centered .password-rules li[data-valid="true"] { color: var(--a-accent); }
+
+/* The field that fails is marked, not only the message. */
+.field-control:has(input[aria-invalid="true"]) { border-color: #dc2626 }

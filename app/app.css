@@ -250,6 +250,11 @@
 
 /* ───────── 3. Base ───────── */
 @layer base {
+  /* Edge adds its own reveal button to password fields, next to ours. */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -1421,6 +1426,8 @@ body:has(dialog[open]) {
 }
 .dashboard-panels {
   display: grid;
+  /* Without it a long row widens the column past a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: 12px;
 }

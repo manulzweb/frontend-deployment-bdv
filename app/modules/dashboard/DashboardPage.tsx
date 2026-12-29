@@ -6,6 +6,7 @@ import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { FirstSteps } from "~/modules/onboarding/FirstSteps";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 import { puedeEditarCatalogo, puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
@@ -111,6 +112,7 @@ function StaffDashboardPage() {
   return (
     <div className="dashboard-view">
       <h1 className="sr-only">Inicio</h1>
+      <FirstSteps />
       {highRiskOpen && periodId && <HighRiskModal periodId={periodId} onClose={() => setHighRiskOpen(false)} />}
       {!!periods.data?.length && period && <SemesterSelect periods={periods.data} value={period.id} onChange={selectPeriod} />}
       <section className="dashboard-kpis" aria-label="Indicadores del programa" aria-busy={analytics.loading}>
@@ -138,7 +140,7 @@ function StaffDashboardPage() {
       </section>
       {!analytics.loading && analytics.data && <AnalyticsPanels key={periodId} data={analytics.data} periodId={periodId} />}
       <div className="dashboard-panels dashboard-panels-bottom">
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-5">
           {canApprove && <section aria-labelledby="closures-title"><div className="flex items-baseline justify-between px-1 pb-2"><h2 id="closures-title" className="text-[20px]">Solicitudes de cierre</h2>{!!closures.data?.length && <Link to="/periodos?pendientes=1" className="text-sm font-semibold text-secondary">Revisar todas</Link>}</div>{closures.loading && !closures.data ? <Skeleton className="h-32 rounded-[20px]" /> : closures.error ? <ErrorState message={closures.error} onRetry={closures.retry} /> : closures.data?.length ? <div className="list-group">{closures.data.slice(0, 4).map(({ period: p, config }) => <ListRowLink key={config.id} to={`/periodos?pendientes=1&id=${encodeURIComponent(p.id)}`} icon={<CalendarClock size={18} aria-hidden />} title={nameOf(config.iesId)} detail={`Periodo ${p.code}${config.closureRequestReason ? ` · ${maskUuids(config.closureRequestReason)}` : ""}`} trailing={config.closureRequestedAt ? relativeTime(config.closureRequestedAt) : undefined} />)}</div> : <div className="list-group"><EmptyState title="Sin solicitudes pendientes" description="Las solicitudes de cierre aparecerán aquí." /></div>}</section>}
           <section aria-labelledby="deadlines-title"><h2 id="deadlines-title" className="px-1 pb-2 text-[20px]">Próximos vencimientos</h2>{periods.loading && !periods.data ? <Skeleton className="h-32 rounded-[20px]" /> : deadlines.length ? <div className="list-group">{deadlines.slice(0, 4).map((deadline) => <ListRowLink key={deadline.id} to={`/periodos?id=${encodeURIComponent(deadline.period.id)}`} icon={<span className="tnum text-[13px] font-bold">{formatDate(deadline.date, { day: "numeric" })}</span>} title={deadline.label} detail={formatDate(deadline.date, { weekday: "long", day: "numeric", month: "long" })} trailing={relativeTime(deadline.date)} />)}</div> : <div className="list-group"><EmptyState title="Nada en las próximas semanas" description="No hay vencimientos en las próximas semanas." /></div>}</section>
           {!canApprove && quickActions.length > 0 && <section aria-labelledby="actions-title"><h2 id="actions-title" className="px-1 pb-2 text-[20px]">Accesos rápidos</h2><div className="list-group">{quickActions.map((action) => <ListRowLink key={action.to} {...action} />)}</div></section>}

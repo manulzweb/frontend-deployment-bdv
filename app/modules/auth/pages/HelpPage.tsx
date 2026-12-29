@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
-const link = "font-medium text-brand-blue underline underline-offset-4 hover:decoration-brand-green";
+const link = "font-medium text-brand-blue underline underline-offset-4 hover:decoration-brand-green dark:text-sky-300";
 const support = import.meta.env.VITE_SUPPORT_EMAIL?.trim();
 
 export function HelpPage() {
@@ -18,11 +18,11 @@ export function HelpPage() {
   ];
 
   return (
-    <main className="min-h-dvh bg-white px-6 py-7 text-sm leading-relaxed text-neutral-600 sm:py-10">
-      <div className="mx-auto max-w-xl space-y-7 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-neutral-900 [&_strong]:font-semibold [&_strong]:text-neutral-900">
+    <main className="min-h-dvh bg-white px-6 py-7 text-sm leading-relaxed text-neutral-600 sm:py-10 dark:bg-[#0b1622] dark:text-neutral-300">
+      <div className="mx-auto max-w-xl space-y-7 [&_h2]:mb-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-neutral-900 [&_strong]:font-semibold [&_strong]:text-neutral-900 dark:[&_h1]:text-white dark:[&_h2]:text-white dark:[&_strong]:text-white dark:[&_header]:border-neutral-700">
         <header className="space-y-3 border-b border-neutral-200 pb-5">
           <div className="flex items-center justify-between">
-            <Link to="/" className="inline-flex min-h-11 items-center text-neutral-600 hover:text-neutral-950"
+            <Link to="/" className="inline-flex min-h-11 items-center text-neutral-600 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white"
               onClick={(event) => {
                 if (window.history.state?.idx > 0 && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                   event.preventDefault();
@@ -30,13 +30,17 @@ export function HelpPage() {
                 }
               }}>← Volver</Link>
             <img src="/imgs/sed-320.png" alt="Alcaldía de Barranquilla · Secretaría Distrital de Educación"
-              width={320} height={190} className="h-14 w-auto" />
+              width={320} height={190} className="h-14 w-auto dark:rounded-md dark:bg-white dark:p-1" />
           </div>
           <div>
             <h1 className="mb-1 text-2xl font-semibold tracking-tight text-neutral-950">¿Necesitas ayuda?</h1>
             <p>Guía rápida de acceso, gestión de fichas y navegación.</p>
           </div>
         </header>
+        <section>
+          <h2>¿Primera vez?</h2>
+          <p>Si eres administrador o supervisor, en <Link to="/" className={link}>Inicio</Link> tienes la guía de primeros pasos. Si la ocultaste, pulsa «Ver primeros pasos».</p>
+        </section>
         <section>
           <h2>Acceso a la cuenta</h2>
           <div className="space-y-2">

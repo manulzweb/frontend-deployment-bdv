@@ -172,6 +172,12 @@ function StudentKpi({
   );
 }
 
+function planDetail({ total, inProgress, pendingReview }: { total: number; inProgress: number; pendingReview: number }) {
+  if (!total) return "Aún no tienes planes en este periodo";
+  const parts = [inProgress && `${inProgress} en ejecución`, pendingReview && `${pendingReview} en revisión`].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Entra para ver en qué estado está";
+}
+
 export function StudentDashboardPage() {
   const usuario = useUsuario();
   const navigate = useNavigate();
@@ -243,7 +249,7 @@ export function StudentDashboardPage() {
       : availability.status === "ALREADY_SUBMITTED"
         ? "Enviado"
         : availability.status === "NO_OPEN_WINDOW"
-          ? "Sin ventana"
+          ? "Cerrado"
           : availability.status === "FORM_NOT_READY"
             ? "En preparación"
             : "No habilitado";
@@ -348,7 +354,7 @@ export function StudentDashboardPage() {
               }
               detail={
                 analytics
-                  ? `${analytics.plans.inProgress} en ejecución · ${analytics.plans.pendingReview} por revisar`
+                  ? planDetail(analytics.plans)
                   : "Ver mis actividades y avances"
               }
               tone="yellow"
@@ -450,7 +456,7 @@ export function StudentDashboardPage() {
       </div>
 
       <div className="dashboard-panels dashboard-panels-bottom">
-        <div className="grid gap-5">
+        <div className="grid grid-cols-1 gap-5">
           <section aria-labelledby="student-deadlines-title">
             <h2 id="student-deadlines-title" className="px-1 pb-2 text-[20px]">
               Próximos vencimientos

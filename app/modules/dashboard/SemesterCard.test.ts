@@ -16,14 +16,14 @@ it.each([
   ["2026-12-30T04:59:59Z", "Faltan 2 días"],
   ["2026-12-30T05:00:00Z", "Cierra mañana"],
   ["2027-01-01T04:59:59Z", "Cierra hoy"],
-  ["2027-01-01T05:00:00Z", "Plazo vencido"],
+  ["2027-01-01T05:00:00Z", "Semestre terminado"],
 ])("calcula el cierre por día calendario de Bogotá en %s", (now, label) => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(now));
   const html = renderToStaticMarkup(createElement(SemesterCard, { period }));
   expect(html).toContain("Semestre actual");
   expect(html).toContain(period.code);
-  expect(html).toContain("Cierre el 31/12/2026");
+  expect(html).toContain(`${label === "Semestre terminado" ? "Terminó" : "Cierre"} el 31/12/2026`);
   expect(html).toContain(label);
 });
 

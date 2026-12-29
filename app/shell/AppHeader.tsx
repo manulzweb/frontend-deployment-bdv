@@ -34,7 +34,7 @@ export function AppHeader({ onSearch }: { onSearch: () => void }) {
               <motion.div key="brand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 transition={{ duration: duration.fast }} className="flex items-center gap-2 lg:hidden">
                 <img src="/dashboard/barranquilla.svg" alt="Alcaldía de Barranquilla" className="h-8 w-auto" />
-                <span className="text-[16px] font-bold">Beca de tu Vida</span>
+                <span className="text-[15px] font-bold whitespace-nowrap">Beca de tu Vida</span>
               </motion.div>
             )}
           </AnimatePresence>

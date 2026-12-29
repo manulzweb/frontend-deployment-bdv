@@ -129,3 +129,5 @@ export default function Settings() {
     </div>
   );
 }
+
+export function meta() { return [{ title: "Configuración | Beca de tu Vida" }]; }

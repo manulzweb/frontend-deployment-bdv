@@ -3,6 +3,7 @@ import { ChevronRight, Plus, Sprout } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
+import { useOwnInstitutionName } from "~/modules/institutions/hooks/useOwnInstitutionName";
 import { periodService } from "~/modules/periods/services/periodService";
 import { usePrograms } from "~/modules/students/hooks/usePrograms";
 import { studentService } from "~/modules/students/services/studentService";
@@ -10,6 +11,7 @@ import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import type { Student } from "~/modules/students/types/student.types";
 import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
+import { FilterDisclosure } from "~/shared/ui/FilterPanel";
 import { notifyDataChanged } from "~/shell/data";
 import { NewPlanModal } from "../components/NewPlanModal";
 import { PlanDetailDrawer, type PlanActions } from "../components/PlanDetailDrawer";
@@ -133,6 +135,8 @@ export function CondonationPlansPage() {
   const initialQuery = searchParams.get("q")?.trim() ?? "";
 
   const { institutions, nameOf } = useInstitutions(canView);
+  const ownUniversity = useOwnInstitutionName(!!ownStudent);
+  const universityOf = (iesId: string) => (ownStudent ? ownUniversity : nameOf(iesId));
   const { programs, programName } = usePrograms("", canView);
   const { periods, codes: periodCodes } = usePeriods(canView);
 
@@ -260,6 +264,7 @@ export function CondonationPlansPage() {
         )}
       />
 
+      <FilterDisclosure active={!!filtered}>
       <Surface className="@container p-4 sm:p-5">
         <form onSubmit={applyFilters} noValidate
           className="grid items-end gap-4 @[30rem]:grid-cols-2 @[58rem]:grid-cols-4">
@@ -293,7 +298,7 @@ export function CondonationPlansPage() {
           ) : (
             <label className="grid gap-1.5">
               <span className="field-label mb-0">Universidad</span>
-              <input className="input" value={nameOf(scopeIesId)} disabled />
+              <input className="input" value={ownStudent ? ownUniversity : nameOf(scopeIesId)} disabled />
             </label>
           )}
           {!ownStudent && <label className="grid gap-1.5">
@@ -332,6 +337,7 @@ export function CondonationPlansPage() {
         </form>
         {yearError && <p role="alert" className="mt-2 text-[13px] text-danger">{yearError}</p>}
       </Surface>
+      </FilterDisclosure>
 
       {error && <ErrorState message={error} onRetry={() => setRevision((value) => value + 1)} />}
 
@@ -380,7 +386,7 @@ export function CondonationPlansPage() {
                       <span className="text-[12px] text-faint">{plan.year} · Periodo {periodOf(plan)}</span>
                     </span>
                     <span className="mt-1 block text-[15px] font-semibold text-ink wrap-anywhere">{studentName(plan)}</span>
-                    <span className="mt-0.5 block text-[13px] text-muted">{nameOf(plan.iesId)} · {programOf(plan)}</span>
+                    <span className="mt-0.5 block text-[13px] text-muted">{[universityOf(plan.iesId), programOf(plan)].filter((value) => value && value !== "—").join(" · ")}</span>
                     <span className="mt-1 block text-[13px] text-muted">{planDate(plan.startDate)} – {planDate(plan.endDate)} · {intensity(plan)}</span>
                   </span>
                   <ChevronRight size={18} aria-hidden className="shrink-0 text-faint" />
@@ -392,8 +398,8 @@ export function CondonationPlansPage() {
               <table className="w-full min-w-[1000px] text-left text-sm lg:[&_tr>:first-child]:pl-8">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="w-[7%] px-5 py-3">Año</th>
-                    <th className="w-[9%] px-5 py-3">Periodo</th>
+                    <th className="w-px px-5 py-3 whitespace-nowrap">Año</th>
+                    <th className="w-px px-5 py-3 whitespace-nowrap">Periodo</th>
                     <th className="w-[20%] px-5 py-3">Estudiante</th>
                     <th className="w-[17%] px-5 py-3">Universidad</th>
                     <th className="w-[15%] px-5 py-3">Programa</th>
@@ -406,16 +412,16 @@ export function CondonationPlansPage() {
                   {rows.map((plan) => (
                     <tr key={plan.id} onClick={() => openPlan(plan)}
                       className="group cursor-pointer border-t border-line align-middle text-ink transition-colors hover:bg-surface-2">
-                      <td className="px-5 py-3 text-[14px]">{plan.year}</td>
-                      <td className="px-5 py-3 text-[14px]">{periodOf(plan)}</td>
-                      <th scope="row" className="px-5 py-3 text-[14px] font-semibold wrap-anywhere">
+                      <td className="px-5 py-3 text-[14px] whitespace-nowrap">{plan.year}</td>
+                      <td className="px-5 py-3 text-[14px] whitespace-nowrap">{periodOf(plan)}</td>
+                      <th scope="row" className="px-5 py-3 text-[14px] font-semibold wrap-break-word">
                         <button type="button" aria-label={`Abrir plan de ${studentName(plan)}, ${plan.year}`}
                           onClick={(event) => { event.stopPropagation(); openPlan(plan); }} className="rounded-[8px] text-left">
                           {studentName(plan)}
                         </button>
                       </th>
-                      <td className="px-5 py-3 text-[14px] wrap-anywhere">{nameOf(plan.iesId)}</td>
-                      <td className="px-5 py-3 text-[14px] wrap-anywhere">{programOf(plan)}</td>
+                      <td className="px-5 py-3 text-[14px] wrap-break-word">{universityOf(plan.iesId)}</td>
+                      <td className="px-5 py-3 text-[14px] wrap-break-word">{programOf(plan)}</td>
                       <td className="px-5 py-3 text-[14px]">
                         <span className="whitespace-nowrap">{planDate(plan.startDate)} – {planDate(plan.endDate)}</span>
                         <span className="block text-[13px] text-muted">{intensity(plan)}</span>
