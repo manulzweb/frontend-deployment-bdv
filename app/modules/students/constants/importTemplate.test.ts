@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { describeImportError } from "../pages/BeneficiaryImportPage";
-import { apiImportHeader, IMPORT_COLUMNS, IMPORT_FIELD_LABELS, IMPORT_HEADER_ROW, importFieldLabel } from "./importTemplate";
+import { describeImportError } from "../utils/importErrors";
+import { IMPORT_COLUMNS, IMPORT_FIELD_LABELS, IMPORT_HEADER_ROW, importFieldLabel } from "./importTemplate";
 
 /** Reads the entries of a ZIP (stored or deflated) from its central directory. */
 function unzip(path: string): Record<string, string> {
@@ -33,11 +33,11 @@ describe("plantilla de carga masiva (public/beneficiarios-plantilla.xlsx)", () =
     expect(strings(files["xl/sharedStrings.xml"])).toEqual([...IMPORT_HEADER_ROW]);
     expect(IMPORT_HEADER_ROW).toEqual([
       "Nombre completo", "Número de documento", "Correo electrónico", "Teléfono", "Colegio de procedencia",
-      "NIT de la IES", "ID del programa", "Semestre actual", "Fecha de ingreso", "Año de cohorte",
+      "NIT de la IES", "Nombre del programa", "Semestre actual", "Fecha de ingreso", "Año de cohorte",
     ]);
   });
 
-  it("documento, teléfono, NIT e ID del programa tienen formato de texto (@)", () => {
+  it("documento, teléfono, NIT y nombre del programa tienen formato de texto (@)", () => {
     expect(files["xl/styles.xml"]).toMatch(/<xf numFmtId="49"[^>]*applyNumberFormat="1"/);
     const textCols = [...files["xl/worksheets/sheet1.xml"].matchAll(/<col min="(\d+)"[^>]*style="1"/g)].map((m) => Number(m[1]));
     for (const column of ["documentNumber", "phone", "iesTaxId", "programId"] as const) {
@@ -50,6 +50,7 @@ describe("plantilla de carga masiva (public/beneficiarios-plantilla.xlsx)", () =
       const headers = strings(unzip(path)["xl/sharedStrings.xml"]);
       expect(headers).not.toContain("fullName");
       expect(headers).not.toContain("iesId");
+      expect(headers).not.toContain("ID del programa");
     }
   });
 });
@@ -65,20 +66,21 @@ describe("etiquetas de los errores de importación", () => {
     expect(importFieldLabel(null)).toBe("Fila completa");
   });
 
-  it("NOT_FOUND en iesTaxId: no hay una IES disponible con ese NIT", () => {
-    expect(describeImportError("NOT_FOUND", "iesTaxId", "IES not found")).toBe("No hay una IES disponible con ese NIT.");
+  it("NOT_FOUND en el NIT: no hay una IES disponible con ese NIT", () => {
+    expect(describeImportError("NOT_FOUND", "iesId", "Institution not found.")).toContain("No hay una IES disponible con ese NIT.");
     expect(describeImportError("ALREADY_REGISTERED", "documentNumber", "Document number is already registered")).toBe(
       "Este número de documento ya está registrado.",
     );
   });
 });
 
-it("convierte la plantilla al contrato de la API sin reinterpretar los IDs anteriores como NIT", () => {
-  expect(IMPORT_HEADER_ROW.map(apiImportHeader)).toEqual([
-    "fullName", "documentNumber", "email", "phone", "originSchool",
-    "iesId", "programId", "currentSemester", "admissionDate", "cohortYear",
-  ]);
-  expect(apiImportHeader("iesId")).toBeUndefined();
+it("el archivo de prueba nombra los programas en lugar de sus identificadores", () => {
+  const values = strings(unzip("public/beneficiarios-prueba.xlsx")["xl/sharedStrings.xml"]);
+  expect(values).toContain("Derecho");
+  expect(values.some((value) => /^bdv-/.test(value))).toBe(false);
+});
+
+it("nombra las columnas que solo usa la plantilla del backend", () => {
   expect(importFieldLabel("iesId")).toBe("NIT de la IES");
-  expect(describeImportError("INVALID_ROW", "iesId", "Required")).toContain("NIT");
+  expect(importFieldLabel("sex")).toBe("Sexo");
 });

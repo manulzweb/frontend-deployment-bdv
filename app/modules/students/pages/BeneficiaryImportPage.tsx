@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, Download, FileSpreadsheet, RefreshCw, TriangleAlert, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { sanitizeApiMessage } from "~/shared/api/httpClient";
 import { notifyDataChanged } from "~/shell/data";
 import { useUsuario } from "~/features/auth/session";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -18,9 +17,7 @@ import {
   type ImportValidation,
 } from "../services/beneficiaryService";
 import { importFieldLabel } from "../constants/importTemplate";
-import { institutionService } from "~/modules/institutions/services/institutionService";
-import { prepareWorkbook } from "../utils/importWorkbook";
-import { errorText } from "../utils/errors";
+import { describeImportError, describeWorkbookError } from "../utils/importErrors";
 import { formatNumber, plural } from "../utils/format";
 
 /** Limits of `POST /beneficiaries/import` (HU-06): `.xlsx`, at most 2 MiB. */
@@ -34,16 +31,6 @@ const REASON_LABELS: Record<ImportRejectionReason, string> = {
   EMAIL_IN_USE: "Correo ya en uso",
   NOT_FOUND: "Institución o programa no encontrado",
 };
-
-export function describeImportError(reason: ImportRejectionReason | undefined, field: string | null, message: string) {
-  if (field === "iesId") return "Revisa que el NIT esté escrito como texto y corresponda a una IES disponible.";
-  if (reason === "NOT_FOUND" && field === "iesTaxId") return "No hay una IES disponible con ese NIT.";
-  if (/document number is already registered/i.test(message)) return "Este número de documento ya está registrado.";
-  if (/email is already registered|email.*in use/i.test(message)) return "Este correo electrónico ya está registrado.";
-  if (/email is repeated/i.test(message)) return "Este correo electrónico está repetido en el archivo.";
-  if (/program.*(?:not found|does not exist)/i.test(message)) return "El programa no pertenece a la institución indicada o no está disponible.";
-  return sanitizeApiMessage(message) || "Revisa los datos de esta fila.";
-}
 
 function formatSize(bytes: number) {
   return bytes < 1024 * 1024 ? `${formatNumber(Math.max(1, Math.round(bytes / 1024)))} KB` : `${(bytes / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
@@ -81,20 +68,20 @@ export function BeneficiaryImportPage() {
     const run = ++validatingRef.current;
     setPhase({ step: "validating", file });
     try {
-      const prepared = await prepareWorkbook(file, () => institutionService.getAll());
-      if (run !== validatingRef.current) return;
-      const validation = await beneficiaryService.validateWorkbook(prepared);
-      if (run === validatingRef.current) setPhase({ step: "review", file: prepared, validation });
+      const validation = await beneficiaryService.validateWorkbook(file);
+      if (run === validatingRef.current) setPhase({ step: "review", file, validation });
     } catch (cause) {
       if (run !== validatingRef.current) return;
       setPhase({ step: "select" });
-      setError(errorText(cause, "No se pudo validar el archivo."));
+      setError(describeWorkbookError(cause, "No se pudo validar el archivo. Inténtalo de nuevo."));
     }
   }
 
   async function runImport() {
     if (phase.step !== "review") return;
-    const report = await beneficiaryService.importWorkbook(phase.file);
+    const report = await beneficiaryService.importWorkbook(phase.file).catch((cause: unknown) => {
+      throw new Error(describeWorkbookError(cause, "La importación se interrumpió. Carga de nuevo el mismo archivo: las filas ya guardadas no se duplican."));
+    });
     setPhase({ step: "done", file: phase.file, report });
     if (report.importedRows > 0) notifyDataChanged();
     const summary = plural(report.importedRows, "beneficiario importado", "beneficiarios importados");
@@ -247,7 +234,7 @@ function SelectStep({ dragging, setDragging, onPick, onDrop }: {
         <a className="btn btn-secondary" href="/beneficiarios-plantilla.xlsx" download>
           <Download size={18} aria-hidden />Descargar plantilla
         </a>
-        <p className="text-[13px] text-muted sm:col-span-2">Escribe el documento, el teléfono, el NIT de la IES y el ID del programa como texto para conservar los ceros iniciales. Usa el NIT de la institución (por ejemplo, 890102257-3) y el ID de un programa que le pertenezca.</p>
+        <p className="text-[13px] text-muted sm:col-span-2">Escribe el documento, el teléfono y el NIT de la IES como texto para conservar los ceros iniciales. Usa el NIT de la institución (por ejemplo, 890102257-3) y el nombre de uno de sus programas activos, como aparece en Instituciones (por ejemplo, Derecho). No importan las mayúsculas ni las tildes.</p>
         {import.meta.env.DEV && (
           <a className="text-[14px] font-semibold text-secondary underline sm:col-span-2" href="/beneficiarios-prueba.xlsx" download>
             Descargar archivo de prueba (solo desarrollo)

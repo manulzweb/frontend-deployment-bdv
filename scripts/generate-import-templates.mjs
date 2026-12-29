@@ -8,15 +8,15 @@ import { crc32 } from "node:zlib";
 
 const HEADERS = [
   "Nombre completo", "Número de documento", "Correo electrónico", "Teléfono", "Colegio de procedencia",
-  "NIT de la IES", "ID del programa", "Semestre actual", "Fecha de ingreso", "Año de cohorte",
+  "NIT de la IES", "Nombre del programa", "Semestre actual", "Fecha de ingreso", "Año de cohorte",
 ];
 const TEXT_COLUMNS = 7;
 const TEMPLATE_ROWS = 1000; // backend limit of data rows
 
 /** Rows of the dev sample, with the IES and programs of the backend seed (01-public.sql). */
 const SAMPLE = [
-  ["Lucía Jiménez", "0977006010", "hu006-excel-1@example.com", "3000001001", "Colegio de Prueba HU-006", "890101681-9", "bdv-uninorte-1", 1, "2026-01-19", 2026],
-  ["Mateo Ríos", "0977006011", "hu006-excel-2@example.com", "3000001002", "Colegio de Prueba HU-006", "890104633-9", "bdv-unisimon-2", 2, "2026-01-19", 2026],
+  ["Lucía Jiménez", "0977006010", "hu006-excel-1@example.com", "3000001001", "Colegio de Prueba HU-006", "890101681-9", "Derecho", 1, "2026-01-19", 2026],
+  ["Mateo Ríos", "0977006011", "hu006-excel-2@example.com", "3000001002", "Colegio de Prueba HU-006", "890104633-9", "Psicología", 2, "2026-01-19", 2026],
 ];
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
