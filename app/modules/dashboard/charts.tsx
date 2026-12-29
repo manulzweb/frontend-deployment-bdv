@@ -186,7 +186,12 @@ type InstitutionRow = {
   pendingPct: number | null;
 };
 
-export function InstitutionBars({ rows, scale }: { rows: InstitutionRow[]; scale: number }) {
+export function InstitutionBars({ rows, scale, shortenNames = true, onSelect }: {
+  rows: InstitutionRow[]; scale: number;
+  /** Abbreviates university names on the axis; programs keep their full name. */
+  shortenNames?: boolean;
+  onSelect?: (index: number) => void;
+}) {
   const chart = useChartTheme();
   const reduce = useReducedMotion();
   const percent = (value: number | null) => value == null ? "Sin datos" : `${nf.format(Math.abs(value))}%`;
@@ -220,10 +225,13 @@ export function InstitutionBars({ rows, scale }: { rows: InstitutionRow[]; scale
           color: chart.muted, font: { ...chart.font, size: 11 }, maxRotation: 0, autoSkip: false,
           callback(value) {
             const width = this.width / rows.length - 6;
-            const label = this.getLabelForValue(Number(value))
-              .replace(/^Universidad\s+/i, "U. ")
-              .replace(/^Institución Universitaria\s+/i, "I. U. ")
-              .replace(/^Instituto\s+/i, "Inst. ");
+            const raw = this.getLabelForValue(Number(value));
+            const label = shortenNames
+              ? raw
+                  .replace(/^Universidad\s+/i, "U. ")
+                  .replace(/^Institución Universitaria\s+/i, "I. U. ")
+                  .replace(/^Instituto\s+/i, "Inst. ")
+              : raw;
             return wrapLabel(this.chart.ctx, label, width, `11px ${chart.font.family}`, 2);
           },
         },
@@ -253,6 +261,14 @@ export function InstitutionBars({ rows, scale }: { rows: InstitutionRow[]; scale
           label: (item) => ` ${item.dataset.label}: ${percent(item.parsed.y)}`,
         },
       },
+    },
+    onHover: (event, elements) => {
+      const target = event.native?.target as HTMLElement | undefined;
+      if (target) target.style.cursor = elements.length && onSelect ? "pointer" : "default";
+    },
+    onClick: (_event, elements) => {
+      const index = elements[0]?.index;
+      if (index !== undefined) onSelect?.(index);
     },
   };
   return (

@@ -14,6 +14,7 @@ describe("dashboard analytics cache", () => {
       risk: { high: 0, withoutData: 0, byLevel: {}, byDimension: {} },
       plans: { total: 0, inProgress: 0, pendingReview: 0 },
       byInstitution: [],
+      byProgram: [],
     };
     const get = vi.spyOn(httpClient, "get").mockResolvedValue(analytics);
     const filters = { iesId: "ies-1", periodId: "period-1" };
