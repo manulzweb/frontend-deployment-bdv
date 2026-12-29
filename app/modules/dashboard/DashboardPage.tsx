@@ -6,6 +6,7 @@ import { CalculationHelp } from "./CalculationHelp";
 import { AnalyticsPanels } from "./AnalyticsPanels";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { FirstSteps } from "~/modules/onboarding/FirstSteps";
 import { AlertCircle, CalendarClock, ChevronRight, FileCheck2, FileSpreadsheet, ShieldCheck, SlidersHorizontal, UserPlus, Users } from "lucide-react";
 import { puedeEditarCatalogo, puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
@@ -111,6 +112,7 @@ function StaffDashboardPage() {
   return (
     <div className="dashboard-view">
       <h1 className="sr-only">Inicio</h1>
+      <FirstSteps />
       {highRiskOpen && periodId && <HighRiskModal periodId={periodId} onClose={() => setHighRiskOpen(false)} />}
       {!!periods.data?.length && period && <SemesterSelect periods={periods.data} value={period.id} onChange={selectPeriod} />}
       <section className="dashboard-kpis" aria-label="Indicadores del programa" aria-busy={analytics.loading}>
