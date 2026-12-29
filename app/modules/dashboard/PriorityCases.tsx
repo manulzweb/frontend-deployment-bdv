@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { puedeNavegar } from "~/features/auth/rbac";
+import { useUsuario } from "~/features/auth/session";
 import { riskService } from "~/modules/risk/services/riskService";
 import { TREND_LABELS } from "~/modules/risk/utils/risk";
 import { daysSince } from "~/modules/students/utils/format";
@@ -25,6 +27,8 @@ const trendOf = ({ student }: PriorityCase) => (student.trend ? TREND_LABELS[stu
 
 /** "Casos prioritarios" of Inicio: who to attend first, why and for how long the alert has been open. */
 export function PriorityCases({ periodId }: { periodId?: string }) {
+  const usuario = useUsuario();
+  const canOpenAlerts = puedeNavegar(usuario, "/alertas");
   const [cases, setCases] = useState<PriorityCase[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -95,6 +99,13 @@ export function PriorityCases({ periodId }: { periodId?: string }) {
           </tbody>
         </table>
       </div>
+      {canOpenAlerts && (
+        <div className="mt-2 flex justify-end">
+          <Link to="/alertas" className="text-xs font-semibold text-secondary hover:underline">
+            Gestionar alertas y acciones →
+          </Link>
+        </div>
+      )}
     </>
   );
 }

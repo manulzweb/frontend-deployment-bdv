@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { History } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { CUTOFF_STATUS_LABELS, LIMITS } from "../constants/tracking";
+import { CutoffHistoryModal } from "./CutoffHistoryModal";
 import {
   trackingRecordService,
   type CutoffGrade,
@@ -204,7 +206,10 @@ function CutoffEditor({ record, component, label, components, period, editable, 
             <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">{label} · Enviado</h3>
             <p className="text-xs text-muted">El corte está bloqueado. Para cambiarlo registra el motivo de la corrección.</p>
           </div>
-          {editable && <button type="button" className="btn btn-secondary" onClick={() => setCorrecting(true)}>Corregir</button>}
+          <div className="flex flex-wrap items-center gap-2">
+            <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
+            {editable && <button type="button" className="btn btn-secondary" onClick={() => setCorrecting(true)}>Corregir</button>}
+          </div>
         </div>
         <dl className="mt-3 grid gap-3 text-[13px] sm:grid-cols-3">
           <Fact label={cumulative ? "Nota acumulada" : "Nota"} value={cutoff.notGraded ? "Sin nota" : value === null ? "—" : formatGrade(value, model.decimals)} />
@@ -221,23 +226,37 @@ function CutoffEditor({ record, component, label, components, period, editable, 
   if (!editable) {
     return (
       <section className={cardClassName}>
-        <h3 className="font-sans text-[15px] font-bold text-ink">{label}</h3>
-        <p className="mt-1 text-[13px] text-muted">
-          {cutoff ? "Borrador guardado; aún no se ha enviado." : "Aún no tiene nota registrada."}
-          {!isEditable(record.status) ? " La ficha no admite cambios en su estado actual." : ""}
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-sans text-[15px] font-bold text-ink">{label}</h3>
+            <p className="mt-1 text-[13px] text-muted">
+              {cutoff ? "Borrador guardado; aún no se ha enviado." : "Aún no tiene nota registrada."}
+              {!isEditable(record.status) ? " La ficha no admite cambios en su estado actual." : ""}
+            </p>
+          </div>
+          {cutoff?.id && (
+            <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
+          )}
+        </div>
       </section>
     );
   }
 
   return (
     <section className={cardClassName} aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">
-        {correcting ? `Corregir ${label}` : label}
-      </h3>
-      <p className="mb-3 text-xs text-muted">
-        Registra solo el dato fuente. El sistema calcula la nota estimada, la nota final y el estado académico.
-      </p>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">
+            {correcting ? `Corregir ${label}` : label}
+          </h3>
+          <p className="text-xs text-muted">
+            Registra solo el dato fuente. El sistema calcula la nota estimada, la nota final y el estado académico.
+          </p>
+        </div>
+        {cutoff?.id && (
+          <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
+        )}
+      </div>
 
       {unregistered && !correcting ? (
         <p role="status" className="rounded-[10px] border border-line bg-canvas px-3 py-2 text-[13px] text-ink">
@@ -360,5 +379,35 @@ function Fact({ label, value, wide }: { label: string; value: string; wide?: boo
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="text-ink [overflow-wrap:anywhere]">{value}</dd>
     </div>
+  );
+}
+
+function CutoffHistoryButton({
+  recordId,
+  cutoffId,
+  title,
+  decimals,
+}: {
+  recordId: string;
+  cutoffId: string;
+  title: string;
+  decimals: number;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
+        <History size={15} aria-hidden />
+        Historial
+      </button>
+      <CutoffHistoryModal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        recordId={recordId}
+        cutoffId={cutoffId}
+        title={title}
+        decimals={decimals}
+      />
+    </>
   );
 }

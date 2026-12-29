@@ -6,8 +6,8 @@ import { useLoad } from "~/shared/useLoad";
 import { EmptyState, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { answeredQuestions, selfReportService, type SelfReportSummary } from "./selfReportService";
 
-/** The answers of a self-report already sent, read only. */
-export function SelfReportDetailModal({ report, onClose }: { report: SelfReportSummary; onClose: () => void }) {
+/** The student's own answers, read only and without the trend: see docs/autoreporte/historial-emocional-del-estudiante.md */
+export function StudentSelfReportModal({ report, onClose }: { report: SelfReportSummary; onClose: () => void }) {
   const { data, error, loading, retry } = useLoad(
     useCallback((signal: AbortSignal) => selfReportService.getById(report.id, signal), [report.id]),
     "No se pudieron cargar tus respuestas.",

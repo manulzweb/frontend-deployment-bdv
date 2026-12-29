@@ -12,6 +12,7 @@ import { currentPeriod, loadPeriods } from "~/shell/data";
 import { riskService, type RiskAssessment, type RiskTrend } from "../services/riskService";
 import { DIMENSION_LABELS, TREND_LABELS, splitAssessments, toRiskLevel } from "../utils/risk";
 import { RiskExplanationModal } from "./RiskExplanationModal";
+import { RiskHistoryModal } from "./RiskHistoryModal";
 
 const RISK_STYLES: Record<RiskLevel, string> = {
   high: "bg-risk-high-fill/10 text-risk-high",
@@ -38,6 +39,7 @@ export function StudentRiskSection({ student, titleClassName }: { student: Stude
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [revision, setRevision] = useState(0);
   const [explaining, setExplaining] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
   const [reason, setReason] = useState("");
 
@@ -103,19 +105,19 @@ export function StudentRiskSection({ student, titleClassName }: { student: Stude
         </div>
       )}
 
-      {(load.status === "error" || (hasData && canExplain) || (canRecalculate && period?.status === "OPEN")) && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {load.status === "error" && <button type="button" className="btn btn-secondary" onClick={() => setRevision((v) => v + 1)}>Reintentar</button>}
-          {hasData && canExplain && <button type="button" className="btn btn-secondary" onClick={() => setExplaining(true)}>Ver por qué</button>}
-          {canRecalculate && period?.status === "OPEN" && (
-            <button type="button" className="btn btn-ghost" onClick={() => setRecalculating(true)}>Recalcular</button>
-          )}
-        </div>
-      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {load.status === "error" && <button type="button" className="btn btn-secondary" onClick={() => setRevision((v) => v + 1)}>Reintentar</button>}
+        {hasData && canExplain && <button type="button" className="btn btn-secondary" onClick={() => setExplaining(true)}>Ver por qué</button>}
+        <button type="button" className="btn btn-secondary" onClick={() => setHistoryOpen(true)}>Ver historial</button>
+        {canRecalculate && period?.status === "OPEN" && (
+          <button type="button" className="btn btn-ghost" onClick={() => setRecalculating(true)}>Recalcular</button>
+        )}
+      </div>
 
       {period && (
         <RiskExplanationModal isOpen={explaining} onClose={() => setExplaining(false)} studentId={student.id} studentName={student.fullName} period={period} />
       )}
+      <RiskHistoryModal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} studentId={student.id} studentName={student.fullName} />
       <ConfirmationDialog
         open={recalculating}
         onOpenChange={(open) => { setRecalculating(open); if (!open) setReason(""); }}

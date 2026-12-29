@@ -28,6 +28,7 @@ const assessmentSchema = z.object({
   score: z.number().nullable(),
   calculatedAt: z.string(),
   periodId: z.string(),
+  appliedRules: z.union([z.record(z.string(), z.unknown()), z.array(z.unknown())]).nullable().optional(),
 });
 export type RiskAssessment = z.infer<typeof assessmentSchema>;
 

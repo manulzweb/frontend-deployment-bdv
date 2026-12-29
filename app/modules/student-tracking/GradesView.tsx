@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { BookOpenCheck } from "lucide-react";
 import { ACADEMIC_STATUS_BADGES } from "~/modules/follow-ups/constants/tracking";
 import {
-  trackingRecordService, type CutoffGrade, type CutoffHistoryEntry, type TrackingRecord,
+  trackingRecordService, type CutoffGrade, type CutoffHistorySnapshot, type TrackingRecord,
 } from "~/modules/follow-ups/services/trackingRecordService";
 import { componentLabel, cutoffFor, cutoffValue, formatGrade, isCutoffModel, sortedComponents } from "~/modules/follow-ups/utils/tracking";
 import type { AcademicPeriod } from "~/modules/periods/types/period.types";
@@ -122,7 +122,7 @@ function AllSemesters({ selectedId, onSelect }: { selectedId: string; onSelect: 
   );
 }
 
-export function snapshotText(value: CutoffHistoryEntry["newValue"], decimals: number): string {
+export function snapshotText(value: Pick<CutoffHistorySnapshot, "grade" | "cumulativeGrade" | "notGraded"> | null, decimals: number): string {
   if (!value || value.notGraded) return "Sin nota";
   const grade = cutoffValue(value);
   return grade === null ? "Sin nota" : formatGrade(grade, decimals);
@@ -131,17 +131,17 @@ export function snapshotText(value: CutoffHistoryEntry["newValue"], decimals: nu
 /** The student sees when and why a grade changed, not who changed it. */
 function HistoryModal({ recordId, cutoffId, label, decimals, onClose }: HistoryTarget & { onClose: () => void }) {
   const { data, error, loading, retry } = useLoad(
-    useCallback((signal: AbortSignal) => trackingRecordService.cutoffHistory(recordId, cutoffId, signal), [recordId, cutoffId]),
+    useCallback((signal: AbortSignal) => trackingRecordService.getCutoffGradeHistory(recordId, cutoffId, signal), [recordId, cutoffId]),
     "No se pudieron cargar los cambios de la nota.",
   );
   return (
     <Modal isOpen onClose={onClose} title={`Cambios de ${label}`} description="Lo más reciente primero.">
       {loading ? <Skeleton className="h-28 rounded-2xl" />
         : error ? <ErrorState message={error} onRetry={retry} />
-        : !data?.length ? <EmptyState title="No hay cambios registrados" />
+        : !data?.entries.length ? <EmptyState title="No hay cambios registrados" />
         : (
           <ol className="list-group">
-            {[...data].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).map((entry) => (
+            {[...data.entries].sort((a, b) => b.changedAt.localeCompare(a.changedAt)).map((entry) => (
               <li key={entry.id} className="grid gap-1 px-4 py-3">
                 <span className="tnum text-[15px] font-semibold">
                   {entry.previousValue ? `${snapshotText(entry.previousValue, decimals)} → ${snapshotText(entry.newValue, decimals)}` : `Primera nota: ${snapshotText(entry.newValue, decimals)}`}

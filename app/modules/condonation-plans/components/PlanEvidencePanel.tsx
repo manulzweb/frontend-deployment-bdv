@@ -1,30 +1,38 @@
 import { useEffect, useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { CheckCircle2, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { tienePermiso } from "~/features/auth/rbac";
+import { useUsuario } from "~/features/auth/session";
+import { EvidenceReviewModal } from "~/modules/evidences/components/EvidenceReviewModal";
+import {
+  EVIDENCE_STATUS_BADGES,
+  formatEvidenceSize,
+} from "~/modules/evidences/constants/evidenceLabels";
 import { errorText } from "~/modules/students/utils/errors";
 import { formatDateTime } from "~/modules/students/utils/format";
-import { StatusBadge, type StatusBadgeMap } from "~/shared/components/StatusBadge";
+import { StatusBadge } from "~/shared/components/StatusBadge";
 import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { planEvidenceService, type PlanEvidence } from "../services/planEvidenceService";
 import type { CondonationPlanDetail } from "../services/planService";
 
-const EVIDENCE_BADGES: StatusBadgeMap<PlanEvidence["status"]> = {
-  PENDING: { label: "Pendiente de revisión", variant: "warning" },
-  ACCEPTED: { label: "Aceptada", variant: "success" },
-  REJECTED: { label: "Rechazada", variant: "danger" },
-};
-
-const sizeText = (bytes: number) => bytes < 1024 * 1024
-  ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-  : `${(bytes / 1024 / 1024).toLocaleString("es-CO", { maximumFractionDigits: 1 })} MB`;
-
 /** Files of the plan, with the outcome of their review; another `revision` reads them again. */
-export function PlanEvidencePanel({ plan, revision = 0 }: { plan: CondonationPlanDetail; revision?: number }) {
+export function PlanEvidencePanel({
+  plan,
+  revision = 0,
+  onReviewed,
+}: {
+  plan: CondonationPlanDetail;
+  revision?: number;
+  onReviewed?: () => void;
+}) {
   const { id, beneficiaryId, periodId } = plan;
+  const usuario = useUsuario();
+  const canReview = tienePermiso(usuario, "plan:aprobar");
   const [items, setItems] = useState<PlanEvidence[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [downloading, setDownloading] = useState("");
+  const [reviewTarget, setReviewTarget] = useState<PlanEvidence | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -68,23 +76,47 @@ export function PlanEvidencePanel({ plan, revision = 0 }: { plan: CondonationPla
       ) : (
         <ul className="grid gap-2">
           {items.map((item) => (
-            <li key={item.id} className="flex items-start gap-3 rounded-[10px] bg-surface-2 px-3 py-2.5">
-              <FileText size={18} aria-hidden className="mt-0.5 shrink-0 text-muted" />
-              <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                <p className="text-sm font-medium whitespace-pre-line">{item.description || "Sin información adicional"}</p>
-                <p className="mt-0.5 mb-1.5 text-xs text-muted">
-                  {item.fileFormat === "WORD" ? "Word" : item.fileFormat} · {sizeText(item.sizeBytes)} · {formatDateTime(item.uploadedAt)}
-                </p>
-                <StatusBadge status={item.status} options={EVIDENCE_BADGES} />
-                {item.reviewComment && <p className="mt-1.5 text-[13px] whitespace-pre-line text-muted">Comentario: {item.reviewComment}</p>}
+            <li key={item.id} className="grid gap-2.5 rounded-[10px] bg-surface-2 px-3 py-2.5 sm:flex sm:items-start sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <FileText size={18} aria-hidden className="mt-0.5 shrink-0 text-muted" />
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <p className="text-sm font-medium whitespace-pre-line">{item.description || "Sin información adicional"}</p>
+                  <p className="mt-0.5 mb-1.5 text-xs text-muted">
+                    {item.fileFormat === "WORD" ? "Word" : item.fileFormat} · {formatEvidenceSize(item.sizeBytes)} · {formatDateTime(item.uploadedAt)}
+                  </p>
+                  <StatusBadge status={item.status} options={EVIDENCE_STATUS_BADGES} />
+                  {item.reviewComment && <p className="mt-1.5 text-[13px] whitespace-pre-line text-muted">Comentario: {item.reviewComment}</p>}
+                </div>
               </div>
-              <Button variant="secondary" disabled={downloading === item.id} onClick={() => void download(item)}
-                aria-label={`Descargar archivo del ${formatDateTime(item.uploadedAt)}`}>
-                <Download size={16} aria-hidden />
-              </Button>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {canReview && item.status === "PENDING" && (
+                  <Button variant="primary" onClick={() => setReviewTarget(item)}>
+                    <CheckCircle2 size={16} aria-hidden />
+                    Revisar
+                  </Button>
+                )}
+                <Button variant="secondary" disabled={downloading === item.id} onClick={() => void download(item)}
+                  aria-label={`Descargar archivo del ${formatDateTime(item.uploadedAt)}`}>
+                  <Download size={16} aria-hidden />
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+
+      {reviewTarget && (
+        <EvidenceReviewModal
+          isOpen
+          beneficiaryId={beneficiaryId}
+          evidence={reviewTarget}
+          onClose={() => setReviewTarget(null)}
+          onReviewed={() => {
+            setReviewTarget(null);
+            setAttempt((value) => value + 1);
+            onReviewed?.();
+          }}
+        />
       )}
     </section>
   );

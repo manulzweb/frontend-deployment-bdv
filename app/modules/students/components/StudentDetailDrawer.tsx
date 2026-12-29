@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FilePlus2,
   HeartPulse,
+  History,
   PencilLine,
   Sprout,
   X,
@@ -40,8 +41,10 @@ import { StudentEditForm } from "./StudentEditForm";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
 import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
+import { StudentEvidencesSection } from "~/modules/evidences/components/StudentEvidencesSection";
 import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
-import { puedeNavegar } from "~/features/auth/rbac";
+import { WellbeingHistoryModal } from "~/modules/follow-ups/components/WellbeingHistoryModal";
+import { puedeNavegar, tienePermiso } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 
 interface StudentDetailDrawerProps {
@@ -228,6 +231,7 @@ function LoadedDetail({
   // The section stays set while the modal closes, so its title does not change during the exit animation.
   const [section, setSection] = useState<TrackingSection>("academic");
   const [recordOpen, setRecordOpen] = useState(false);
+  const [wellbeingHistoryOpen, setWellbeingHistoryOpen] = useState(false);
   const openSection = (next: TrackingSection) => {
     setSection(next);
     setRecordOpen(true);
@@ -237,6 +241,7 @@ function LoadedDetail({
   const canOpenRecord = !!me &&
     (["ficha:registrar", "ficha:revisar"] as const).some((permiso) => me.permisos.includes(permiso));
   const canSeeWellbeing = canOpenRecord && me.permisos.includes("bienestar:ver");
+  const canViewWellbeingHistory = tienePermiso(me, "bienestar:ver");
   const canOpenPlans = puedeNavegar(me, "/plan-condonacion");
   const { programName } = usePrograms(student.iesId);
   const [period, setPeriod] = useState("…");
@@ -366,6 +371,15 @@ function LoadedDetail({
                     )}
                   </div>
                 )}
+                {canViewWellbeingHistory && (
+                  <div className="list-group">
+                    <ActionRow
+                      icon={<History size={20} aria-hidden />}
+                      label="Historial de bienestar"
+                      onClick={() => setWellbeingHistoryOpen(true)}
+                    />
+                  </div>
+                )}
                 {canOpenPlans && (
                   <div className="list-group">
                     <Link
@@ -379,6 +393,10 @@ function LoadedDetail({
                   </div>
                 )}
                 <AcademicResultsSection
+                  beneficiaryId={student.id}
+                  titleClassName={sectionTitle}
+                />
+                <StudentEvidencesSection
                   beneficiaryId={student.id}
                   titleClassName={sectionTitle}
                 />
@@ -441,6 +459,14 @@ function LoadedDetail({
         institutionName={institutionName}
         programName={programName(student.programId)}
       />
+      {canViewWellbeingHistory && (
+        <WellbeingHistoryModal
+          isOpen={wellbeingHistoryOpen}
+          onClose={() => setWellbeingHistoryOpen(false)}
+          studentId={student.id}
+          studentName={student.fullName}
+        />
+      )}
     </>
   );
 }

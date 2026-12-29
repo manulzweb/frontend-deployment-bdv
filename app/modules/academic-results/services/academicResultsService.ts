@@ -15,7 +15,7 @@ const academicResultSchema = z.object({
   normalizedGrade: z.number().nullable(),
   academicStatus: z.enum(["PASSED", "FAILED", "AT_RISK", "IN_PROGRESS"]),
   components: z.array(z.object({ id: z.string(), name: z.string(), position: z.number().int() })),
-  cutoffGrades: z.array(z.object({ componentId: z.string(), status: z.enum(["DRAFT", "SUBMITTED"]) })),
+  cutoffGrades: z.array(z.object({ id: z.string().optional(), componentId: z.string(), status: z.enum(["DRAFT", "SUBMITTED"]) })),
 });
 
 export type AcademicResult = z.output<typeof academicResultSchema>;

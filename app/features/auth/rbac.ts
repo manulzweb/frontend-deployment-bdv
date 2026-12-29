@@ -40,14 +40,15 @@ export interface ItemNavegacion {
   end?: boolean;
 }
 
-// Only sections with a real screen. Alerts have no screen yet.
 export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Inicio", icon: "home", to: "/" },
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
   { label: "Autorreporte", icon: "self-report", to: "/autorreporte" },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
+  { label: "Alertas", icon: "alerts", to: "/alertas" },
   { label: "Reportes", icon: "reports", to: "/reportes" },
+  { label: "Promociones", icon: "promotions", to: "/promociones" },
   { label: "Cierre de fichas", icon: "closures", to: "/cierres" },
 ];
 
@@ -59,7 +60,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Bitácora", icon: "audit", to: "/bitacora" },
 ];
 
-const ESTUDIANTE_RUTAS = ["/", "/ayuda", "/sesiones", "/mi-seguimiento", "/autorreporte", "/plan-condonacion", "/periodos"];
+const ESTUDIANTE_RUTAS = ["/", "/ayuda", "/mi-seguimiento", "/autorreporte", "/plan-condonacion", "/periodos"];
 
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
@@ -68,6 +69,9 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   if (matchPath("/configuracion/riesgo", destino)) {
     return usuario.rol === "ADMIN" && usuario.alcance.tipo === "GLOBAL" && usuario.permisos.includes("ies:configurar");
   }
+  if (matchPath("/configuracion/autorreportes", destino)) {
+    return usuario.rol === "ADMIN" && tienePermiso(usuario, "autorreporte:configurar");
+  }
   if (matchPath("/configuracion", destino) || matchPath("/configuracion/calificaciones", destino)) {
     return true;
   }
@@ -75,7 +79,9 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   const studentAccess = usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar";
   const required: Record<string, Permiso> = {
     "/estudiantes": studentAccess,
+    "/alertas": "estudiantes:consultar",
     "/autorreporte": "autorreporte:diligenciar",
+    "/autorreportes": "reportes:ver",
     "/reportes": "exportar",
     "/usuarios": "usuarios:gestionar",
     "/bitacora": "bitacora:ver",
@@ -99,12 +105,15 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   // El operador solicita el cierre, el administrador lo revisa y el supervisor lo consulta en solo lectura.
   const closures: Permiso[] = ["ficha:registrar", "ficha:revisar", "reportes:ver"];
   if (matchPath("/cierres", destino) && (usuario.rol === "ESTUDIANTE" || !closures.some((permiso) => tienePermiso(usuario, permiso)))) return false;
+  const promotions: Permiso[] = ["promocion:ejecutar", "promocion:aprobar-excepcion", "reportes:ver"];
+  if (matchPath("/promociones", destino) && (usuario.rol === "ESTUDIANTE" || !promotions.some((permiso) => tienePermiso(usuario, permiso)))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [
     ...NAVEGACION, ...NAVEGACION_ADMIN,
+    { to: "/autorreportes" },
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
-    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" }, { to: "/mi-seguimiento" }, { to: "/sesiones" },
+    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" }, { to: "/mi-seguimiento" },
   ];
   return destinos.some(({ to }) => to && matchPath(to, destino));
 }

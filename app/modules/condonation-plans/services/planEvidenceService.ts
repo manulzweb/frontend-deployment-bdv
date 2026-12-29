@@ -8,6 +8,8 @@ import type { PlanStatus } from "./planService";
 const evidenceSchema = z.object({
   id: z.string().min(1),
   planId: z.string().nullable(),
+  evidenceType: z.string().min(1).default("CONDONATION_PLAN"),
+  version: z.number().int().min(1).default(1),
   description: z.string().nullable(),
   reviewComment: z.string().nullable(),
   fileFormat: z.enum(["PDF", "WORD", "PNG", "JPG"]),

@@ -117,4 +117,81 @@ describe("trackingRecordService", () => {
     const list = await (await loadService()).listIndicators("rec-1");
     expect(list.map((item) => item.value)).toEqual(["HIGH", 4, "Bueno"]);
   });
+
+  it("lists beneficiary wellbeing history with period, dimension, indicator and date range filters", async () => {
+    const row = {
+      id: "w-10", iesId: "ies-1", trackingRecordId: "rec-1", cycle: 2, beneficiaryId: "ben-1", periodId: "per-2",
+      dimension: "WELLBEING", indicator: "EMOTIONAL_SOCIAL", scale: "NUMERIC", value: 3,
+      notes: "Seguimiento en curso", registeredById: "u-1", updatedById: null,
+      createdAt: "2026-10-15T14:00:00.000Z", updatedAt: "2026-10-15T14:00:00.000Z",
+    };
+    const calls = backend([{
+      body: { data: [row], meta: { page: 1, limit: 10, total: 1, totalPages: 1, hasNext: false, hasPrev: false } },
+    }]);
+
+    const result = await (await loadService()).listBeneficiaryWellbeingHistory("ben-1", {
+      page: 1,
+      limit: 10,
+      periodId: "per-2",
+      dimension: "WELLBEING",
+      indicator: "EMOTIONAL_SOCIAL",
+      from: "2026-10-01",
+      to: "2026-10-31",
+    });
+
+    expect(calls[0].url).toBe(
+      "/beneficiaries/ben-1/wellbeing-indicators?page=1&limit=10&periodId=per-2&dimension=WELLBEING&indicator=EMOTIONAL_SOCIAL&from=2026-10-01&to=2026-10-31",
+    );
+    expect(result.data[0]).toMatchObject({ id: "w-10", periodId: "per-2", value: 3, notes: "Seguimiento en curso" });
+  });
+
+  it("reads chronological cutoff grade history with previous and new values", async () => {
+    const calls = backend([{
+      body: {
+        cutoffId: "g-1",
+        entries: [
+          {
+            id: "aud-1",
+            action: "CREATE",
+            changedById: "u-1",
+            changedByName: "Operador IES",
+            changedAt: "2026-08-20T13:00:00.000Z",
+            reason: null,
+            previousValue: null,
+            newValue: {
+              grade: 3.5, cumulativeGrade: null, progressPct: null, gradedOn: "2026-08-20",
+              notGraded: false, notGradedReason: null, notes: null, status: "SUBMITTED", correctionReason: null,
+            },
+          },
+          {
+            id: "aud-2",
+            action: "UPDATE",
+            changedById: "u-1",
+            changedByName: "Operador IES",
+            changedAt: "2026-08-25T16:15:00.000Z",
+            reason: "Recalificación de laboratorio",
+            previousValue: {
+              grade: 3.5, cumulativeGrade: null, progressPct: null, gradedOn: "2026-08-20",
+              notGraded: false, notGradedReason: null, notes: null, status: "SUBMITTED", correctionReason: null,
+            },
+            newValue: {
+              grade: 4.2, cumulativeGrade: null, progressPct: null, gradedOn: "2026-08-20",
+              notGraded: false, notGradedReason: null, notes: null, status: "SUBMITTED", correctionReason: "Recalificación de laboratorio",
+            },
+          },
+        ],
+      },
+    }]);
+
+    const history = await (await loadService()).getCutoffGradeHistory("rec-1", "g-1");
+    expect(calls[0].url).toBe("/tracking-records/rec-1/cutoff-grades/g-1/history");
+    expect(history.cutoffId).toBe("g-1");
+    expect(history.entries).toHaveLength(2);
+    expect(history.entries[1]).toMatchObject({
+      action: "UPDATE",
+      reason: "Recalificación de laboratorio",
+      previousValue: { grade: 3.5 },
+      newValue: { grade: 4.2 },
+    });
+  });
 });

@@ -300,7 +300,7 @@ function LoadedDetail({ plan, context, catalog, canEdit, canSubmit, canReturn, c
             ["Rechazadas", String(plan.evidenceCounts.REJECTED)],
           ]} />
 
-          {canViewEvidence && <PlanEvidencePanel plan={plan} />}
+          {canViewEvidence && <PlanEvidencePanel plan={plan} onReviewed={onConflict} />}
 
           <PlanClosurePanel key={plan.status} plan={plan} onSaved={onSaved} onRefresh={onConflict} />
           <DetailGroup title="Registro" rows={[
