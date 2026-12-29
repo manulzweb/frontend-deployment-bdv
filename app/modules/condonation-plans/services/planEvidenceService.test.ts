@@ -60,4 +60,36 @@ describe("planEvidenceService", () => {
     const { PLAN_STATUSES } = await import("./planService");
     expect(PLAN_STATUSES.filter(acceptsEvidence)).toEqual(["DRAFT", "APPROVED", "RETURNED", "IN_PROGRESS"]);
   });
+
+  it("sends a replacement as a new version of the same type", async () => {
+    const bodies: FormData[] = [];
+    backend((init) => { bodies.push(init?.body as FormData); return json(201, evidence("new", "plan-1")); });
+    const { planEvidenceService } = await load();
+    await planEvidenceService.upload(plan, new File(["content"], "v2.pdf"), "", { id: "old", evidenceType: "Grade certificate" });
+    expect(bodies[0].get("previousEvidenceId")).toBe("old");
+    expect(bodies[0].get("evidenceType")).toBe("Grade certificate");
+  });
+
+  it("lets the institution add files also while it corrects the plan", async () => {
+    const { acceptsStaffEvidence } = await load();
+    const { PLAN_STATUSES } = await import("./planService");
+    expect(PLAN_STATUSES.filter(acceptsStaffEvidence)).toEqual(["DRAFT", "APPROVED", "REJECTED", "RETURNED", "CORRECTED", "IN_PROGRESS"]);
+  });
+
+  it("only replaces rejected files without a newer version", async () => {
+    const { replaceableIds } = await load();
+    const item = (id: string, status: "PENDING" | "ACCEPTED" | "REJECTED", previousEvidenceId: string | null = null) =>
+      ({ ...evidence(id, "plan-1"), status, previousEvidenceId, evidenceType: "CONDONATION_PLAN", version: 1, fileFormat: "PDF" as const });
+    const items = [item("v2", "REJECTED", "v1"), item("v1", "REJECTED"), item("ok", "ACCEPTED"), item("wait", "PENDING")];
+    expect([...replaceableIds(items)]).toEqual(["v2"]);
+  });
+
+  it.each([
+    ["datos.xlsx", "contenido", "El archivo debe ser PDF, Word o imagen JPG/PNG."],
+    ["vacio.pdf", "", "El archivo está vacío."],
+    ["SOPORTE.PDF", "contenido", ""],
+    ["carta.docx", "contenido", ""],
+  ])("checks %s before uploading it", async (name, content, problem) => {
+    expect((await load()).fileProblem(new File([content], name))).toBe(problem);
+  });
 });

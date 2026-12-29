@@ -40,6 +40,7 @@ import { StudentEditForm } from "./StudentEditForm";
 import { StudentStatusBadge } from "./StudentStatusBadge";
 import { StudentStatusForm } from "./StudentStatusForm";
 import { AcademicResultsSection } from "~/modules/academic-results/components/AcademicResultsSection";
+import { StudentEvidencesSection } from "~/modules/evidences/components/StudentEvidencesSection";
 import { TrackingRecordModal, type TrackingSection } from "~/modules/follow-ups/components/TrackingRecordModal";
 import { puedeNavegar } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
@@ -379,6 +380,10 @@ function LoadedDetail({
                   </div>
                 )}
                 <AcademicResultsSection
+                  beneficiaryId={student.id}
+                  titleClassName={sectionTitle}
+                />
+                <StudentEvidencesSection
                   beneficiaryId={student.id}
                   titleClassName={sectionTitle}
                 />

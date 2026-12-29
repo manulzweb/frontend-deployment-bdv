@@ -135,6 +135,27 @@ describe("planService one plan (GET and PATCH /api/v1/condonation-plans/:id)", (
     expect(JSON.parse(String(init?.body))).toEqual({ decision: "REJECT", observations: "Faltan horas" });
   });
 
+  it("returns a rejected plan to its student with POST /:id/return", async () => {
+    const urls = backend([{ ...detail, status: "RETURNED", reviewNotes: "Sube el certificado" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const returned = await (await loadService()).returnToStudent("a", "  Sube el certificado ");
+    expect(returned.status).toBe("RETURNED");
+    expect(urls).toEqual(["/condonation-plans/a/return"]);
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/return"))?.[1];
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ observations: "Sube el certificado" });
+  });
+
+  it("sends the answer of the student with POST /:id/submit-correction", async () => {
+    const urls = backend([{ ...detail, status: "CORRECTED", reviewNotes: "Ya lo subí" }]);
+    const fetchMock = vi.mocked(globalThis.fetch);
+    const corrected = await (await loadService()).submitCorrection("a", " Ya lo subí ");
+    expect(corrected.status).toBe("CORRECTED");
+    expect(urls).toEqual(["/condonation-plans/a/submit-correction"]);
+    const init = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/submit-correction"))?.[1];
+    expect(JSON.parse(String(init?.body))).toEqual({ observations: "Ya lo subí" });
+  });
+
   it("approves without observations when the comment is empty", async () => {
     backend([{ ...detail, status: "APPROVED" }]);
     const fetchMock = vi.mocked(globalThis.fetch);

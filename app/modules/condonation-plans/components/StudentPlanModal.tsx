@@ -3,7 +3,7 @@ import { Form, Formik, type FormikHelpers } from "formik";
 import { Info, Send } from "lucide-react";
 import { toast } from "sonner";
 import * as Yup from "yup";
-import { EVIDENCE_ACCEPT, EVIDENCE_MAX_BYTES } from "~/modules/follow-ups/services/lifeProjectEvidenceService";
+import { EVIDENCE_ACCEPT } from "~/modules/follow-ups/services/lifeProjectEvidenceService";
 import { errorText } from "~/modules/students/utils/errors";
 import { todayInBogota } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
@@ -13,7 +13,7 @@ import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { Button, ErrorState, Skeleton } from "~/shared/ui/primitives";
 import { catalogLabel } from "../constants/catalog";
 import { planDate, STUDENT_PLAN_STATUS_BADGES } from "../constants/status";
-import { acceptsEvidence, MAX_EVIDENCE_DESCRIPTION, planEvidenceService } from "../services/planEvidenceService";
+import { acceptsEvidence, fileProblem, MAX_EVIDENCE_DESCRIPTION, planEvidenceService } from "../services/planEvidenceService";
 import { planService, type CatalogItem, type CondonationPlan, type CondonationPlanDetail } from "../services/planService";
 import { PlanClosurePanel } from "./PlanClosurePanel";
 import { PlanEvidencePanel } from "./PlanEvidencePanel";
@@ -25,13 +25,6 @@ export interface StudentPlanValues extends ActivityFormValues {
   /** Also record the hours of an activity; without it only the file is sent. */
   withActivity: boolean;
   file: File | null;
-}
-
-export function fileProblem(file: File): string {
-  if (!/\.(pdf|docx?|png|jpe?g)$/i.test(file.name)) return "El archivo debe ser PDF, Word o imagen JPG/PNG.";
-  if (file.size === 0) return "El archivo está vacío.";
-  if (file.size > EVIDENCE_MAX_BYTES) return "El archivo no puede superar los 10 MB.";
-  return "";
 }
 
 /** The activity fields count only when an activity is recorded; the file is required when it is all that is sent. */
@@ -267,7 +260,7 @@ function PlanForm({ plan, activityName, revision, busy, setBusy, onSaved, onRefr
                     : "En el estado actual del plan ya no se puede enviar información."}</Notice>
                 )}
 
-                <PlanEvidencePanel plan={plan} revision={revision} />
+                <PlanEvidencePanel plan={plan} revision={revision} onReviewed={onRefresh} />
                 <PlanClosurePanel key={plan.status} plan={plan} onSaved={onSaved} onRefresh={onRefresh} />
               </div>
             </div>
