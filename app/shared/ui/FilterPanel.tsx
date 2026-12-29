@@ -1,24 +1,31 @@
 import type { ReactNode } from "react";
 import { Button, SearchField, Surface } from "./primitives";
 
+const COLUMNS = {
+  4: { grid: "@[58rem]:grid-cols-4", actions: "@[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end" },
+  5: { grid: "@[64rem]:grid-cols-5", actions: "@[64rem]:col-start-4 @[64rem]:justify-end" },
+};
+
 /**
  * Filters of a list, always visible above it, with every field of the same width. The fields edit a draft: nothing is requested
- * until the form is submitted. `onClear` is only passed while there is something to clear.
+ * until the form is submitted. `onClear` is only passed while there is something to clear. `columns` is the number of columns
+ * on wide screens: choose the one that leaves room for the buttons in the last row.
  */
-export function FilterPanel({ children, onSubmit, onClear, disabled, error, submitLabel = "Filtrar" }: {
+export function FilterPanel({ children, onSubmit, onClear, disabled, error, submitLabel = "Filtrar", columns = 4 }: {
   children: ReactNode;
   onSubmit: () => void;
   onClear?: () => void;
   disabled?: boolean;
   error?: string;
   submitLabel?: string;
+  columns?: keyof typeof COLUMNS;
 }) {
   return (
     <Surface className="@container p-4 sm:p-5">
       <form noValidate onSubmit={(event) => { event.preventDefault(); onSubmit(); }}
-        className="grid items-end gap-4 @[30rem]:grid-cols-2 @[58rem]:grid-cols-4">
+        className={`grid items-end gap-4 @[30rem]:grid-cols-2 ${COLUMNS[columns].grid}`}>
         {children}
-        <div className="flex gap-2 @[30rem]:col-span-2 @[58rem]:col-span-1 @[58rem]:col-start-4 @[58rem]:justify-end">
+        <div className={`flex gap-2 @[30rem]:col-span-2 ${COLUMNS[columns].actions}`}>
           {onClear && <Button variant="secondary" disabled={disabled} onClick={onClear}>Limpiar</Button>}
           <Button type="submit" disabled={disabled}>{submitLabel}</Button>
         </div>

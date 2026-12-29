@@ -316,7 +316,7 @@ export function AuditPage() {
         subtitle="Consulta quién hizo qué, cuándo y sobre qué registro. Los filtros se aplican en el servidor."
       />
 
-      <FilterPanel onSubmit={applyFilters} error={filterError}
+      <FilterPanel columns={5} onSubmit={applyFilters} error={filterError}
         onClear={searching || activeCount > 0 ? clearFilters : undefined}>
         <FilterSearch label="Entidad" placeholder="Nombre del registro afectado" value={search} onChange={setSearch} />
         <FilterSelect label="Acción" value={draft.action} onChange={(action) => edit({ action })}
@@ -348,7 +348,7 @@ export function AuditPage() {
       {error && <ErrorState message={error} onRetry={load} />}
 
       <Surface className="@container overflow-hidden p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5 lg:pl-8">
           <div className="min-w-0">
             <p className="text-[15px] font-semibold text-ink">Registros</p>
             <p role="status" className="text-[13px] text-muted">
@@ -463,17 +463,17 @@ export function AuditPage() {
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="bg-surface-2 text-[13px] font-semibold text-muted">
                   <tr>
-                    <th className="w-[16%] px-3 py-3 lg:px-4">Fecha y hora</th>
-                    <th className="w-[21%] px-3 py-3 lg:px-4">
+                    <th className="w-[16%] py-3 pl-5 pr-3 lg:pl-8 lg:pr-4">Fecha y hora</th>
+                    <th className="w-[19%] px-3 py-3 lg:px-4">
                       Entidad afectada
                     </th>
                     <th className="w-[15%] px-3 py-3 lg:px-4">
                       Tipo de entidad
                     </th>
-                    <th className="w-[13%] px-3 py-3 lg:px-4">Acción</th>
-                    <th className="w-[14%] px-3 py-3 lg:px-4">Autor</th>
-                    <th className="w-[16%] px-3 py-3 lg:px-4">Rol</th>
-                    <th scope="col" className="w-[5%]">
+                    <th className="w-[18%] px-3 py-3 lg:px-4">Acción</th>
+                    <th className="w-[14%] px-3 py-3 text-center lg:px-4">Autor</th>
+                    <th className="w-[14%] px-3 py-3 text-center lg:px-4">Rol</th>
+                    <th scope="col" className="w-[4%]">
                       <span className="sr-only">Abrir registro</span>
                     </th>
                   </tr>
@@ -485,7 +485,7 @@ export function AuditPage() {
                       onClick={() => setSelected(entry)}
                       className="group cursor-pointer border-t border-line align-middle text-ink transition-colors hover:bg-surface-2"
                     >
-                      <td className="px-3 py-3 text-[13px] text-muted lg:px-4">
+                      <td className="py-3 pl-5 pr-3 text-[13px] text-muted lg:pl-8 lg:pr-4">
                         {formatDate(entry.createdAt)}
                       </td>
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">
@@ -507,21 +507,21 @@ export function AuditPage() {
                       <td className="px-3 py-3 text-[14px] wrap-anywhere lg:px-4">
                         {actionLabels[entry.action]}
                       </td>
-                      <td className="px-3 py-3 text-[14px] lg:px-4">
+                      <td className="px-3 py-3 text-center text-[14px] lg:px-4">
                         <span className={`${PILL} font-bold`}>
                           {authorName(entry, me, isAdmin, authorNames)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 text-[14px] lg:px-4">
+                      <td className="px-3 py-3 text-center text-[14px] lg:px-4">
                         <span className={`${PILL} text-muted`}>
                           {roleLabel(entry.userRole)}
                         </span>
                       </td>
-                      <td className="pr-3">
+                      <td className="pr-3 lg:pr-5">
                         <ChevronRight
                           size={18}
                           aria-hidden
-                          className="text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
+                          className="ml-auto text-muted group-hover:text-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
                         />
                       </td>
                     </tr>
@@ -532,7 +532,7 @@ export function AuditPage() {
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-4 text-[14px] sm:px-5 lg:pl-8">
           <span className="text-muted">
             {current
               ? `Página ${page} de ${totalPages} · ${total} registro${total === 1 ? "" : "s"}`
