@@ -59,16 +59,19 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Bitácora", icon: "audit", to: "/bitacora" },
 ];
 
+const ESTUDIANTE_RUTAS = ["/", "/ayuda", "/sesiones", "/mi-seguimiento", "/autorreporte", "/plan-condonacion", "/periodos"];
+
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
   if (!usuario || destino.includes("\\") || destino.startsWith("//")) return false;
-  if (usuario.rol === "ESTUDIANTE" && !["/", "/ayuda", "/plan-condonacion", "/autorreporte"].some(path => matchPath(path, destino))) return false;
+  if (usuario.rol === "ESTUDIANTE" && !ESTUDIANTE_RUTAS.some(path => matchPath(path, destino))) return false;
   if (matchPath("/configuracion/riesgo", destino)) {
     return usuario.rol === "ADMIN" && usuario.alcance.tipo === "GLOBAL" && usuario.permisos.includes("ies:configurar");
   }
   if (matchPath("/configuracion", destino) || matchPath("/configuracion/calificaciones", destino)) {
     return true;
   }
+  if (matchPath("/mi-seguimiento", destino) && usuario.rol !== "ESTUDIANTE") return false;
   const studentAccess = usuario.permisos.includes("estudiantes:gestionar") ? "estudiantes:gestionar" : "estudiantes:consultar";
   const required: Record<string, Permiso> = {
     "/estudiantes": studentAccess,
@@ -89,7 +92,8 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
     return false;
   }
   const periods: Permiso[] = ["ies:configurar", "periodo:cierre:aprobar", "periodo:cierre:solicitar"];
-  if (matchPath("/periodos", destino) && !esSupervisor(usuario) && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
+  // El supervisor y el estudiante consultan el calendario sin acciones.
+  if (matchPath("/periodos", destino) && !esSupervisor(usuario) && usuario.rol !== "ESTUDIANTE" && !periods.some((permiso) => tienePermiso(usuario, permiso))) return false;
   const plans: Permiso[] = ["plan:aprobar", "plan:editar", "plan:actividades:registrar"];
   if (matchPath("/plan-condonacion", destino) && !plans.some((permiso) => tienePermiso(usuario, permiso))) return false;
   // El operador solicita el cierre, el administrador lo revisa y el supervisor lo consulta en solo lectura.
@@ -100,7 +104,7 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   const destinos = [
     ...NAVEGACION, ...NAVEGACION_ADMIN,
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
-    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" },
+    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" }, { to: "/mi-seguimiento" }, { to: "/sesiones" },
   ];
   return destinos.some(({ to }) => to && matchPath(to, destino));
 }

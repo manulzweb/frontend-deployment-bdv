@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router";
 import {
   Activity,
+  ChartNoAxesColumn,
   CalendarClock,
   ChevronRight,
   ClipboardList,
@@ -14,7 +15,6 @@ import type { AcademicPeriod } from "~/modules/periods/types/period.types";
 import { displayWindowName, formatDisplayDate } from "~/modules/periods/utils/date";
 import {
   selfReportService,
-  TREND_META,
   type SelfReportAvailability,
   type SelfReportSummary,
 } from "~/modules/self-reports/selfReportService";
@@ -29,6 +29,7 @@ import {
 import { CalculationHelp } from "./CalculationHelp";
 import { loadCachedDashboardAnalytics, type DashboardAnalytics } from "./dashboardService";
 import { SemesterCard } from "./SemesterCard";
+import { trackingPath } from "~/modules/student-tracking/views";
 import { selectedPeriod, SemesterSelect, useSelectedSemester } from "./SemesterSelect";
 
 const fmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
@@ -232,6 +233,7 @@ export function StudentDashboardPage() {
   const deadlines = periods ? upcomingDeadlines(periods, 45) : [];
   const riskKey = currentRiskKey(analytics?.risk.byLevel);
   const riskMeta = riskKey ? RISK_META[riskKey] : null;
+  // Its trend is not shown on purpose: see docs/autoreporte/historial-emocional-del-estudiante.md
   const lastReport = reports[0] ?? null;
 
   const selfReportValue = !availability
@@ -309,6 +311,7 @@ export function StudentDashboardPage() {
                   : "Estado de tu ficha del periodo"
               }
               tone={analytics?.tracking.pending ? "yellow" : "green"}
+              onClick={() => navigate(trackingPath("notas", requested))}
             />
             <StudentKpi
               icon={ClipboardList}
@@ -392,7 +395,7 @@ export function StudentDashboardPage() {
             <div className="rounded-xl bg-canvas px-4 py-3 text-[14px] text-muted">
               <strong className="font-semibold text-ink">Último autorreporte: </strong>
               {lastReport
-                ? `${displayWindowName(lastReport.windowName)} (${lastReport.trend ? TREND_META[lastReport.trend].label : "Registrado"})`
+                ? `${displayWindowName(lastReport.windowName)}, enviado el ${formatDisplayDate(lastReport.submittedAt)}`
                 : "Todavía no has enviado autorreportes."}
             </div>
           </div>
@@ -462,7 +465,7 @@ export function StudentDashboardPage() {
                     to={
                       deadline.kind === "selfReport"
                         ? "/autorreporte"
-                        : `/periods?id=${encodeURIComponent(deadline.period.id)}`
+                        : `/periodos?id=${encodeURIComponent(deadline.period.id)}`
                     }
                     icon={
                       <span className="tnum text-[13px] font-bold">
@@ -495,6 +498,12 @@ export function StudentDashboardPage() {
             </h2>
             <div className="list-group">
               <StudentRowLink
+                to="/mi-seguimiento"
+                icon={<ChartNoAxesColumn size={18} aria-hidden />}
+                title="Mi seguimiento"
+                detail="Ver mis notas y mi promoción"
+              />
+              <StudentRowLink
                 to="/autorreporte"
                 icon={<ClipboardList size={18} aria-hidden />}
                 title="Autorreporte"
@@ -507,10 +516,10 @@ export function StudentDashboardPage() {
                 detail="Registrar actividades, evidencias y revisar mi avance"
               />
               <StudentRowLink
-                to="/periods"
+                to="/periodos"
                 icon={<CalendarClock size={18} aria-hidden />}
                 title="Periodos académicos"
-                detail="Consultar fechas de cortes, autorreportes y cierre"
+                detail="Consultar cuándo empieza y termina cada semestre"
               />
             </div>
           </section>

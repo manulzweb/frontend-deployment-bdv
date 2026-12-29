@@ -39,6 +39,7 @@ function Detail({ period, close, saved }: {
   const [action, setAction] = useState<Action>();
   const [pending, setPending] = useState(false);
   const back = () => setView("summary");
+  const hasActions = canManageIesClosures || (canReopen && period.status === "CLOSED");
   if (view === "edit" && configure) return <Suspense fallback={<span role="status" className="text-muted">Cargando…</span>}><PeriodFormModal period={period} cancel={back} saved={saved} /></Suspense>;
   if (view === "ies") return <Modal isOpen size="4xl" onClose={close} title="Gestión por institución">
     <div className="grid gap-4">
@@ -58,7 +59,7 @@ function Detail({ period, close, saved }: {
       open
       onOpenChange={open => { if (!open && !action) close(); }}
       title="Detalle del periodo"
-      footer={
+      footer={hasActions &&
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           {canManageIesClosures &&
             <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setView("ies")}>Plazos y cierres por IES</Button>}
@@ -126,7 +127,9 @@ export function PeriodsPage() {
   }
 
   return <div className="grid min-w-0 gap-4">
-    <PageHeader title="Periodos académicos" subtitle="Calendario, ventanas de registro y cierres por institución. Fechas en hora de Bogotá."
+    <PageHeader title="Periodos académicos" subtitle={user?.rol === "ESTUDIANTE"
+      ? "Consulta cuándo empieza y termina cada semestre, y sus fechas de autorreporte. Fechas en hora de Bogotá."
+      : "Calendario, ventanas de registro y cierres por institución. Fechas en hora de Bogotá."}
       actions={canConfigure &&
         <Button onClick={() => setCreating(true)}><Plus size={18} aria-hidden />Nuevo periodo</Button>} />
     {canSeePending && <div className="max-w-md">

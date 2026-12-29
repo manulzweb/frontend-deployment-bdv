@@ -73,7 +73,7 @@ it.each([
   ["administrador", meAdmin, ["/instituciones", "/modelos", "/periodos"]],
   ["supervisor", meSupervisor, ["/instituciones", "/modelos", "/periodos"]],
   ["operador", meOperador, ["/instituciones/ies-1/programas", "/periodos"]],
-  ["estudiante", meEstudiante, []],
+  ["estudiante", meEstudiante, ["/periodos"]],
 ])("solo enlaza a las vistas que puede abrir: %s", (_role, me, expected) => {
   session.user = usuarioSchema.parse(me);
   const links = [...render(demoAnalytics).matchAll(/href="([^"]+)"/g)].map((match) => match[1]);

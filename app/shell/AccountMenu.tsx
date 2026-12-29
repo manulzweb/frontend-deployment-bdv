@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { ChevronDown, CircleHelp, LogOut } from "lucide-react";
+import { ChevronDown, CircleHelp, LogOut, MonitorSmartphone } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { logout } from "~/features/auth/auth";
 import { ETIQUETA_ROL } from "~/features/auth/rbac";
@@ -42,7 +42,7 @@ export function useScopeLabel() {
   return iesId ? nameOf(iesId) : "Alcance global · todas las IES";
 }
 
-/** The two actions share one row at the bottom of the panel. */
+/** Links and actions of the panel. */
 const ACTION = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[12px] border border-line px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors hover:bg-surface-2";
 
 export function AccountPanel({ onNavigate }: { onNavigate?: () => void }) {
@@ -66,6 +66,9 @@ export function AccountPanel({ onNavigate }: { onNavigate?: () => void }) {
         <p className="mb-1.5 pl-2 text-[12px] font-semibold text-muted">Apariencia</p>
         <SegmentedControl label="Apariencia" size="sm" value={appearance} options={options} onChange={setAppearance} />
       </div>
+      <Link to="/sesiones" onClick={onNavigate} className={`${ACTION} text-ink`}>
+        <MonitorSmartphone size={16} aria-hidden className="shrink-0 text-muted" />Sesiones abiertas
+      </Link>
       <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
         <Link to="/ayuda" onClick={onNavigate} className={`${ACTION} text-ink`}>
           <CircleHelp size={16} aria-hidden className="shrink-0 text-muted" />Ayuda y soporte

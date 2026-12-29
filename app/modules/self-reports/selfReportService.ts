@@ -1,39 +1,12 @@
 import { z } from "zod";
 import { httpClient } from "~/shared/api/httpClient";
 
-export const selfReportTrendSchema = z.enum([
+const selfReportTrendSchema = z.enum([
   "VERY_POSITIVE",
   "POSITIVE",
   "NEUTRAL",
   "ON_ALERT",
 ]);
-export type SelfReportTrend = z.infer<typeof selfReportTrendSchema>;
-
-export const TREND_META: Record<
-  SelfReportTrend,
-  { label: string; tone: "green" | "mint" | "yellow" | "red"; description: string }
-> = {
-  VERY_POSITIVE: {
-    label: "Muy positiva",
-    tone: "green",
-    description: "Tu autorreporte refleja una experiencia muy favorable en este periodo.",
-  },
-  POSITIVE: {
-    label: "Positiva",
-    tone: "mint",
-    description: "Tu autorreporte refleja un buen avance y bienestar en este periodo.",
-  },
-  NEUTRAL: {
-    label: "Neutral",
-    tone: "yellow",
-    description: "Hay aspectos estables y otros por reforzar. Mantente atento al acompañamiento.",
-  },
-  ON_ALERT: {
-    label: "En alerta",
-    tone: "red",
-    description: "Identificamos señales que merecen acompañamiento cercano de tu institución.",
-  },
-};
 
 const questionOptionSchema = z.object({
   id: z.string(),
@@ -95,6 +68,30 @@ const selfReportListItemSchema = z.object({
 });
 export type SelfReportSummary = z.infer<typeof selfReportListItemSchema>;
 
+/** `form` and `answers` are null for who may not see them; `legacyAnswers` marks the old format, not itemized. */
+const selfReportDetailSchema = selfReportListItemSchema.extend({
+  legacyAnswers: z.boolean(),
+  form: formSchema.nullable(),
+  answers: z.array(z.object({
+    questionId: z.string(),
+    optionId: z.string().nullable(),
+    answerText: z.string().nullable(),
+  })).nullable(),
+});
+export type SelfReportDetail = z.infer<typeof selfReportDetailSchema>;
+
+/** Each question the student saw with the answer sent; conditional questions that never appeared are left out. */
+export function answeredQuestions({ form, answers }: Pick<SelfReportDetail, "form" | "answers">) {
+  const byQuestion = new Map((answers ?? []).map((answer) => [answer.questionId, answer]));
+  const chosen = new Set((answers ?? []).map((answer) => answer.optionId));
+  return (form?.questions ?? []).flatMap((question) => {
+    const answer = byQuestion.get(question.id);
+    if (!answer && question.conditionOptionId && !chosen.has(question.conditionOptionId)) return [];
+    const option = question.options.find((item) => item.id === answer?.optionId);
+    return [{ id: question.id, text: question.text, answer: option?.label ?? (answer?.answerText?.trim() || "Sin respuesta") }];
+  });
+}
+
 const listResponseSchema = z.object({
   data: z.array(selfReportListItemSchema),
   meta: z.object({
@@ -121,6 +118,10 @@ export const selfReportService = {
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     const body = await httpClient.get<unknown>(`/self-reports?${params}`, { signal });
     return listResponseSchema.parse(body);
+  },
+
+  async getById(id: string, signal?: AbortSignal): Promise<SelfReportDetail> {
+    return selfReportDetailSchema.parse(await httpClient.get<unknown>(`/self-reports/${encodeURIComponent(id)}`, { signal }));
   },
 
   async submit(payload: { formId: string; answers: SubmitSelfReportAnswer[] }) {

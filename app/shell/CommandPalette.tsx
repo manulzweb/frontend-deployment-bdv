@@ -50,6 +50,7 @@ const descriptions: Record<string, string> = {
   "/": "Consulta los indicadores y el seguimiento del programa.",
   "/estudiantes": "Busca estudiantes y consulta sus fichas académicas.",
   "/beneficiarios": "Consulta a los beneficiarios activos y su información.",
+  "/mi-seguimiento": "Consulta tus notas y tu promoción.",
   "/plan-condonacion": "Consulta los planes de condonación y su estado.",
   "/instituciones": "Explora las instituciones y sus programas académicos.",
   "/modelos": "Consulta las plantillas, escalas y reglas de calificación.",
