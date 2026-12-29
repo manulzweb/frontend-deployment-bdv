@@ -1,10 +1,10 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useEffect, useMemo, useState } from "react";
-import { History } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
 import { useSingleSubmission } from "~/shared/useSingleSubmission";
 import { CUTOFF_STATUS_LABELS, LIMITS } from "../constants/tracking";
-import { CutoffHistoryModal } from "./CutoffHistoryModal";
 import {
   trackingRecordService,
   type CutoffGrade,
@@ -50,7 +50,9 @@ export function CutoffsPanel({ record, period, canRecord, onRecord, onUnsaved, a
   const cutoffs = isCutoffModel(model);
   const editable = canRecord && isEditable(record.status);
   const firstPending = components.find((component) => cutoffFor(record, component.id)?.status !== "SUBMITTED");
-  const [selectedId, setSelectedId] = useState(firstPending?.id ?? components[0]?.id ?? "");
+  // Fixed while the panel is open, so submitting a cutoff does not jump to the next one.
+  const [startId] = useState(firstPending?.id ?? components[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useRemembered(`tracking-cutoff:${record.id}/selected`, startId);
   const selected = components.find((component) => component.id === selectedId) ?? components[0];
   const scale = `${formatGrade(model.scaleMin, model.decimals)} – ${formatGrade(model.scaleMax, model.decimals)}`;
 
@@ -142,8 +144,9 @@ function CutoffEditor({ record, component, label, components, period, editable, 
   const model = record.gradingModel;
   const cutoff = cutoffFor(record, component.id);
   const submitted = cutoff?.status === "SUBMITTED";
-  const [correcting, setCorrecting] = useState(false);
-  const [values, setValues] = useState<CutoffFormValues>(() => cutoffFormValues(cutoff));
+  const memoryKey = `tracking-cutoff:${record.id}/${component.id}`;
+  const [correcting, setCorrecting] = useRemembered(`${memoryKey}/correcting`, false);
+  const [values, setValues] = useRemembered<CutoffFormValues>(`${memoryKey}/values`, cutoffFormValues(cutoff));
   const [errors, setErrors] = useState<CutoffFormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -186,6 +189,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
         ? await trackingRecordService.correctCutoff(record.id, cutoff.id, { ...payload, correctionReason: values.correctionReason.trim() })
         : await trackingRecordService.saveCutoff(record.id, { componentId: component.id, ...payload, submit: mode === "submit" });
       toast.success(mode === "draft" ? `${label}: borrador guardado.` : mode === "submit" ? `${label} enviado.` : `${label} corregido.`);
+      forgetDraft(memoryKey);
       onRecord(result.record, result.warnings);
     } catch (error) {
       setServerError(errorText(error, "No se pudo guardar la nota. Intenta nuevamente."));
@@ -206,10 +210,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
             <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">{label} · Enviado</h3>
             <p className="text-xs text-muted">El corte está bloqueado. Para cambiarlo registra el motivo de la corrección.</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
-            {editable && <button type="button" className="btn btn-secondary" onClick={() => setCorrecting(true)}>Corregir</button>}
-          </div>
+          {editable && <button type="button" className="btn btn-secondary" onClick={() => setCorrecting(true)}>Corregir</button>}
         </div>
         <dl className="mt-3 grid gap-3 text-[13px] sm:grid-cols-3">
           <Fact label={cumulative ? "Nota acumulada" : "Nota"} value={cutoff.notGraded ? "Sin nota" : value === null ? "—" : formatGrade(value, model.decimals)} />
@@ -226,37 +227,23 @@ function CutoffEditor({ record, component, label, components, period, editable, 
   if (!editable) {
     return (
       <section className={cardClassName}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 className="font-sans text-[15px] font-bold text-ink">{label}</h3>
-            <p className="mt-1 text-[13px] text-muted">
-              {cutoff ? "Borrador guardado; aún no se ha enviado." : "Aún no tiene nota registrada."}
-              {!isEditable(record.status) ? " La ficha no admite cambios en su estado actual." : ""}
-            </p>
-          </div>
-          {cutoff?.id && (
-            <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
-          )}
-        </div>
+        <h3 className="font-sans text-[15px] font-bold text-ink">{label}</h3>
+        <p className="mt-1 text-[13px] text-muted">
+          {cutoff ? "Borrador guardado; aún no se ha enviado." : "Aún no tiene nota registrada."}
+          {!isEditable(record.status) ? " La ficha no admite cambios en su estado actual." : ""}
+        </p>
       </section>
     );
   }
 
   return (
     <section className={cardClassName} aria-labelledby={`${id}-title`}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">
-            {correcting ? `Corregir ${label}` : label}
-          </h3>
-          <p className="text-xs text-muted">
-            Registra solo el dato fuente. El sistema calcula la nota estimada, la nota final y el estado académico.
-          </p>
-        </div>
-        {cutoff?.id && (
-          <CutoffHistoryButton recordId={record.id} cutoffId={cutoff.id} title={label} decimals={model.decimals} />
-        )}
-      </div>
+      <h3 id={`${id}-title`} className="font-sans text-[15px] font-bold text-ink">
+        {correcting ? `Corregir ${label}` : label}
+      </h3>
+      <p className="mb-3 text-xs text-muted">
+        Registra solo el dato fuente. El sistema calcula la nota estimada, la nota final y el estado académico.
+      </p>
 
       {unregistered && !correcting ? (
         <p role="status" className="rounded-[10px] border border-line bg-canvas px-3 py-2 text-[13px] text-ink">
@@ -337,7 +324,7 @@ function CutoffEditor({ record, component, label, components, period, editable, 
           <FooterActions active={active} actionsSlot={actionsSlot}>
             {correcting ? (
               <>
-                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { setCorrecting(false); setValues(cutoffFormValues(cutoff)); setErrors({}); setServerError(null); }}>
+                <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => { forgetDraft(memoryKey); setErrors({}); setServerError(null); }}>
                   Cancelar corrección
                 </button>
                 <button type="submit" form={formId} className="btn btn-primary" disabled={busy || !changed}>{busy ? "Guardando…" : "Guardar corrección"}</button>
@@ -379,35 +366,5 @@ function Fact({ label, value, wide }: { label: string; value: string; wide?: boo
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="text-ink [overflow-wrap:anywhere]">{value}</dd>
     </div>
-  );
-}
-
-function CutoffHistoryButton({
-  recordId,
-  cutoffId,
-  title,
-  decimals,
-}: {
-  recordId: string;
-  cutoffId: string;
-  title: string;
-  decimals: number;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
-        <History size={15} aria-hidden />
-        Historial
-      </button>
-      <CutoffHistoryModal
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        recordId={recordId}
-        cutoffId={cutoffId}
-        title={title}
-        decimals={decimals}
-      />
-    </>
   );
 }

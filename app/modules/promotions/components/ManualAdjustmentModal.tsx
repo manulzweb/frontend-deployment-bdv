@@ -1,3 +1,5 @@
+import { useFormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
@@ -33,6 +35,7 @@ export function ManualAdjustmentModal({
   onSaved,
 }: ManualAdjustmentModalProps) {
   const formId = useId();
+  const memoryKey = `promotion-adjust:${evaluation.id}`;
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useFormik<{ classification: PromotionClassification; reason: string }>({
@@ -50,6 +53,7 @@ export function ManualAdjustmentModal({
         });
         notifyDataChanged();
         toast.success("Clasificación de promoción actualizada.");
+        forgetDraft(memoryKey);
         onSaved(updated);
       } catch (error) {
         setServerError(
@@ -59,6 +63,7 @@ export function ManualAdjustmentModal({
     },
   });
 
+  useFormMemory(memoryKey, form);
   const busy = form.isSubmitting;
   const reasonError = form.touched.reason && form.errors.reason;
 
@@ -72,7 +77,7 @@ export function ManualAdjustmentModal({
       description={`${evaluation.beneficiaryName} · Periodo ${evaluation.periodCode}`}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => { forgetDraft(memoryKey); onClose(); }}>
             Cancelar
           </Button>
           <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={busy}>

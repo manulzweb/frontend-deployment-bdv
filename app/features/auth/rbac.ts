@@ -45,6 +45,7 @@ export const NAVEGACION: readonly ItemNavegacion[] = [
   { label: "Estudiantes", icon: "students", to: "/estudiantes" },
   { label: "Beneficiarios", icon: "beneficiaries", to: "/beneficiarios", end: false },
   { label: "Autorreporte", icon: "self-report", to: "/autorreporte" },
+  { label: "Autorreportes", icon: "self-report", to: "/autorreportes" },
   { label: "Plan de condonación", icon: "condonation-plans", to: "/plan-condonacion" },
   { label: "Alertas", icon: "alerts", to: "/alertas" },
   { label: "Reportes", icon: "reports", to: "/reportes" },
@@ -60,7 +61,7 @@ export const NAVEGACION_ADMIN: readonly ItemNavegacion[] = [
   { label: "Bitácora", icon: "audit", to: "/bitacora" },
 ];
 
-const ESTUDIANTE_RUTAS = ["/", "/ayuda", "/mi-seguimiento", "/autorreporte", "/plan-condonacion", "/periodos"];
+const ESTUDIANTE_RUTAS = ["/", "/ayuda", "/sesiones", "/mi-seguimiento", "/autorreporte", "/plan-condonacion", "/periodos"];
 
 // El login de Jandy usa este nombre para validar el destino de retorno.
 export function puedeNavegar(usuario: Usuario | null, destino: string): boolean {
@@ -107,13 +108,15 @@ export function puedeNavegar(usuario: Usuario | null, destino: string): boolean 
   if (matchPath("/cierres", destino) && (usuario.rol === "ESTUDIANTE" || !closures.some((permiso) => tienePermiso(usuario, permiso)))) return false;
   const promotions: Permiso[] = ["promocion:ejecutar", "promocion:aprobar-excepcion", "reportes:ver"];
   if (matchPath("/promociones", destino) && (usuario.rol === "ESTUDIANTE" || !promotions.some((permiso) => tienePermiso(usuario, permiso)))) return false;
+  // Students also hold reports:view, but they only see their own self-reports, in /autorreporte.
+  if (matchPath("/autorreportes", destino)
+    && !(usuario.rol !== "ESTUDIANTE" && tienePermiso(usuario, "reportes:ver") && tienePermiso(usuario, "exportar"))) return false;
   const institution = matchPath("/instituciones/:id/*", destino)?.params.id;
   if (institution && !puedeVerIes(usuario, institution)) return false;
   const destinos = [
     ...NAVEGACION, ...NAVEGACION_ADMIN,
-    { to: "/autorreportes" },
     { to: "/instituciones/:id/programas" }, { to: "/instituciones/:id/modelo" },
-    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" }, { to: "/mi-seguimiento" },
+    { to: "/beneficiarios/cargar-excel" }, { to: "/modelos/:id" }, { to: "/ayuda" }, { to: "/mi-seguimiento" }, { to: "/sesiones" },
   ];
   return destinos.some(({ to }) => to && matchPath(to, destino));
 }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { BellRing, CheckCircle2, Eye, RefreshCw, RotateCcw } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { esSupervisor, tienePermiso } from "~/features/auth/rbac";
+import { esSupervisor, puedeNavegar, tienePermiso } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
 import { useInstitutions } from "~/modules/institutions/hooks/useInstitutions";
 import { Pager } from "~/modules/periods/components/PeriodData";
@@ -57,6 +58,35 @@ export function AlertsPage() {
   const [revision, setRevision] = useState(0);
   const [selectedAlert, setSelectedAlert] = useState<AlertItem | null>(null);
 
+  // Coming from "Autorreportes": the alert of a student who did not submit (`missingAlertPath`).
+  const [query, setQuery] = useSearchParams();
+  const { state } = useLocation() as { state: { missing?: { name: string; windows: string } } | null };
+  const studentId = query.get("estudiante") ?? "";
+  const studentIes = query.get("ies") ?? "";
+  const [lookup, setLookup] = useState<"idle" | "loading" | "none" | "error">("idle");
+  const [lookupAttempt, setLookupAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!canView || !studentId) {
+      setLookup("idle");
+      return;
+    }
+    let active = true;
+    setLookup("loading");
+    alertService.missingSelfReportAlert(studentId, studentIes).then(
+      (found) => {
+        if (!active) return;
+        setSelectedAlert(found);
+        setLookup(found ? "idle" : "none");
+      },
+      () => { if (active) setLookup("error"); },
+    );
+    return () => { active = false; };
+  }, [canView, studentId, studentIes, lookupAttempt]);
+
+  /** Leaves the plain page, so reloading it does not open the student again. */
+  const clearStudent = () => { if (studentId) setQuery({}, { replace: true }); };
+
   const refreshAll = useCallback(() => {
     setRevision((value) => value + 1);
   }, []);
@@ -93,6 +123,29 @@ export function AlertsPage() {
         }
       />
 
+      {lookup === "loading" && <p role="status" className="text-sm text-muted">Buscando la alerta del estudiante…</p>}
+      {lookup === "error" && (
+        <ErrorState message="No se pudo buscar la alerta del estudiante." onRetry={() => setLookupAttempt((value) => value + 1)} />
+      )}
+      {lookup === "none" && (
+        <Surface role="status" className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+          <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
+            <p className="font-semibold text-ink">
+              {state?.missing?.name ?? "Este estudiante"} no tiene una alerta abierta por su autorreporte
+            </p>
+            <p className="mt-0.5 text-muted">
+              {state?.missing && `Sin enviar: ${state.missing.windows}. `}La alerta se crea sola después de que vence el plazo.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {puedeNavegar(usuario, "/beneficiarios") && (
+              <Link to={`/beneficiarios?ver=${encodeURIComponent(studentId)}`} className="btn btn-secondary">Ver ficha del estudiante</Link>
+            )}
+            <Button variant="ghost" onClick={clearStudent}>Ver todas las alertas</Button>
+          </div>
+        </Surface>
+      )}
+
       <div className="max-w-md">
         <SegmentedControl
           label="Vistas de alertas"
@@ -127,7 +180,7 @@ export function AlertsPage() {
       <AlertDetailDrawer
         isOpen={Boolean(selectedAlert)}
         alert={selectedAlert}
-        onClose={() => setSelectedAlert(null)}
+        onClose={() => { setSelectedAlert(null); clearStudent(); }}
         onChanged={(updated) => {
           if (updated) setSelectedAlert(updated);
           refreshAll();

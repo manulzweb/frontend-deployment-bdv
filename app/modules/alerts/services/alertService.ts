@@ -1,5 +1,6 @@
 import { ApiError, httpClient } from "~/shared/api/httpClient";
-import { parsePage } from "~/shared/api/pagination";
+import { fetchAllPages, parsePage } from "~/shared/api/pagination";
+import { cached } from "~/shell/data";
 import {
   alertActionItemSchema,
   alertHistoryItemSchema,
@@ -43,6 +44,17 @@ export const alertService = {
     if (query.iesId?.trim()) params.set("iesId", query.iesId.trim());
     const body = await httpClient.get<unknown>(`/alerts?${params}`, { signal });
     return parsePage(alertItemSchema, body, "las alertas");
+  },
+
+  /**
+   * Open alert of a student for a self-report not submitted, or null. The API does not filter by student nor by type,
+   * so the open alerts of the institution are read once and shared (`cached`).
+   */
+  async missingSelfReportAlert(beneficiaryId: string, iesId = ""): Promise<AlertItem | null> {
+    const alerts = await cached(`open-alerts:${iesId}`, () =>
+      fetchAllPages("/alerts", alertItemSchema, "las alertas", { status: "OPEN", iesId }));
+    // Oldest first in the API: the last one is the current one.
+    return alerts.filter((alert) => alert.beneficiaryId === beneficiaryId && alert.alertType === "SELF_REPORT_MISSING").at(-1) ?? null;
   },
 
   /** Chronological risk/status history of an alert (`GET /alerts/:id/history`). */

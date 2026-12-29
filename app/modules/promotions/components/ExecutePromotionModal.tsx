@@ -1,3 +1,5 @@
+import { useFormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
@@ -40,6 +42,7 @@ export function ExecutePromotionModal({
   onExecuted,
 }: ExecutePromotionModalProps) {
   const formId = useId();
+  const memoryKey = `promotion-run:${periodId}:${evaluation?.id ?? iesId ?? "all"}`;
   const [serverError, setServerError] = useState<string | null>(null);
   const availableTargetPeriods = openPeriods.filter((p) => p.id !== periodId);
   const isIndividual = Boolean(evaluation);
@@ -97,6 +100,7 @@ export function ExecutePromotionModal({
             ? "Promoción ejecutada correctamente."
             : `Promoción masiva ejecutada: ${result.executedCount} estudiante(s) procesados.`,
         );
+        forgetDraft(memoryKey);
         onExecuted(result);
       } catch (error) {
         setServerError(
@@ -106,6 +110,7 @@ export function ExecutePromotionModal({
     },
   });
 
+  useFormMemory(memoryKey, form);
   const busy = form.isSubmitting;
   const graduationWarning =
     evaluation?.willGraduateIfPromoted && form.values.decision === "PROMOTE";
@@ -124,7 +129,7 @@ export function ExecutePromotionModal({
       }
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => { forgetDraft(memoryKey); onClose(); }}>
             Cancelar
           </Button>
           <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={busy}>

@@ -1,3 +1,5 @@
+import { useFormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
@@ -23,6 +25,7 @@ export function ReviewExceptionModal({
   onReviewed,
 }: ReviewExceptionModalProps) {
   const formId = useId();
+  const memoryKey = `promotion-review:${exceptionItem.id}:${mode}`;
   const [serverError, setServerError] = useState<string | null>(null);
   const isReject = mode === "reject";
 
@@ -47,6 +50,7 @@ export function ReviewExceptionModal({
           : await promotionService.approveException(exceptionItem.id, values.reason.trim() || undefined);
         notifyDataChanged();
         toast.success(isReject ? "Excepción rechazada." : "Excepción aprobada.");
+        forgetDraft(memoryKey);
         onReviewed(updated);
       } catch (error) {
         setServerError(
@@ -61,6 +65,7 @@ export function ReviewExceptionModal({
     },
   });
 
+  useFormMemory(memoryKey, form);
   const busy = form.isSubmitting;
   const reasonError = form.touched.reason && form.errors.reason;
 
@@ -74,7 +79,7 @@ export function ReviewExceptionModal({
       description={`${exceptionItem.beneficiaryName} · ${exceptionItem.iesName} · Periodo ${exceptionItem.periodCode}`}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => { forgetDraft(memoryKey); onClose(); }}>
             Cancelar
           </Button>
           <Button

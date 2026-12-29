@@ -1820,84 +1820,74 @@ body:has(dialog[open]) {
   display: none;
 }
 
-/* Sleek dark navy toast with a soft radial corner glow matching each status tone. */
-.toaster-layer [data-sonner-toast] {
-  --toast-tone: #6aa9f5;
-  --toast-glow: rgb(74 137 220 / 0.42);
+/*
+ * One look for every notification: a surface of the app, in both themes, with the icon in the tone of its status.
+ * Sonner adds its own styles when it loads, before or after this file; the doubled class makes these win either way.
+ */
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] {
+  --toast-tone: var(--muted);
   pointer-events: auto;
-  position: relative;
   gap: 12px;
-  padding: 14px 38px 14px 16px;
+  padding: 14px 44px 14px 16px;
   border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background:
-    radial-gradient(ellipse 75% 110% at 96% 4%, var(--toast-glow), transparent 64%),
-    linear-gradient(135deg, #0b1826 0%, #102033 100%);
-  color: #f3f6f9;
-  box-shadow:
-    0 18px 40px rgb(0 16 32 / 0.32),
-    0 4px 12px rgb(0 16 32 / 0.2),
-    inset 0 1px 0 color-mix(in srgb, var(--toast-tone) 26%, rgb(255 255 255 / 0.12));
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
   font-family: var(--font-sans);
 }
-.toaster-layer [data-sonner-toast][data-type="success"] {
-  --toast-tone: #5ce08e;
-  --toast-glow: rgb(39 155 72 / 0.46);
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled][data-type="success"] {
+  --toast-tone: var(--secondary);
 }
-.toaster-layer [data-sonner-toast][data-type="error"] {
-  --toast-tone: #f27c8c;
-  --toast-glow: rgb(214 69 69 / 0.44);
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled][data-type="error"] {
+  --toast-tone: var(--danger);
 }
-.toaster-layer [data-sonner-toast][data-type="warning"] {
-  --toast-tone: #ffd27a;
-  --toast-glow: rgb(245 180 0 / 0.36);
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled][data-type="warning"] {
+  --toast-tone: var(--warning);
 }
-.toaster-layer [data-sonner-toast][data-type="info"],
-.toaster-layer [data-sonner-toast][data-type="loading"] {
-  --toast-tone: #6aa9f5;
-  --toast-glow: rgb(74 137 220 / 0.42);
-}
-.toaster-layer [data-sonner-toast] [data-icon] {
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-icon] {
   width: 22px;
   height: 22px;
   margin-left: 0;
   margin-right: 0;
   color: var(--toast-tone);
 }
-.toaster-layer [data-sonner-toast] [data-title] {
-  color: #f8fafc;
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-title] {
+  color: var(--ink);
   font-weight: 600;
   font-size: 14px;
   line-height: 1.35;
 }
-.toaster-layer [data-sonner-toast] [data-description] {
-  color: rgb(226 234 242 / 0.78);
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-description] {
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
 }
-.toaster-layer [data-sonner-toast] [data-close-button] {
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-close-button] {
   top: 50%;
   right: 10px;
   left: auto;
   transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
   border: 0;
-  background: transparent;
-  color: rgb(226 234 242 / 0.68);
-}
-.toaster-layer [data-sonner-toast] [data-close-button]:hover {
-  background: rgb(255 255 255 / 0.1);
-  color: #ffffff;
-}
-.toaster-layer [data-sonner-toast] [data-button],
-.toaster-layer [data-sonner-toast] [data-cancel] {
   border-radius: 8px;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.09);
-  color: #f8fafc;
+  background: transparent;
+  color: var(--muted);
 }
-.toaster-layer [data-sonner-toast] [data-button]:hover,
-.toaster-layer [data-sonner-toast] [data-cancel]:hover {
-  background: rgb(255 255 255 / 0.16);
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-close-button]:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-button],
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-cancel] {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-button]:hover,
+.toaster-layer.toaster-layer [data-sonner-toast][data-styled] [data-cancel]:hover {
+  background: color-mix(in srgb, var(--ink) 9%, var(--surface));
 }

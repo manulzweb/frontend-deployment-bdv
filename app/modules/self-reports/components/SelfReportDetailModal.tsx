@@ -59,6 +59,7 @@ export function SelfReportDetailModal({ reportId, onClose }: SelfReportDetailMod
       onClose={onClose}
       size="2xl"
       fixedHeader
+      bodyClassName="modal-body overflow-y-auto overscroll-contain"
       title={detail?.fullName ?? "Detalle del autorreporte"}
       description={
         detail

@@ -29,7 +29,7 @@ export function useChartTheme() {
   }, [theme]);
 }
 
-function tooltipBase(chart: ReturnType<typeof useChartTheme>) {
+export function tooltipBase(chart: ReturnType<typeof useChartTheme>) {
   return {
     backgroundColor: chart.theme === "dark" ? "rgba(23,41,59,.96)" : "rgba(255,255,255,.96)",
     titleColor: chart.ink, bodyColor: chart.ink, borderColor: chart.grid, borderWidth: 1,

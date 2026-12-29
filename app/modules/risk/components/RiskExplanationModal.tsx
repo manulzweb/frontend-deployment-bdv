@@ -7,12 +7,10 @@ import { Skeleton } from "~/shared/ui/primitives";
 import { riskService, type ApiRiskLevel, type RiskExplanation } from "../services/riskService";
 import {
   DIMENSION_LABELS,
-  MODE_LABELS,
   criticalReasonText,
-  indicatorLabel,
-  indicatorValue,
   toRiskLevel,
 } from "../utils/risk";
+import { dimensionSummary, overallSummary, plainLabel, plainReason, plainValue, worstFirst } from "../utils/explanation";
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; explanation: RiskExplanation | null };
 
@@ -28,9 +26,7 @@ function Level({ level }: { level: ApiRiskLevel }) {
   );
 }
 
-const score = (value: number | null) => (value === null ? null : value.toLocaleString("es-CO", { maximumFractionDigits: 1 }));
-
-/** Why the engine gave each level: the indicators, the threshold each one met and the aggregation. */
+/** Why the engine gave each level: each indicator in plain words, the worst ones first. */
 export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, period }: {
   isOpen: boolean; onClose: () => void; studentId: string; studentName: string; period: AcademicPeriod;
 }) {
@@ -56,7 +52,7 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
       <div className="grid gap-3">
         {load.status === "loading" && <div role="status" aria-label="Cargando explicación" className="grid gap-3"><Skeleton className="h-24" /><Skeleton className="h-40" /></div>}
         {load.status === "error" && <p role="alert" className="rounded-[10px] border border-risk-high/30 bg-risk-high/10 px-3 py-2 text-[13px] text-risk-high">{load.message}</p>}
-        {load.status === "ready" && !explanation && <p className="text-[14px] text-muted">El motor aún no ha evaluado al estudiante en este periodo.</p>}
+        {load.status === "ready" && !explanation && <p className="text-[14px] text-muted">El sistema aún no ha evaluado al estudiante en este periodo.</p>}
 
         {explanation && (
           <>
@@ -65,11 +61,8 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
                 <h3 id="risk-overall-title" className="font-sans text-[15px] font-bold text-ink">Riesgo general</h3>
                 <Level level={explanation.overall.level} />
               </div>
-              <p className="mt-1 text-xs text-muted">
-                Calculado {formatDateTime(explanation.calculatedAt)}
-                {explanation.overall.mode ? ` · ${MODE_LABELS[explanation.overall.mode].label}: ${MODE_LABELS[explanation.overall.mode].hint.toLowerCase()}` : ""}
-                {score(explanation.overall.score) ? ` · Puntaje ${score(explanation.overall.score)}` : ""}
-              </p>
+              {overallSummary(explanation.overall) && <p className="mt-1 text-[13px] text-ink">{overallSummary(explanation.overall)}</p>}
+              <p className="mt-1 text-xs text-muted">Calculado {formatDateTime(explanation.calculatedAt)}</p>
               {explanation.overall.contributions.length > 0 && (
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {explanation.overall.contributions.map((item) => (
@@ -94,7 +87,6 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
               <section key={dimension.dimension} className={card} aria-labelledby={`risk-${dimension.dimension}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 id={`risk-${dimension.dimension}`} className="font-sans text-[15px] font-bold text-ink">{DIMENSION_LABELS[dimension.dimension]}</h3>
-                  {dimension.score !== null && <span className="text-sm text-muted">Puntaje {score(dimension.score)}</span>}
                   <Level level={dimension.level} />
                 </div>
                 {!dimension.indicators ? (
@@ -102,35 +94,28 @@ export function RiskExplanationModal({ isOpen, onClose, studentId, studentName, 
                 ) : dimension.indicators.length === 0 ? (
                   <p className="mt-1 text-[13px] text-muted">Sin datos para evaluar esta dimensión.</p>
                 ) : (
-                  <div className="mt-2 overflow-x-auto">
-                    <table className="w-full min-w-[520px] text-left text-[13px] lg:[&_tr>:first-child]:pl-8">
-                      <thead className="text-xs text-muted">
-                        <tr>
-                          <th scope="col" className="py-1.5 pr-3 font-semibold">Indicador</th>
-                          <th scope="col" className="py-1.5 pr-3 font-semibold">Valor</th>
-                          <th scope="col" className="py-1.5 pr-3 font-semibold">Umbral cumplido</th>
-                          <th scope="col" className="py-1.5 font-semibold">Nivel</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dimension.indicators.map((item) => (
-                          <tr key={item.indicator} className="border-t border-line align-top">
-                            <th scope="row" className="py-2 pr-3 font-medium text-ink">{indicatorLabel(item.indicator)}</th>
-                            <td className="py-2 pr-3 text-ink">{indicatorValue(item.indicator, item.actual)}</td>
-                            <td className="py-2 pr-3 text-muted">
-                              {item.rule ? `${item.rule.operator} ${indicatorValue(item.indicator, item.rule.value)}` : "Ninguno: dentro de lo esperado"}
-                            </td>
-                            <td className="py-2"><Level level={item.level} /></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <>
+                    <p className="mt-1 text-[13px] text-ink">{dimensionSummary(dimension)}</p>
+                    <ul className="mt-2">
+                      {worstFirst(dimension.indicators).map((item) => {
+                        const reason = plainReason(item);
+                        return (
+                          <li key={item.indicator} className="flex items-start justify-between gap-3 border-t border-line py-2.5 text-[13px]">
+                            <div className="min-w-0">
+                              <p className="text-ink">{plainLabel(item.indicator)}: <strong className="font-semibold">{plainValue(item.indicator, item.actual)}</strong></p>
+                              {reason && <p className="mt-0.5 text-muted">{reason}</p>}
+                            </div>
+                            <Level level={item.level} />
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </>
                 )}
               </section>
             ))}
             <p className="text-xs text-muted">
-              El motor solo usa datos medibles: notas, asistencia, indicadores de bienestar, autorreportes, promoción y plan de condonación. No usa observaciones ni textos libres.
+              El sistema solo usa datos medibles: notas, asistencia, indicadores de bienestar, autorreportes, promoción y plan de condonación. No usa observaciones ni textos libres.
             </p>
           </>
         )}

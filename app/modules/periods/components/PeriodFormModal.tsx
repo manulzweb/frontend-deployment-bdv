@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useState } from "react";
 import { useCalendarOptions } from "../utils/useCalendarOptions";
 import { useFormikContext, FieldArray, Form, Formik, useField } from "formik";
@@ -112,6 +114,7 @@ export function PeriodFormModal({ period, cancel, saved }: {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const closed = period?.status === "CLOSED";
+  const memoryKey = `period:${period?.id ?? "new"}`;
   const initialValues: PeriodFormValues = {
     code: period?.code ?? "", reason: "", startDate: day(period?.startDate),
     endDate: day(period?.endDate), gradeDeadline: day(period?.gradeDeadline),
@@ -135,6 +138,7 @@ export function PeriodFormModal({ period, cancel, saved }: {
             ...(closed ? { code: payload.code } : payload),
             ...(values.reason.trim() && { reason: values.reason.trim() }),
           }) : await periodService.create(payload);
+          forgetDraft(memoryKey);
           toast.success(period ? "Periodo actualizado" : "Periodo creado");
           saved(result);
         } catch (error) {
@@ -152,13 +156,14 @@ export function PeriodFormModal({ period, cancel, saved }: {
           description={closed ? "Solo puedes cambiar el código mientras el periodo esté cerrado." : "Calendario en hora de Bogotá"}
           footer={
             <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={cancel} disabled={busy}>Cancelar</Button>
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => { forgetDraft(memoryKey); cancel(); }} disabled={busy}>Cancelar</Button>
               <Button type="submit" form="period-form" className="w-full sm:w-auto" disabled={busy || isSubmitting || !dirty || (closed && values.code.trim() === period?.code)}>
                 {period ? "Guardar cambios" : "Crear periodo"}
               </Button>
             </div>
           }>
           <Form id="period-form" noValidate className="grid gap-5">
+            <FormMemory name={memoryKey} />
             <Input name="code" label="Código del periodo" limit={30} />
             {!closed && <>
             <div className="grid gap-3 sm:grid-cols-2">

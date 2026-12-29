@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleAlert, Lock, Send, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -118,7 +119,8 @@ export function ClosureDetailView({ row, detail, risk, institutionName, permissi
   onConflict: () => void;
 }) {
   const [step, setStep] = useState<"request" | "approve" | "return" | null>(null);
-  const [reason, setReason] = useState("");
+  const memoryKey = `closure-return:${detail.id}`;
+  const [reason, setReason] = useRemembered(memoryKey, "");
   const can = closureActions(detail.status, permissions);
   const editable = detail.status === "OPEN" || detail.status === "CORRECTION_PENDING";
   const missing = editable ? missingForClosure(detail) : [];
@@ -227,7 +229,7 @@ export function ClosureDetailView({ row, detail, risk, institutionName, permissi
       {(can.request || can.approve || can.return) && (
         <div className="modal-footer shrink-0">
           {can.return && (
-            <Button variant="secondary" onClick={() => { setReason(""); setStep("return"); }}><Undo2 size={16} aria-hidden />Devolver</Button>
+            <Button variant="secondary" onClick={() => setStep("return")}><Undo2 size={16} aria-hidden />Devolver</Button>
           )}
           {can.approve && <Button onClick={() => setStep("approve")}><Check size={16} aria-hidden />Aprobar cierre</Button>}
           {can.request && (
@@ -246,7 +248,7 @@ export function ClosureDetailView({ row, detail, risk, institutionName, permissi
         description={`La ficha de ${row.beneficiaryName} queda cerrada y bloqueada para edición.`}
         onConfirm={() => run(closureService.approve(detail.id), "Ficha cerrada")} />
 
-      <ConfirmationDialog open={step === "return"} onOpenChange={(open) => { if (!open) setStep(null); }}
+      <ConfirmationDialog memoryKey={memoryKey} open={step === "return"} onOpenChange={(open) => { if (!open) setStep(null); }}
         title="¿Devolver la ficha?" confirmLabel="Devolver ficha" tone="danger" confirmDisabled={!reason.trim()}
         description={detail.status === "CLOSED"
           ? `La ficha de ${row.beneficiaryName} se reabre para que el operador la corrija.`

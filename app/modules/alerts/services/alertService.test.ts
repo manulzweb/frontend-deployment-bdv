@@ -208,4 +208,23 @@ describe("alertService (BDV-017)", () => {
       },
     ]);
   });
+
+  it("busca la alerta abierta por autorreporte faltante de un estudiante", async () => {
+    vi.stubEnv("VITE_API_URL", "http://api.test");
+    const missing = { ...sampleAlert, id: "al-9", alertType: "SELF_REPORT_MISSING" };
+    const urls: string[] = [];
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/auth/refresh")) return json(200, { token: "jwt-1" });
+      urls.push(url.pathname + url.search);
+      const page = Number(url.searchParams.get("page"));
+      return json(200, {
+        data: page === 1 ? [sampleAlert, { ...missing, id: "al-8", beneficiaryId: "ben-2" }] : [missing],
+        meta: { page, limit: 100, total: 3, totalPages: 2, hasNext: page === 1, hasPrev: page > 1 },
+      });
+    }) as typeof fetch;
+    expect((await alertService.missingSelfReportAlert("ben-1", "ies-9"))?.id).toBe("al-9");
+    expect(await alertService.missingSelfReportAlert("ben-3", "ies-9")).toBeNull();
+    expect(urls).toEqual([1, 2].map((page) => `/api/v1/alerts?page=${page}&limit=100&status=OPEN&iesId=ies-9`));
+  });
 });

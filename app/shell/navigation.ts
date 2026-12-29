@@ -29,6 +29,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Beneficiarios", to: "/beneficiarios", icon: BadgeCheck, keywords: ["registrar", "excel", "importar"] },
       { label: "Mi seguimiento", short: "Notas", to: "/mi-seguimiento", icon: ChartNoAxesColumn, keywords: ["notas", "cortes", "promoción", "plan de mejora"] },
       { label: "Autorreporte", short: "Reporte", to: "/autorreporte", icon: ClipboardList, keywords: ["autorreporte", "encuesta", "bienestar", "formulario"] },
+      { label: "Autorreportes", to: "/autorreportes", icon: ClipboardList, keywords: ["autorreporte", "tendencia", "bienestar", "encuesta", "respuestas", "exportar"] },
       { label: "Plan de condonación", short: "Plan", to: "/plan-condonacion", icon: Sprout, keywords: ["condonación", "plan", "actividades", "horas"] },
       { label: "Alertas", to: "/alertas", icon: BellRing, keywords: ["alertas", "riesgo", "acciones", "seguimiento"] },
     ],
@@ -41,14 +42,13 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Periodos académicos", short: "Periodos", to: "/periodos", icon: CalendarRange, keywords: ["cierre", "plazos", "calendario"] },
       { label: "Promociones", to: "/promociones", icon: Award, keywords: ["promociones", "semestre", "graduación", "excepciones"] },
       { label: "Reportes", to: "/reportes", icon: FileSpreadsheet, keywords: ["excel", "exportaciones", "descargas"] },
-      { label: "Autorreportes", to: "/autorreportes", icon: ClipboardList, keywords: ["autorreportes", "respuestas", "bienestar", "exportar"] },
       { label: "Cierre de fichas", short: "Cierres", to: "/cierres", icon: ClipboardCheck, keywords: ["fichas", "seguimiento", "aprobar", "devolver", "cortes"] },
     ],
   },
   {
     title: "Administración",
     items: [
-      { label: "Configuración", to: "/configuracion", icon: Settings, keywords: ["ajustes", "riesgo", "calificaciones", "modelos"] },
+      { label: "Configuración", to: "/configuracion", icon: Settings, keywords: ["ajustes", "riesgo", "calificaciones", "modelos", "autorreportes", "cuestionario"] },
       { label: "Usuarios y permisos", short: "Usuarios", to: "/usuarios", icon: UserCog, keywords: ["roles", "cuentas"] },
       { label: "Bitácora", to: "/bitacora", icon: ScrollText, keywords: ["auditoría", "cambios", "historial"] },
     ],
@@ -77,6 +77,7 @@ const EXTRA_CRUMBS: Array<{ pattern: string; trail: string[] }> = [
   { pattern: "/configuracion/riesgo", trail: ["Configuración", "Motor de riesgo"] },
   { pattern: "/configuracion/calificaciones", trail: ["Configuración", "Modelos de calificación"] },
   { pattern: "/configuracion/autorreportes", trail: ["Configuración", "Formulario de autorreporte"] },
+  { pattern: "/sesiones", trail: ["Sesiones abiertas"] },
   { pattern: "/ayuda", trail: ["Ayuda"] },
 ];
 

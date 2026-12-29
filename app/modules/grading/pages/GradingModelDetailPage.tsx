@@ -1,3 +1,6 @@
+import { useRemembered } from "~/shared/useRemembered";
+import { forgetDraft } from "~/shared/draftMemory";
+import { assignmentDraftKey } from "../utils/assignmentDraft";
 import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Building2, Check, ChevronLeft, PencilLine } from "lucide-react";
@@ -33,7 +36,8 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
   const [reloadModel, setReloadModel] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [revisionOpen, setRevisionOpen] = useState(false);
-  const [revisionReason, setRevisionReason] = useState("");
+  const revisionKey = `grading-revision:${version?.id ?? ""}`;
+  const [revisionReason, setRevisionReason] = useRemembered(revisionKey, "");
   const [publishOpen, setPublishOpen] = useState(false);
   const assignFormId = useId();
   const [assignOpen, setAssignOpen] = useState(false);
@@ -122,7 +126,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
               </>
             ) : isPublished && canAssign ? (
               <>
-                {canConfigure && sortedVersions[0]?.id === version.id && <Button variant="secondary" onClick={() => { setRevisionReason(""); setRevisionOpen(true); }}>Crear nueva versión</Button>}
+                {canConfigure && sortedVersions[0]?.id === version.id && <Button variant="secondary" onClick={() => setRevisionOpen(true)}>Crear nueva versión</Button>}
                 <Button onClick={() => setAssignOpen(true)}><Building2 size={18} aria-hidden />Asignar a una institución</Button>
               </>
             ) : undefined
@@ -182,7 +186,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
       </div>
 
       {canConfigure && version && isPublished && (
-        <ConfirmationDialog open={revisionOpen} onOpenChange={setRevisionOpen}
+        <ConfirmationDialog memoryKey={revisionKey} open={revisionOpen} onOpenChange={setRevisionOpen}
           title="Crear nueva versión"
           description={`Se copiará la versión ${version.version} en un borrador. La versión publicada y sus asignaciones se conservarán.`}
           confirmLabel="Crear borrador" confirmDisabled={!revisionReason.trim()}
@@ -228,7 +232,7 @@ export function GradingModelDetailPage({ modelId }: { modelId: string }) {
           description="La versión rige desde el periodo que elijas, para toda la institución o un programa."
           footer={
             <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => { forgetDraft(assignmentDraftKey([version])); setAssignOpen(false); }}>Cancelar</Button>
               <Button type="submit" form={assignFormId} className="w-full sm:w-auto">Asignar modelo</Button>
             </div>
           }>

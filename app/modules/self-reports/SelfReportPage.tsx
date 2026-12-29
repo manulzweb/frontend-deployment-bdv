@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { CalendarClock, CheckCircle2, ChevronRight, ClipboardList, History, Info, Lock, Send } from "lucide-react";
 import { toast } from "sonner";
 import { tienePermiso } from "~/features/auth/rbac";
@@ -8,7 +8,6 @@ import { displayWindowName, formatDisplayDate } from "~/modules/periods/utils/da
 import { formatDateTime } from "~/modules/students/utils/format";
 import { ApiError } from "~/shared/api/httpClient";
 import { Button, EmptyState, ErrorState, PageHeader, Skeleton, Surface } from "~/shared/ui/primitives";
-import { SelfReportsManagementView } from "./SelfReportsManagementView";
 import { StudentSelfReportModal } from "./StudentSelfReportModal";
 import {
   selfReportService,
@@ -32,7 +31,7 @@ export function SelfReportPage() {
     return <StudentSelfReportView />;
   }
   if (tienePermiso(user, "reportes:ver") && user?.rol !== "ESTUDIANTE") {
-    return <SelfReportsManagementView />;
+    return <Navigate to="/autorreportes" replace />;
   }
   return (
     <div className="grid gap-5">

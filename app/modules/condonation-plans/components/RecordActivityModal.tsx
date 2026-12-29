@@ -1,3 +1,5 @@
+import { FormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useMemo, useState, type ReactNode } from "react";
 import { Form, Formik, useField } from "formik";
 import { TriangleAlert } from "lucide-react";
@@ -97,6 +99,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
 }) {
   const submitOnce = useSingleSubmission();
   const [busy, setBusy] = useState(false);
+  const memoryKey = `plan-activity:${plan.id}`;
   const only = plan.activities.length === 1 ? plan.activities[0] : undefined;
   const initialValues: ActivityFormValues = { planActivityId: only?.id ?? "", executedOn: todayInBogota(), hours: "", description: "" };
   const schema = useMemo(() => buildSchema(plan), [plan]);
@@ -114,6 +117,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
               hours: parseHours(values.hours),
               description: values.description.trim() || NO_DESCRIPTION,
             });
+            forgetDraft(memoryKey);
             toast.success("Actividad registrada");
             onRecorded(execution);
           } catch (error) {
@@ -129,6 +133,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
           const excess = excessHours(plan, parseHours(values.hours));
           return (
           <Form noValidate className="grid gap-4">
+            <FormMemory name={memoryKey} />
             <Field name="planActivityId" label="Actividad del plan" hint="Una de las actividades comprometidas.">
               {(props) => (
                 <SelectActivity {...props} disabled={!!only}>
@@ -155,7 +160,7 @@ export function RecordActivityModal({ plan, activityName, onClose, onRecorded, o
               {(props) => <TextArea {...props} />}
             </Field>
             <div className="modal-footer -mx-6 -mb-6">
-              <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>Cancelar</Button>
+              <Button variant="secondary" disabled={isSubmitting} onClick={() => { forgetDraft(memoryKey); onClose(); }}>Cancelar</Button>
               <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Guardando…" : "Registrar"}</Button>
             </div>
           </Form>

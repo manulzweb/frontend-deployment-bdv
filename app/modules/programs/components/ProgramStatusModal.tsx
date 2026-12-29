@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRemembered } from "~/shared/useRemembered";
 import { toast } from "sonner";
 import { ApiError } from "~/shared/api/httpClient";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
@@ -9,9 +9,10 @@ import type { Program } from "../types/program.types";
 export function ProgramStatusModal({ program, onSaved, onClose }: {
   program: Program; onSaved: () => void; onClose: () => void;
 }) {
-  const [reason, setReason] = useState("");
+  const memoryKey = `program-status:${program.id}`;
+  const [reason, setReason] = useRemembered(memoryKey, "");
   const action = program.active ? "Desactivar" : "Activar";
-  return <ConfirmationDialog open onOpenChange={open => { if (!open) onClose(); }}
+  return <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={open => { if (!open) onClose(); }}
     title={`${action} programa`} confirmLabel={action} tone={program.active ? "danger" : "primary"}
     description={<span className="wrap-anywhere">{program.name} · {program.ies.name}
       {program.active && <span className="mt-2 block">Los beneficiarios y sus notas se conservarán.</span>}

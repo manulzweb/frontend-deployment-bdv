@@ -1,3 +1,5 @@
+import { useFormMemory } from "~/shared/components/FormMemory";
+import { forgetDraft } from "~/shared/draftMemory";
 import { useId, useState } from "react";
 import { useFormik } from "formik";
 import * as Yup from "yup";
@@ -29,6 +31,7 @@ export function ExceptionRequestModal({
   onCreated,
 }: ExceptionRequestModalProps) {
   const formId = useId();
+  const memoryKey = `promotion-exception:${evaluation.id}`;
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useFormik<{ reason: string }>({
@@ -43,6 +46,7 @@ export function ExceptionRequestModal({
         });
         notifyDataChanged();
         toast.success("Solicitud de excepción enviada a Administración.");
+        forgetDraft(memoryKey);
         onCreated(created);
       } catch (error) {
         setServerError(
@@ -52,6 +56,7 @@ export function ExceptionRequestModal({
     },
   });
 
+  useFormMemory(memoryKey, form);
   const busy = form.isSubmitting;
   const reasonError = form.touched.reason && form.errors.reason;
 
@@ -65,7 +70,7 @@ export function ExceptionRequestModal({
       description={`${evaluation.beneficiaryName} · ${evaluation.programName} · Periodo ${evaluation.periodCode}`}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" className="w-full sm:w-auto" disabled={busy} onClick={() => { forgetDraft(memoryKey); onClose(); }}>
             Cancelar
           </Button>
           <Button type="submit" form={formId} className="w-full sm:w-auto" disabled={busy}>

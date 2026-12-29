@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -76,7 +77,7 @@ export function PlanVersionsModal({ planId, studentName, activityName, onClose }
 function VersionCard({ version, previous, current, submitter, names }: {
   version: PlanVersion; previous?: PlanVersion; current: boolean; submitter?: string; names: VersionNames;
 }) {
-  const [showContent, setShowContent] = useState(false);
+  const [showContent, setShowContent] = useRemembered(`plan-version:${version.id}`, false);
   const reduceMotion = useReducedMotion();
   // Same timing as the detail panels (plan, beneficiary) sliding in.
   const unfold = { duration: reduceMotion ? 0 : duration.large, ease: easeDrawer };

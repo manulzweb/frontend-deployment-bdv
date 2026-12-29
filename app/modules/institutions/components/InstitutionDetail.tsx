@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { lazy, Suspense, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { BookOpen, ChevronLeft } from "lucide-react";
@@ -61,9 +62,10 @@ export function InstitutionDetail({ ies, refresh }: { ies: Institution; refresh:
 
 function InstitutionStatusDialog({ ies, refresh, close }: { ies: Institution; refresh: (updated: Institution) => void; close: () => void }) {
   const options = INSTITUTION_STATUSES.filter(value => value !== ies.status);
-  const [status, setStatus] = useState<Institution["status"]>(ies.status === "ACTIVE" ? "INACTIVE" : "ACTIVE");
-  const [reason, setReason] = useState("");
-  return <ConfirmationDialog open onOpenChange={open => { if (!open) close(); }}
+  const memoryKey = `institution-status:${ies.id}`;
+  const [status, setStatus] = useRemembered<Institution["status"]>(`${memoryKey}/status`, ies.status === "ACTIVE" ? "INACTIVE" : "ACTIVE");
+  const [reason, setReason] = useRemembered(`${memoryKey}/reason`, "");
+  return <ConfirmationDialog open memoryKey={memoryKey} onOpenChange={open => { if (!open) close(); }}
     title="Cambiar estado de la institución" description={<span className="wrap-anywhere">{ies.name} · {INSTITUTION_STATUS_BADGES[ies.status].label}</span>}
     confirmLabel="Confirmar cambio" tone={status === "INACTIVE" ? "danger" : "primary"}
     onConfirm={async () => {

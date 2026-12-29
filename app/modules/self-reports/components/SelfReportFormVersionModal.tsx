@@ -75,6 +75,7 @@ export function SelfReportFormVersionModal({ formId, onClose }: SelfReportFormVe
       onClose={onClose}
       size="3xl"
       fixedHeader
+      bodyClassName="modal-body overflow-y-auto overscroll-contain"
       title={detail ? `Formulario v${detail.version}` : "Detalle de versión"}
       description={detail ? `Publicada el ${formatDateTime(detail.createdAt)}` : undefined}
       footer={

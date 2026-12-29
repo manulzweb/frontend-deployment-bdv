@@ -59,7 +59,9 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
   const id = useId();
   return (
     <div role="radiogroup" aria-label={label}
-      className={cx("relative inline-grid w-full grid-flow-col auto-cols-fr rounded-[14px] bg-primary-soft p-[3px]", size === "sm" ? "min-h-9" : "min-h-11")}>
+      className={cx("relative inline-grid w-full grid-flow-col auto-cols-fr rounded-[14px] bg-primary-soft p-[3px]",
+        // The height goes on the row: a min-height here lets a scrolling grid shrink the track below its buttons.
+        size === "sm" ? "auto-rows-[minmax(30px,auto)]" : "auto-rows-[minmax(38px,auto)]")}>
       {options.map((option) => {
         const selected = option.value === value;
         return (

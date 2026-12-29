@@ -1,3 +1,5 @@
+import { forgetDraft } from "~/shared/draftMemory";
+import { assignmentDraftKey } from "../utils/assignmentDraft";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronLeft, ClipboardList, Plus } from "lucide-react";
@@ -193,7 +195,7 @@ export function InstitutionGradingModelPage({ iesId, embedded }: { iesId: string
           description={`Elige la versión publicada que regirá para ${institutionName}.`}
           footer={
             <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => setAssignOpen(false)}>Cancelar</Button>
+              <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={() => { forgetDraft(assignmentDraftKey(publishedChoices, iesId)); setAssignOpen(false); }}>Cancelar</Button>
               <Button type="submit" form={assignFormId} className="w-full sm:w-auto" disabled={publishedChoices.length === 0}>Asignar modelo</Button>
             </div>
           }>

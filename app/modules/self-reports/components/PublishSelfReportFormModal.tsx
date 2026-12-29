@@ -186,6 +186,7 @@ export function PublishSelfReportFormModal({
       onClose={onClose}
       size="4xl"
       fixedHeader
+      bodyClassName="modal-body overflow-y-auto overscroll-contain"
       closeDisabled={publishing}
       title="Publicar nueva versión de autorreporte"
       description="Selecciona las preguntas del banco institucional. El orden oficial y las reglas de obligatoriedad se conservan."

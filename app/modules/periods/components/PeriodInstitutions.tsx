@@ -1,3 +1,4 @@
+import { useRemembered } from "~/shared/useRemembered";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { tienePermiso } from "~/features/auth/rbac";
 import { useUsuario } from "~/features/auth/session";
@@ -30,7 +31,7 @@ export function PeriodInstitutions({ period, pending, changed }: {
   const canApproveClosure = tienePermiso(user, "periodo:cierre:aprobar");
   const canRequestClosure = tienePermiso(user, "periodo:cierre:solicitar");
   const canManageAllIes = canConfigureIes || canApproveClosure;
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useRemembered(`period-ies:${period.id}/selected`, "");
   const [page, setPage] = useState(1);
   const [action, setAction] = useState<Action>();
   const id = pending ? "" : own || selected;
