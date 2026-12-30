@@ -9,18 +9,20 @@ import { ApiError, sanitizeApiMessage } from "~/shared/api/httpClient";
 import { Modal } from "~/shared/components/Modal";
 import { Button, FormSection } from "~/shared/ui/primitives";
 import { ConfirmationDialog } from "~/shared/ui/Sheet";
-import { periodValidationSchema } from "../schemas/periodSchema";
+import { MAX_SELF_REPORT_WINDOWS, periodValidationSchema } from "../schemas/periodSchema";
 import { periodService } from "../services/periodService";
 import type { AcademicPeriod, DateWindow, DateWindowFormValues, PeriodFormValues } from "../types/period.types";
-import { toDateInputValue as day } from "../utils/date";
+import { getAvailableSelfReportMonths, toDateInputValue as day } from "../utils/date";
 import { periodError } from "./PeriodData";
 
-function Input({ name, label, limit }: { name: string; label: string; limit?: number }) {
+function Input({ name, label, limit, min, max }: {
+  name: string; label: string; limit?: number; min?: string; max?: string;
+}) {
   const [field, meta] = useField<string>(name);
   const error = meta.touched && meta.error;
   return <label className="grid min-w-0 content-start gap-1">
     <span className="field-label mb-0">{label}</span>
-    <input {...field} type={limit ? "text" : "date"} maxLength={limit} className="input min-w-0" aria-invalid={!!error} />
+    <input {...field} type={limit ? "text" : "date"} maxLength={limit} min={min} max={max} className="input min-w-0" aria-invalid={!!error} />
     {error && <span role="alert" className="field-error">{error}</span>}
   </label>;
 }
@@ -52,18 +54,34 @@ function Windows({ name, items }: {
 }) {
   const grades = name === "gradeCutoffWindows";
   const { models, institutions, failed } = useCalendarOptions(grades);
-  const { setFieldValue, errors } = useFormikContext<PeriodFormValues>();
+  const { values, setFieldValue, errors } = useFormikContext<PeriodFormValues>();
   const title = grades ? "Cortes" : "Autorreportes";
-  return <div className="[&_fieldset]:min-w-0 [&_button]:whitespace-normal"><FormSection title={title} description="Cada ventana debe quedar dentro del periodo.">
+  const monthOptions = grades ? [] : getAvailableSelfReportMonths(values.startDate, values.endDate);
+  const description = grades
+    ? "Cada ventana debe quedar dentro del periodo."
+    : `Máximo ${MAX_SELF_REPORT_WINDOWS} autorreportes por semestre, disponibles únicamente en marzo, junio, septiembre y diciembre (hora de Bogotá).`;
+  const missingPeriodDates = !grades && (!values.startDate || !values.endDate);
+  const noMonthsInPeriod = !grades && !missingPeriodDates && monthOptions.length === 0;
+  const reachedMaxReports = !grades && items.length >= MAX_SELF_REPORT_WINDOWS;
+  return <div className="[&_fieldset]:min-w-0 [&_button]:whitespace-normal"><FormSection title={title} description={description}>
     {grades && <>
       <p className="text-sm text-muted">Define las fechas por modelo. Para cambiar solo un corte de una universidad, agrega otro con el mismo modelo y número y selecciona la institución.</p>
       {failed && <p role="alert" className="field-error">No se pudieron cargar todos los modelos o instituciones.</p>}
       {typeof errors.gradeCutoffWindows === "string" && <p role="alert" className="field-error">{errors.gradeCutoffWindows}</p>}
     </>}
+    {!grades && <>
+      {missingPeriodDates && <p className="text-sm text-muted">Define primero las fechas de inicio y fin del periodo para elegir el mes de autorreporte.</p>}
+      {noMonthsInPeriod && <p role="alert" className="field-error">Este periodo no incluye ninguno de los meses permitidos (marzo, junio, septiembre o diciembre).</p>}
+      {typeof errors.selfReportWindows === "string" && <p role="alert" className="field-error">{errors.selfReportWindows}</p>}
+    </>}
     <FieldArray name={name}>{({ push, remove }) => <>
       {items.map((item, i) => {
         const prefix = `${name}.${i}`;
         const label = grades ? `Corte ${item.cutoffOrder ?? i + 1}` : `Autorreporte ${i + 1}`;
+        const selectedMonthValue = item.startDate ? item.startDate.slice(0, 7) : "";
+        const selectedMonth = monthOptions.find(option => option.value === selectedMonthValue);
+        const minDate = grades ? undefined : selectedMonth?.startDate ?? values.startDate ?? undefined;
+        const maxDate = grades ? undefined : selectedMonth?.endDate ?? values.endDate ?? undefined;
         return <fieldset key={i} className="grid min-w-0 gap-3 border-t border-line py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong>{label}</strong>
@@ -94,16 +112,68 @@ function Windows({ name, items }: {
               </label>
             </div>
           </>}
-          <Input name={prefix + ".name"} label="Nombre (opcional)" limit={150} />
+          {!grades && (
+            <label className="grid gap-1">
+              <span className="field-label mb-0">Mes de autorreporte</span>
+              <select
+                className="input"
+                disabled={missingPeriodDates || monthOptions.length === 0}
+                value={selectedMonth ? selectedMonth.value : ""}
+                onChange={event => {
+                  const chosen = monthOptions.find(option => option.value === event.target.value);
+                  if (!chosen) {
+                    void setFieldValue(prefix, { ...item, startDate: "", endDate: "" });
+                    return;
+                  }
+                  const previousLabel = monthOptions.find(option => option.value === selectedMonthValue)?.label;
+                  const shouldAutoName = !item.name.trim() || item.name.trim() === previousLabel;
+                  void setFieldValue(prefix, {
+                    ...item,
+                    name: shouldAutoName ? chosen.label : item.name,
+                    startDate: chosen.startDate,
+                    endDate: chosen.endDate,
+                  });
+                }}
+              >
+                <option value="">Selecciona un mes</option>
+                {monthOptions.map(option => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <Input name={prefix + ".name"} label={grades ? "Nombre (opcional)" : "Nombre"} limit={grades ? 150 : 50} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input name={prefix + ".startDate"} label="Inicio" />
-            <Input name={prefix + ".endDate"} label="Fin" />
+            <Input name={prefix + ".startDate"} label="Inicio" min={minDate} max={maxDate} />
+            <Input name={prefix + ".endDate"} label="Fin" min={minDate} max={maxDate} />
           </div>
         </fieldset>;
       })}
-      <Button variant="secondary" onClick={() => push({ name: "", startDate: "", endDate: "",
-        ...(grades && { modelId: items.at(-1)?.modelId, cutoffOrder: Math.max(0, ...items.filter(w => w.modelId === items.at(-1)?.modelId).map((w, i) => w.cutoffOrder ?? i + 1)) + 1 }),
-      })}><Plus size={16} aria-hidden />{grades ? "Agregar corte" : "Agregar autorreporte"}</Button>
+      <Button
+        variant="secondary"
+        disabled={!grades && (missingPeriodDates || monthOptions.length === 0 || reachedMaxReports)}
+        onClick={() => {
+          if (grades) {
+            push({
+              name: "",
+              startDate: "",
+              endDate: "",
+              modelId: items.at(-1)?.modelId,
+              cutoffOrder: Math.max(0, ...items.filter(w => w.modelId === items.at(-1)?.modelId).map((w, i) => w.cutoffOrder ?? i + 1)) + 1,
+            });
+            return;
+          }
+          if (items.length >= MAX_SELF_REPORT_WINDOWS) return;
+          const usedMonths = new Set(items.map(w => w.startDate.slice(0, 7)).filter(Boolean));
+          const nextMonth = monthOptions.find(option => !usedMonths.has(option.value));
+          push({
+            name: nextMonth?.label ?? "",
+            startDate: nextMonth?.startDate ?? "",
+            endDate: nextMonth?.endDate ?? "",
+          });
+        }}
+      ><Plus size={16} aria-hidden />{grades ? "Agregar corte" : "Agregar autorreporte"}</Button>
+      {reachedMaxReports && <p className="text-sm text-muted">Ya alcanzaste el máximo de {MAX_SELF_REPORT_WINDOWS} autorreportes para este semestre.</p>}
     </>}</FieldArray>
   </FormSection></div>;
 }

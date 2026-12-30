@@ -39,3 +39,65 @@ const monthLabels = new Map(Array.from({ length: 12 }, (_, month) => {
 export function displayWindowName(name: string): string {
   return monthLabels.get(name.trim().toLowerCase()) ?? name;
 }
+
+/** Months allowed by the backend for student self-report windows (Colombia time). */
+export const SELF_REPORT_MONTHS = [
+  { value: "03", label: "Marzo", days: 31 },
+  { value: "06", label: "Junio", days: 30 },
+  { value: "09", label: "Septiembre", days: 30 },
+  { value: "12", label: "Diciembre", days: 31 },
+] as const;
+
+const ALLOWED_SELF_REPORT_MONTH_VALUES = new Set<string>(
+  SELF_REPORT_MONTHS.map((m) => m.value),
+);
+
+export interface SelfReportMonthOption {
+  value: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+}
+
+/** Returns the YYYY-MM options for allowed self-report months overlapping [periodStart, periodEnd]. */
+export function getAvailableSelfReportMonths(
+  periodStart?: string,
+  periodEnd?: string,
+): SelfReportMonthOption[] {
+  const start = toDateInputValue(periodStart);
+  const end = toDateInputValue(periodEnd);
+  if (!start || !end || start > end) return [];
+
+  const startYear = Number(start.slice(0, 4));
+  const endYear = Number(end.slice(0, 4));
+  const options: SelfReportMonthOption[] = [];
+
+  for (let year = startYear; year <= endYear; year++) {
+    for (const month of SELF_REPORT_MONTHS) {
+      const monthStart = `${year}-${month.value}-01`;
+      const monthEnd = `${year}-${month.value}-${String(month.days).padStart(2, "0")}`;
+      if (monthEnd >= start && monthStart <= end) {
+        options.push({
+          value: `${year}-${month.value}`,
+          label: `${month.label} ${year}`,
+          startDate: monthStart < start ? start : monthStart,
+          endDate: monthEnd > end ? end : monthEnd,
+        });
+      }
+    }
+  }
+  return options;
+}
+
+/** True when both YYYY-MM-DD dates belong to the same year and allowed month (03, 06, 09, 12). */
+export function isValidSelfReportMonthRange(
+  startDate?: string,
+  endDate?: string,
+): boolean {
+  if (!startDate || !endDate) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) return true;
+  return (
+    startDate.slice(0, 7) === endDate.slice(0, 7) &&
+    ALLOWED_SELF_REPORT_MONTH_VALUES.has(startDate.slice(5, 7))
+  );
+}
